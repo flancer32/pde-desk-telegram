@@ -7,15 +7,19 @@
 
 Defines product participants and responsibility boundaries. Authorization is a property of a particular Assistant request under Principal-defined authority, not a separate kind of actor.
 
+## DCR / Tool Contour
+
+The product is deployed as a Principal-controlled DCR / Tool Contour bound to one Principal, one Assistant, the corresponding Telegram account, credentials, and authority configuration. It is not a multi-tenant authorization service. A request received through its trusted Assistant-facing interface is from that bound Assistant; it carries no Principal, Assistant, credential, or authority-profile selector.
+
 ## Participants
 
 ### Principal
 
-The Principal owns the personal Telegram identity and is the source of all delegated authority. The Principal defines which Implemented Capabilities an Assistant may use and the constraints that apply. Only the Principal can create, change, or withdraw that authority.
+The Principal owns the personal Telegram identity and is the source of all delegated authority. The Principal defines which Implemented Capabilities the bound Assistant may use and the constraints that apply. Only the Principal can create, change, or withdraw that authority, outside the Assistant-facing capability interface.
 
 ### Assistant
 
-The Assistant reasons, plans, interprets natural language, and decides which Telegram operation it wants to request. It submits a deterministic Capability Request but cannot grant, alter, or expand its own authority. It receives neither unrestricted Telegram access nor reusable Telegram credentials merely because an operation is implemented.
+The Assistant reasons, plans, interprets natural language, and decides which Telegram operation it wants to request. It submits a deterministic Capability Request through its bound contour but cannot grant, alter, expand, select, reinterpret, or bypass its authority configuration. It receives neither unrestricted Telegram access nor reusable Telegram credentials merely because an operation is implemented.
 
 ### Telegram DCR Tool
 
@@ -51,11 +55,11 @@ The Tool can execute only a request that falls within both the Implemented Capab
 
 ## Trusted Side
 
-The trusted side is the boundary permitted to hold Telegram credentials and reusable user-session secrets. The Assistant, model-visible context, prompts, ordinary logs, source control, and test fixtures are not alternate owners of that material.
+The trusted side is the credential-bearing authority / Tool Contour. Telegram credentials, session material, authorization keys, and equivalent secrets are exclusively within it. The Assistant cannot retrieve, inspect, export, select, or use them outside the Tool interface; model-visible context, prompts, ordinary logs, source control, and test fixtures are not alternate owners of that material.
 
 ## Role Invariants
 
 - The Principal remains the authority source even when a DCR Runtime participates.
-- The Assistant never self-authorizes or obtains broad account access from an implemented operation.
+- The Assistant never self-authorizes or obtains broad account access from an implemented operation; it interacts with Telegram only through the controlled Tool interface.
 - The Tool performs deterministic execution work, not Assistant intelligence.
 - Telegram capability availability does not itself grant permission.

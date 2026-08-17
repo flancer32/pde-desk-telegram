@@ -9,9 +9,9 @@ Defines product goals and expected outcomes for programmable Telegram representa
 
 ## Product Use Cases
 
-### Establish Access to the Principal's Personal Telegram Identity
+### Establish the Principal-Controlled DCR / Tool Contour
 
-The Principal makes the personal Telegram identity available on the trusted side for use through the applicable Telegram user API. The expected outcome is that the Tool can represent that identity without exposing credentials or reusable session material to the Assistant.
+The Principal establishes a contour bound to one Principal, one Assistant, the personal Telegram identity, credentials, and authority configuration. The expected outcome is that the Tool represents that identity without exposing credentials or reusable session material to the Assistant. Authority configuration is outside the Assistant-facing capability interface.
 
 ### Determine and Expose Supported Telegram Capabilities
 
@@ -19,14 +19,14 @@ The Tool exposes the Implemented Capabilities it currently supports from the Ava
 
 ### Receive a Deterministic Telegram Operation Request
 
-An Assistant submits a Capability Request for one already selected Telegram operation. The request supplies operation-specific resources or targets and arguments as required; it does not carry reasoning or ask the Tool to infer intent.
+An Assistant submits a Capability Request for one already selected Telegram operation. The request supplies operation-specific resources or targets and arguments as required; it does not carry reasoning or ask the Tool to infer intent. It does not select or declare a Principal, Assistant, Telegram account, credential set, authority profile, policy, or session.
 
 ### Execute a Delegated Telegram Operation
 
 - **Goal:** perform the exact Telegram operation requested by an Assistant when it is implemented, sufficiently authorized by the Principal, and valid.
 - **Primary role:** Assistant.
 - **Supporting participants:** Principal, Telegram DCR Tool, Telegram; a future DCR Runtime may participate.
-- **Preconditions:** trusted-side access to the personal Telegram identity; an identified operation; applicable Principal-defined authority; and satisfied operation-specific requirements.
+- **Preconditions:** a contour already bound to the Principal, Assistant, Telegram identity, credentials, and authority configuration; an identified operation; applicable Principal-defined authority; and satisfied operation-specific requirements.
 - **Expected outcome:** the Tool executes through Telegram and returns a factual, machine-readable result.
 - **Boundary:** the Tool does not choose, broaden, reinterpret, or explain the operation.
 
@@ -46,7 +46,7 @@ For a query or attempted external operation, the Tool reports the factual result
 
 1. The Assistant selects an operation outside the Tool and submits a deterministic request.
 2. The Tool determines whether the operation is implemented.
-3. The Tool establishes whether sufficient Principal-defined authority applies to this Assistant and request.
+3. The Tool establishes whether sufficient Principal-defined authority applies to the contour-bound Assistant and request.
 4. The Tool validates the operation-specific target, resources, arguments, and constraints.
 5. The Tool executes through Telegram or rejects the request, then returns a factual outcome.
 
@@ -58,6 +58,9 @@ Sending a message is one instance of **Execute a Delegated Telegram Operation**.
 
 - Supported does not mean permitted.
 - No Telegram operation executes without sufficient Principal-defined authority established by the Tool.
+- A request through the trusted Assistant-facing interface is attributed to the contour-bound Assistant, not to an Assistant ID supplied in the request.
 - A forwarded request does not by itself authorize execution.
+- Authority configuration cannot be managed, selected, modified, or bypassed through the Assistant-facing interface.
+- Credentials and equivalent secrets are never retrievable, inspectable, exportable, selectable, or usable outside that interface.
 - Message-specific fields, replay behavior, and retry semantics apply only where the relevant operation requires them.
 - Where controlled retry semantics exist for external effects, the Tool must avoid silently creating unintended duplicates.

@@ -37,4 +37,5 @@ Does NOT define:
 
 - Preserve project-specific nested product subdirectories such as domain, roles, glossary, or use-case areas when they improve maintainability.
 - Keep capability availability, implementation coverage, and Principal-defined authority as distinct product concepts.
+- Treat the DCR / Tool Contour as binding one Principal and one Assistant; do not introduce identity, credential, or authority-profile selectors into Assistant-facing Capability Requests.
 - Temporary implementation limitations, milestones, prototypes, and initial vertical slices must not redefine the intended product capability surface or permanent product boundaries.

@@ -68,10 +68,19 @@ The Assistant may reason, plan, interpret natural language, and select an operat
 
 A future DCR Runtime may authenticate, authorize, route, orchestrate, or pre-filter requests. It neither changes Principal-defined authority nor makes the Tool a blindly trusted execution endpoint: the Tool must establish sufficient authority before executing a Telegram operation.
 
+## DCR / Tool Contour
+
+A DCR / Tool Contour is a Principal-controlled authority boundary bound to one Principal, one Assistant, the corresponding personal Telegram account, its credentials, and its authority configuration.
+It is not a multi-tenant authorization service.
+
+A request reaching the trusted Assistant-facing interface is treated as coming from the Assistant already bound to that contour.
+It must not select or declare a Principal, Assistant, authority profile, policy, credential set, Telegram account, or session.
+Authority configuration and credential administration remain outside the Assistant-facing capability interface.
+
 ## Product Lifecycle
 
 1. The Principal establishes access to the personal Telegram identity on the trusted side and defines authority for an Assistant.
-2. The Assistant selects a specific operation and submits a deterministic Capability Request.
+2. The Assistant selects a specific operation and submits a deterministic Capability Request through its bound contour. The request does not identify or select a Principal, Assistant, authority context, policy, credential set, or Telegram session.
 3. The Tool determines whether the operation is implemented, adequately authorized, and valid.
 4. The Tool executes through the Telegram user session or rejects the request.
 5. The Tool returns a factual, machine-readable Execution Outcome.
@@ -89,8 +98,11 @@ The product does not prescribe authority storage, expression, transport, or eval
 - **Supported is not permitted.** An implemented operation is executable only when Principal-defined authority permits the request.
 - Authority may constrain the Assistant, operation, resource or target, arguments, constraints, and relevant context.
 - The Tool neither creates authority nor treats upstream forwarding as sufficient authority by itself.
+- The Principal configures authority outside the Assistant-facing capability interface; an Assistant cannot manage, select, reinterpret, or bypass it.
+- Protocol plumbing, credentials, sessions, authorization keys, and equivalent implementation mechanisms are not Assistant capabilities merely because Telegram exposes related mechanisms.
 - Generic requests use operation, resource or target where relevant, arguments, and request identity where required; they never universally require a recipient, message text, message ID, or recipient alias.
 - Credentials and reusable Telegram user-session secrets remain on the trusted side and never become Assistant-visible material.
+- The Assistant interacts with Telegram exclusively through the controlled Tool interface and has no alternative path to credentials or unrestricted Telegram API authority.
 - The Tool must not silently create unintended duplicate external effects when retry semantics can be controlled. Retry semantics may differ by operation.
 
 ## Documentation Map
