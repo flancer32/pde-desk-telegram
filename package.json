@@ -1,0 +1,54 @@
+{
+  "name": "@flancer32/alarisa-dcr-tool-telegram",
+  "version": "0.1.0",
+  "description": "Telegram DCR Tool for Alarisa delegated capabilities.",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/flancer32/alarisa-dcr-tool-telegram.git"
+  },
+  "homepage": "https://github.com/flancer32/alarisa-dcr-tool-telegram",
+  "bugs": {
+    "url": "https://github.com/flancer32/alarisa-dcr-tool-telegram/issues"
+  },
+  "keywords": [
+    "alarisa",
+    "dcr",
+    "telegram",
+    "teqfw",
+    "nodejs"
+  ],
+  "types": "types.d.ts",
+  "files": [
+    ".env.example",
+    "src",
+    "types.d.ts",
+    "CHANGELOG.md",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "teqfw": {
+    "fw": {
+      "di": {
+        "namespaces": [
+          {
+            "prefix": "Alarisa_Dcr_Tool_Telegram_",
+            "path": "./src",
+            "ext": ".mjs"
+          }
+        ]
+      }
+    }
+  },
+  "scripts": {
+    "test:unit": "node --test",
+    "test": "npm run test:unit",
+    "typecheck": "tsc -p jsconfig.json --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "^26.1.1",
+    "typescript": "^5.9.3"
+  }
+}

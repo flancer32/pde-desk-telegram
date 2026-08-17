@@ -28,14 +28,17 @@ description: Project-specific conventions for every task in flancer32/alarisa-dc
 ## Project boundaries
 
 - This repository is the experimental, private MVP Telegram DCR Tool for Alarisa. Keep its capability surface narrow, explicit, and suitable for DCR policy enforcement.
+- `src/` contains the native ESM TeqFW implementation, `test/` contains Node.js tests, and `package.json` owns package metadata and project scripts.
 - Telegram credentials and reusable Telegram user-session secrets must remain outside Alarisa and model-visible context.
 - The tool executes capabilities permitted by the Principal's grants; it does not decide why an action should be performed. Recipient resolution must be unambiguous, and a successful request must not be silently duplicated.
 - Before proposing a substantial change, follow `CONTRIBUTING.md`: document its capability, security implications, authority boundary, inputs, side effects, permission requirements, failure modes, and idempotency expectations.
+- Do not add production dependencies without explaining the need.
 
 ## Validation
 
 - Run `adsm-ctx adsm-ctx:validate` for structural validation of `ctx/`.
-- Run the relevant tests and type checks for affected implementation once those project commands exist; the current repository has no package metadata or automated test/typecheck command.
+- Run `npm test` for changed implementation and tests.
+- Run `npm run typecheck` for changed JavaScript, declarations, or package wiring.
 - Run `git diff --check` after changes.
 
 ## GitHub
