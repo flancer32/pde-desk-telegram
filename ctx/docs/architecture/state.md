@@ -1,52 +1,27 @@
 # Architecture State
 
 - Path: `ctx/docs/architecture/state.md`
-- Template Version: `20260605`
 - Changed: `20260817`
 
-## Purpose
+## Current State
 
-Describe state ownership and sources of truth.
-
-## Sources Of Truth
-
-List the durable sources of truth that matter architecturally.
+No persistent state owner or storage implementation exists in the repository. The package baseline has no database dependency and no runtime module that loads or writes state.
 
 ## State Categories
 
-Separate state into categories such as:
-
-- authoritative durable state;
-- temporary state;
-- derived state.
-
-Make clear which category is the source of truth and which categories are downstream reflections of it.
+- **Sensitive session state** — the Telegram user session and credentials required to act as the Principal. It must remain on the trusted side; the storage mechanism is an open decision.
+- **Recipient configuration** — the trusted mapping needed to resolve a configured recipient. The standalone ownership and representation are not fixed.
+- **Request/replay state** — information required to associate a request identity with a confirmed outcome and avoid duplicate effects. The persistence boundary is not fixed.
+- **Execution outcome** — structured result data for the current request; its durable retention and audit policy are not fixed.
 
 ## Ownership Boundaries
 
-Describe the boundaries around:
-
-- which state is authoritative;
-- where persistence responsibility lives;
-- where derived state comes from;
-- which state areas must not be re-owned implicitly.
-
-## Ownership Rules
-
-Describe:
-
-- who owns each important state area;
-- who may change it;
-- who may authorize new state creation.
+The Principal owns account authority. The trusted DCR side must own sensitive session material. Telegram owns external account and message state. This repository must not introduce another state owner implicitly.
 
 ## State Authority
 
-Describe:
-
-- who has authority to commit durable state change;
-- how derived state stays traceable to authoritative state;
-- how persistence responsibility is kept explicit.
+No code-level authority is currently implemented. Before adding persistence, the architecture must define which component is authoritative, who may change the state, how replay decisions are made, and how secrets are protected.
 
 ## Change Discipline
 
-Make clear that agents must not introduce new persistent state owners or categories without updating architecture documents and obtaining human approval.
+Adding a database, durable request record, session store, recipient store, or audit store requires an architecture decision and human approval before implementation.

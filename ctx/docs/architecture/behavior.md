@@ -1,38 +1,31 @@
 # Architecture Behavior
 
 - Path: `ctx/docs/architecture/behavior.md`
-- Template Version: `20260605`
 - Changed: `20260817`
 
-## Purpose
+## Current State
 
-Describe major internal architectural flows and processing behavior.
+There is no implemented runtime flow: `src/` contains only a directory marker. The behavior below is the accepted product flow that future architecture must realize; it is not a description of existing code.
 
-This document explains how the system works internally, not which product outcomes users want.
+## Required Request Flow
 
-## Major Flows
+1. A trusted caller supplies a normalized request for a granted capability.
+2. The execution boundary verifies that the request has an explicit target, final content, and request identity.
+3. Recipient information is resolved without guessing.
+4. Telegram-specific validation completes before the external side effect.
+5. The tool performs the action through the Principal's personal Telegram session.
+6. The tool returns an explicit structured success or failure outcome.
 
-Describe the main architectural flows that matter for the system.
-
-Examples may include request handling, synchronization, ingestion, supervision, background processing, or recovery.
-
-Do not rewrite product use cases here.
-
-## Flow Boundaries
-
-For each major flow, clarify:
-
-- where the flow starts;
-- which architectural areas participate;
-- where important decisions are made;
-- where the flow ends or commits durable change.
+The exact ingress and adapter steps are open because the DCR Runtime contract does not yet exist.
 
 ## Failure And Recovery
 
-Describe important failure handling, retry, fallback, or degradation behavior at the architectural level.
+- Missing or ambiguous recipient: stop before sending and return failure.
+- Missing final content or invalid request identity: stop before sending and return failure.
+- Credential or session exposure risk: never log, return, or persist the sensitive value in an agent-visible area.
+- Confirmed success followed by retry: return or reuse the known outcome without silently sending another message.
+- Uncertain external outcome: recovery behavior must be decided with explicit replay semantics before implementation.
 
 ## Product Dependency
 
-Behavior must realize product intent.
-
-If product behavior is missing or contradictory, expose the gap instead of inventing architectural behavior silently.
+These flows refine the product lifecycle in `ctx/docs/product/use-cases.md`; they do not create new product behavior. Any new flow, durable state owner, or external boundary must be documented and approved first.

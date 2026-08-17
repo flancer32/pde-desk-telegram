@@ -1,57 +1,33 @@
 # Architecture Supervision
 
 - Path: `ctx/docs/architecture/supervision.md`
-- Template Version: `20260702`
 - Changed: `20260817`
-
-## Purpose
-
-Describe how one human and many agents supervise architecture-level consistency.
-
-Use this document for durable supervision rules and approval boundaries.
-
-Use `checklists.md` for short recurring human checks.
 
 ## Human-Agent Supervision Principle
 
-State that:
-
-- humans own architectural direction and guardrails;
-- agents operate within documented architectural boundaries;
-- architecture documentation is the authoritative medium through which the human direction-setting loop and the agent refinement and execution-support loop coordinate at the architecture level;
-- agents must surface architectural drift instead of silently resolving it;
-- major architectural boundary changes require human approval.
+Humans own architectural direction, guardrails, and unresolved decisions. Agents may refine documents and implementation within accepted boundaries, but must surface drift instead of silently resolving it. Architecture documentation is the coordination surface between human direction and agent execution support.
 
 ## Human Responsibilities
 
-Describe the human role in setting direction, approving guardrails, and resolving architectural uncertainty.
+The human approves new architectural owners, persistent state, external integrations, major system boundaries, and future-runtime contracts. The human also decides unresolved ownership of session storage, recipient mapping, replay state, and audit data.
 
 ## Agent Responsibilities
 
-Describe what agents may refine autonomously inside existing architecture boundaries.
-
-State that agents should prefer updating documentation before code when a new architectural concept appears.
+Agents may clarify existing boundaries, implement approved TeqFW components, and add verification that preserves documented invariants. When a new product or architectural concept appears, agents update the upstream documentation before relying on it in code.
 
 ## Mandatory Approval Cases
 
-State which changes require human approval.
-
-At minimum, cover:
-
-- new architectural owners;
-- new persistent state;
-- new external integrations;
-- new system boundaries.
+Approval is required for any new authority boundary, state owner, external system, public contract, or scope expansion beyond the narrow Telegram capability.
 
 ## Drift Signals
 
-Describe the signals that indicate architecture and implementation are diverging.
+- Credentials or session material appear in agent-visible outputs, logs, fixtures, or source control.
+- A tool component starts deciding natural-language intent or self-granting capabilities.
+- A recipient is guessed, substituted, or resolved after the external send.
+- A retry can duplicate a confirmed successful message.
+- Code introduces an owner, protocol, database, or integration absent from architecture documentation.
 
 ## Pre-Code Check Order
-
-State which documents agents must check before code-oriented work.
-
-The expected dependency is:
 
 ```text
 product
@@ -59,3 +35,5 @@ product
   -> environment
   -> code
 ```
+
+Check the product overview and invariants first, then the affected architecture boundary, then environment constraints, and only then source-level documents.

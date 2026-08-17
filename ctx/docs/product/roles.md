@@ -1,100 +1,48 @@
 # Product Role Model
 
 - Path: `ctx/docs/product/roles.md`
-- Template Version: `20260605`
 - Changed: `20260817`
 
 ## Purpose
 
-Describe product participants and their authority at the overview level.
-
-This document defines product-role semantics only: who participates in the product world, why each role exists, what each role may control, and where responsibility boundaries are placed.
-
-Detailed role groups may be described in `ctx/docs/product/roles/`.
-
-## Level Boundary
-
-Defines:
-
-- role categories;
-- role authority principles;
-- ownership and responsibility boundaries;
-- role visibility principles;
-- role participation rules;
-- role-level invariants.
-
-Does NOT define:
-
-- authentication mechanisms, sessions, tokens, passwords, or identity storage;
-- API authorization middleware, route guards, or endpoint permissions;
-- UI screens, buttons, menus, or interaction mechanics;
-- source code roles, classes, services, policies, or implementation algorithms;
-- database tables, access-control records, or persistence structure;
-- detailed domain entity structure.
-
-## Role Categories
-
-List the major role categories in the product.
-
-For each category, describe:
-
-- purpose;
-- product authority;
-- owned product areas or objects;
-- relation to other roles;
-- detailed document, if it exists.
+Defines participants and authority boundaries for the Telegram DCR Tool. These are product roles, not authentication classes or source-level services.
 
 ## Core Roles
 
-List only the roles required for first-level understanding of the product.
+### Principal
 
-Do not describe all possible roles here when the product has a large role model.
+The Principal owns the personal Telegram account and decides which capabilities an agent may use and under which constraints. The Principal remains the source of authority for the account and grants; the tool cannot expand those grants.
 
-Detailed role definitions belong to dedicated role-area documents.
+### Authorized Agent
+
+The authorized agent, such as Alarisa or another approved agent, decides what should be done on behalf of the Principal and submits a normalized request. It receives capability access, not Telegram credentials or unrestricted account access. It does not reinterpret the request inside the Telegram tool.
+
+### DCR Runtime
+
+The DCR Runtime is the future trusted orchestrator that will authenticate callers, apply grants and policies, dispatch allowed requests, and coordinate multiple tools. It is an expected adjacent role, not a current implementation in this repository.
+
+### Telegram DCR Tool
+
+The tool performs Telegram-specific validation and execution for a granted capability. It must keep credentials and session material on the trusted side, reject ambiguous targets, return structured outcomes, and avoid duplicate confirmed effects. It does not decide why the action is needed.
+
+### Telegram
+
+Telegram is the external system that owns the personal account, peers, and resulting messages. It is a participant in the product world, but not an authority within the DCR grant model.
 
 ## Authority Principles
 
-Describe product-level principles of authority.
-
-Clarify:
-
-- who may create durable product state;
-- who may change durable product state;
-- who may publish or approve product state;
-- who may delete or archive product state;
-- who may view product state;
-- what requires explicit user confirmation.
-
-Do not describe implementation-level permission checks.
+- Only the Principal grants or withdraws capability authority.
+- The future DCR Runtime may enforce grants, but cannot replace the Principal's authority.
+- An agent may request a granted action but may not obtain credentials or self-authorize new actions.
+- The tool may reject unsafe or ambiguous requests but may not silently broaden or reinterpret them.
+- External side effects require an explicit target and final content.
 
 ## Ownership Boundaries
 
-Describe what each major role category owns or must not own.
-
-Focus on product meaning and responsibility, not access-control implementation.
-
-## Participation Relations
-
-Describe how roles interact with each other in the product.
-
-Examples:
-
-- owner and participant;
-- author and reviewer;
-- provider and consumer;
-- administrator and managed user;
-- human user and AI assistant.
+Account credentials and reusable user-session secrets belong only to the trusted execution side. Agent-visible context, prompts, logs, source control, and test fixtures must not become alternate owners of that material.
 
 ## Role Invariants
 
-List role-level rules that must remain true regardless of architecture, storage, UI, or code.
-
-## Role Documentation Map
-
-List detailed role documents.
-
-Example:
-
-- `roles/users.md` — end-user role groups.
-- `roles/admins.md` — administrative roles.
-- `roles/external-actors.md` — external participants and systems.
+- No role except the Principal can create additional authority.
+- The agent and Telegram tool remain distinct: intent selection belongs to the agent, Telegram execution belongs to the tool.
+- A successful external effect remains attributable to its capability request and request identity.

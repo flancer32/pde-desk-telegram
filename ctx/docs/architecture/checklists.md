@@ -1,25 +1,32 @@
 # Architecture Checklists
 
 - Path: `ctx/docs/architecture/checklists.md`
-- Template Version: `20260702`
 - Changed: `20260817`
-
-## Purpose
-
-Provide short recurring checklists for human supervision, diagnosis, and acceptance of architecture-level agent work.
 
 ## Drift Diagnosis Checklist
 
-List the quick checks a human should run when an agent appears to move in the wrong architectural direction.
+- Does the proposed change introduce a new authority owner or external side effect?
+- Are credentials and user-session secrets still confined to the trusted side?
+- Is the target explicit and unambiguous before any send?
+- Does the change interpret natural language or expand the Telegram client scope?
+- Does a retry preserve the no-duplicate invariant after confirmed success?
+- Is a temporary standalone contract being treated as a future DCR protocol?
 
 ## Approval Checklist
 
-List the checks a human should run before approving architecture expansion.
+- Product documentation defines the new capability or boundary.
+- Architecture documentation names the new owner, state, integration, or contract.
+- The human has approved new persistent state, external integrations, and major system boundaries.
+- Code and tests can verify the stated invariant without exposing secrets.
 
-## Compression Safety Checklist
+## Baseline Verification
 
-List the checks a human should run before accepting compression of architecture documents.
+- `adsm-ctx adsm-ctx:validate`
+- `teqfw-esm-validator src`
+- `npm run typecheck`
+- `npm test`
+- `git diff --check`
 
 ## Reading Route
 
-Point to the small set of architecture documents a human should read next after this checklist file.
+Read `constraints.md` and `decisions.md` before approving architecture expansion; then read `state.md`, `integration.md`, and `behavior.md` for the affected boundary.

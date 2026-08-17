@@ -1,32 +1,25 @@
 # Architecture Structure
 
 - Path: `ctx/docs/architecture/structure.md`
-- Template Version: `20260605`
 - Changed: `20260817`
 
-## Purpose
+## Current Boundary
 
-Describe the major architectural blocks, runtime areas, and responsibility boundaries.
+No runtime architectural blocks are implemented yet. The following are responsibility boundaries derived from the accepted product scope and must not be treated as source modules or final component names.
 
-## Architectural Blocks
+## Candidate Architectural Blocks
 
-List the main architectural parts and the responsibility of each part.
-
-This is not code structure.
-
-Do not list:
-
-- classes or modules;
-- source directories as if they were architecture;
-- database tables;
-- endpoint inventories.
+- **Request boundary** — receives a normalized request that already has an explicit target, final text, request identity, and granted capability context.
+- **Capability execution boundary** — coordinates Telegram-specific validation and execution without interpreting natural-language intent.
+- **Recipient mapping boundary** — resolves configured aliases or peer references without guessing or silently substituting a target.
+- **Session boundary** — keeps the personal Telegram user session and credentials inside the trusted execution side.
+- **Outcome and replay boundary** — returns structured results and protects confirmed successful requests from silent duplication.
+- **DCR adapter boundary** — future integration point for a common DCR Runtime contract.
 
 ## Responsibility Boundaries
 
-Describe the stable boundaries between architectural areas and the authority each area holds.
+The agent selects an intended action; the trusted runtime or standalone tool verifies that the request is allowed; the Telegram execution boundary performs the external action; Telegram remains the owner of external account and message state. No block may acquire authority merely by being introduced.
 
-## Optional Expansion
+## Current Non-Claims
 
-If the project grows, deeper structure documents may be created under `structure/`.
-
-Do not create those subdocuments unless they are justified by project scale.
+This document does not choose a transport, database, class layout, DI component graph, or deployment topology. Those are open until the relevant product and architecture decisions are approved.

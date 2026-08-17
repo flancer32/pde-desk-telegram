@@ -1,77 +1,54 @@
 # Product Domain Model
 
 - Path: `ctx/docs/product/domain.md`
-- Template Version: `20260605`
 - Changed: `20260817`
 
 ## Purpose
 
-Describe the product world at the overview level.
-
-This document defines product-world semantics only: what exists in the product world, why it matters, who owns it, and how major concepts relate to each other.
-
-Detailed domain areas may be described in `ctx/docs/product/domain/`.
-
-## Level Boundary
-
-Defines:
-
-- major domain areas;
-- core domain entities;
-- ownership principles for domain objects;
-- semantic relations between domain areas and entities;
-- domain-level invariants.
-
-Does NOT define:
-
-- database tables, DTO fields, indexes, migrations, or persistence structure;
-- API routes, request and response contracts, or transport protocols;
-- UI screens, widgets, components, or user interaction mechanics;
-- source code structure, modules, services, classes, or implementation algorithms;
-- detailed role permissions and authority rules.
+Defines the product-world concepts required to understand delegated Telegram execution. It does not define database records, DTOs, API routes, or source modules.
 
 ## Domain Areas
 
-List the major areas of the product world.
+### Delegated Authority
 
-For each area, describe:
+This area contains the Principal, authorized agent, granted capability, and capability request. The Principal owns the authority decision; the agent receives only the capability access needed to request an action.
 
-- purpose;
-- ownership;
-- primary entities;
-- relation to other areas;
-- detailed document, if it exists.
+### Telegram Execution
+
+This area contains the Principal's personal Telegram account, its trusted user session, configured recipient/peer, and the Telegram action performed through that identity.
+
+### Execution Safety
+
+This area contains request identity, structured execution outcome, and the replay-safety concern that prevents a confirmed successful send from being silently repeated.
 
 ## Core Domain Entities
 
-List only the entities required for first-level understanding of the product world.
+- **Principal** — the person whose Telegram identity and delegated authority are being used.
+- **Authorized agent** — an agent permitted to request a capability under the Principal's grants.
+- **Delegated capability** — a bounded action that the Principal has made available to an agent.
+- **Capability request** — a normalized request for one granted action, including an unambiguous target, final content, and request identity.
+- **Telegram user session** — sensitive trusted-side state that permits actions as the Principal's personal Telegram identity.
+- **Recipient / Telegram peer** — the explicitly configured external target of a Telegram action.
+- **Execution outcome** — the structured success or failure result of an attempted capability request.
 
-Do not describe all entities here.
-
-Detailed entity models belong to dedicated domain-area documents.
+The DCR Runtime is an adjacent domain object expected to orchestrate these concepts in the future; it is not currently implemented here.
 
 ## Ownership Principles
 
-Describe product-level ownership principles for domain objects.
-
-Detailed authority and role permissions belong to `roles.md`.
+- The Principal owns the decision to grant capability access and the personal Telegram identity.
+- The trusted DCR side owns credentials and user-session material.
+- The agent owns neither the credentials nor the authority to expand its grants.
+- The Telegram tool owns Telegram-specific validation and execution, not the reason for the action.
+- Telegram owns the external account, peer, and resulting message state.
 
 ## Semantic Relations
 
-Describe the most important relations between domain areas and core entities.
-
-Focus on product meaning, not implementation structure.
+The Principal grants a capability to an authorized agent. The agent submits a capability request. The trusted tool resolves the request's recipient through configured Telegram peer information, performs the action through the user session, and returns an execution outcome. A request identity connects retries with replay protection.
 
 ## Domain Invariants
 
-List product-world rules that must remain true regardless of architecture, storage, UI, or code.
-
-## Domain Documentation Map
-
-List detailed domain documents.
-
-Example:
-
-- `domain/identity.md` — identity and access domain.
-- `domain/content.md` — content and publication domain.
-- `domain/billing.md` — billing and credit domain.
+- A capability request never carries credentials or reusable session secrets into agent-visible context.
+- A recipient is resolved unambiguously before an external send.
+- The outgoing text is fixed before execution.
+- A tool cannot grant itself additional authority.
+- Confirmed success cannot be silently duplicated by a retry.

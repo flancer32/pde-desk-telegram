@@ -1,39 +1,39 @@
 # Filesystem Structure
 
 - Path: `ctx/docs/filesystem.md`
-- Template Version: `20260605`
 - Changed: `20260817`
 
 ## Purpose
 
-Defines the declarative structure of the project repository at the top level only, listing root-level directories and root-level files and establishing repository boundaries as a navigation model.
-
-This starter is not a completed repository map.
-
-During context design, replace placeholder entries with the actual top-level repository directories and root-level files.
-
-Do not keep optional examples or inferred technology directories unless they exist and carry project-specific meaning.
+Defines the top-level repository navigation model. It lists only root-level directories and files; lower-level structure belongs to the corresponding local `AGENTS.md` files and code documentation.
 
 ## Root Structure
 
-- `ctx/` — cognitive context containing project documentation, assets, and project-local agent materials.
-- `{{top-level-directory}}/` — replace with an actual project directory and its project role.
+- `.agents/` — repository-local agent skills, including project conventions.
+- `ctx/` — ADSM cognitive context with project documentation, assets, and local agent boundaries.
+- `src/` — native ESM package implementation; currently contains only the Git directory marker.
+- `test/` — Node.js test tree; currently contains only the Git directory marker.
+
+Generated, dependency, cache, and local tool directories such as `.git/`, `.codex/`, `node_modules/`, and `var/` are not part of the authoritative project map.
 
 ## Root Files
 
-- `AGENTS.md` — root-level agent instructions.
-- `{{root-file}}` — replace with an actual root-level file and its project role.
-
-## Scope Rule
-
-This document must describe only top-level directories and root-level files of the repository.
-
-Subdirectories must not be described here.
-
-Lower-level structure must be described only by the corresponding `AGENTS.md` files within those directories.
+- `.env` — ignored local environment overrides; never commit credentials or session material.
+- `.env.example` — safe development configuration placeholder.
+- `.gitignore` — repository ignore rules.
+- `AGENTS.md` — root-level agent instructions and context entry point.
+- `CHANGELOG.md` — release history.
+- `CONTRIBUTING.md` — contribution and security-boundary guidance.
+- `LICENSE` — Apache-2.0 license.
+- `README.md` — repository orientation and product summary.
+- `SECURITY.md` — security disclosure and credential-handling policy.
+- `jsconfig.json` — JavaScript and JSDoc type-check configuration.
+- `package-lock.json` — npm dependency lockfile.
+- `package.json` — package metadata, TeqFW namespace mapping, and project scripts.
+- `types.d.ts` — package-level ambient type map.
 
 ## Boundary Definition
 
-- `ctx/` defines the system model and governs interpretation of the repository.
-- Product implementation directories must be named here only after the project structure is known.
-- Generated, dependency, cache, secret, and local tool directories must be omitted unless the project context explicitly governs them.
+- `ctx/` is the authoritative project cognitive context.
+- `src/` and `test/` are implementation and verification areas, not sources of product meaning.
+- `.env` and ignored local directories may contain development state but never authoritative project meaning.

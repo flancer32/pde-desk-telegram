@@ -1,109 +1,54 @@
 # Product Use Cases
 
 - Path: `ctx/docs/product/use-cases.md`
-- Template Version: `20260605`
 - Changed: `20260817`
 
 ## Purpose
 
-Describe product use cases at the overview level.
-
-This document defines product-goal semantics only: what users need to achieve, why those goals matter, what product result is expected, and which product boundaries apply.
-
-Any mention of product state in this document is product-level only.
-
-Detailed use-case groups may be described in `ctx/docs/product/use-cases/`.
-
-## Level Boundary
-
-Defines:
-
-- major user goals;
-- product-level expected outcomes;
-- use-case groups;
-- lifecycle position of use cases;
-- role participation at the product level;
-- use-case-level invariants.
-
-Does NOT define:
-
-- UI screens, forms, widgets, buttons, or interaction mechanics;
-- API routes, requests, responses, or transport protocols;
-- source code actions, services, handlers, or implementation algorithms;
-- database records, DTO fields, persistence workflows, or storage structure;
-- test cases or acceptance-test procedures;
-- detailed role permissions beyond product-level participation.
+Defines product goals and expected outcomes for delegated Telegram actions. It does not define UI, API, storage, or implementation flows.
 
 ## Use Case Groups
 
-List the major groups of product use cases.
+### Configure Trusted Telegram Access
 
-For each group, describe:
+The Principal makes one personal Telegram account and at least one known recipient available on the trusted side. The expected outcome is a bounded capability environment without exposing session material to an agent.
 
-- user goal;
-- participating roles;
-- expected product outcome;
-- related domain areas;
-- lifecycle position;
-- detailed document, if it exists.
+### Request a Granted Message
 
-## Core Use Cases
+An authorized agent requests a plain-text message to an unambiguous recipient. The expected outcome is either a message sent from the Principal's personal account or a structured failure without a guessed target.
 
-List only the use cases required for first-level understanding of the product.
+### Retry an Execution Safely
 
-Do not describe the complete use-case catalog here when the product has many use cases.
+An authorized caller or trusted operator retries a request after an uncertain or failed attempt. The expected outcome is that a confirmed successful request is not silently sent again.
 
-Detailed use-case definitions belong to dedicated use-case group documents.
+## Core Use Case: Send a Plain-Text Message
 
-## Use Case Format
+- **Goal:** send a final text to a configured Telegram recipient.
+- **Primary role:** authorized agent.
+- **Supporting roles:** Principal, trusted DCR side, Telegram DCR Tool, Telegram.
+- **Preconditions:** the Principal's account is available on the trusted side; the capability is granted; the recipient resolves unambiguously; the final text and request identity are known.
+- **Expected outcome:** a structured success result identifies the request and external message, or a structured failure explains that execution did not complete.
+- **Product boundaries:** the tool does not interpret natural language, substitute recipients, expose credentials, or grant authority.
 
-When a use case is described in this document or in a detailed use-case document, use product-level language.
-
-Recommended fields:
-
-- goal;
-- primary role;
-- supporting roles;
-- preconditions;
-- expected outcome;
-- durable product outcome;
-- product state effect at the product level;
-- product boundaries;
-- related domain concepts;
-- related terms.
-
-Do not include UI flow, API flow, database flow, implementation steps, DTOs, commands, events, handlers, or test procedures.
-
-Do not describe database changes, API calls, events, handlers, or implementation workflows.
+The conceptual capability is `telegram.sendMessage(recipient, text, requestId)`. Its exact public transport and schema are not fixed by this product document.
 
 ## Lifecycle Model
 
-Describe how major use-case groups relate to the core product lifecycle.
-
-This section should help the reader understand when and why use cases occur.
+1. The Principal configures the trusted account and grants.
+2. The authorized agent chooses a permitted action.
+3. A normalized request reaches the trusted tool boundary.
+4. The tool validates, resolves, and executes the Telegram action.
+5. The tool returns an outcome that supports safe attribution and retry handling.
 
 ## Outcome Principles
 
-Describe how expected outcomes are recognized at the product level.
-
-Clarify:
-
-- what counts as a useful product result;
-- what produces a durable product outcome;
-- what has a product state effect at the product level;
-- what remains temporary or draft state;
-- what requires explicit user acceptance or confirmation.
+- A useful result is explicit success or failure, not an inferred or guessed send.
+- A successful external message is a durable external outcome and must be attributable to its request identity.
+- Ambiguous recipients and missing final content stop before the external side effect.
+- Credentials and session material are never a product outcome visible to the agent.
 
 ## Use Case Invariants
 
-List use-case-level rules that must remain true regardless of architecture, storage, UI, or code.
-
-## Use Case Documentation Map
-
-List detailed use-case documents.
-
-Example:
-
-- `use-cases/onboarding.md` — entry and first-use goals.
-- `use-cases/content.md` — content creation and publication goals.
-- `use-cases/administration.md` — administration and governance goals.
+- The tool executes a requested capability but does not decide the user's intent.
+- The first MVP remains limited to one personal account, known recipients, and plain-text messages.
+- Reading history, incoming processing, autonomous replies, broad discovery, media, editing, deletion, and multi-Principal operation remain out of scope.

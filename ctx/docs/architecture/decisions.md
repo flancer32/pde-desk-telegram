@@ -1,33 +1,22 @@
 # Architecture Decisions
 
 - Path: `ctx/docs/architecture/decisions.md`
-- Template Version: `20260605`
 - Changed: `20260817`
 
-## Purpose
+## Decision 1: Develop the Telegram Tool Standalone First
 
-Record durable architecture decisions in a short ADR-like form.
+- **Decision:** prove the Telegram-specific capability independently before integrating with a common DCR Runtime.
+- **Rejected alternative:** invent the future DCR Runtime protocol or make temporary host scaffolding authoritative.
+- **Reasoning:** the runtime does not yet exist; the tool must remain independently testable and adaptable.
 
-## Decision Format
+## Decision 2: Keep Credentials on the Trusted Side
 
-Use short entries that contain:
+- **Decision:** Telegram credentials and reusable user-session secrets remain outside Alarisa and model-visible context.
+- **Rejected alternative:** let the agent invoke Telegram directly with account credentials.
+- **Reasoning:** delegated capability access must not become unrestricted account access.
 
-- the decision;
-- rejected alternatives;
-- reasoning.
+## Decision 3: Use the TeqFW Native ESM Package Baseline
 
-Keep only durable architecture decisions here.
-
-Do not use this document as a changelog or backlog.
-
-## Decision Entries
-
-Create one short section per durable decision.
-
-Prefer decisions that affect:
-
-- structural boundaries;
-- state ownership;
-- integration model;
-- trust model;
-- supervision model.
+- **Decision:** source is a Node.js ESM package with a canonical `teqfw.fw.di.namespaces` mapping rooted at `src/`.
+- **Rejected alternative:** use legacy namespace metadata or a TypeScript runtime/transpilation layer as the initial baseline.
+- **Reasoning:** the repository follows the current TeqFW ESM and DI package conventions.
