@@ -9,7 +9,7 @@ No persistent state owner or storage implementation exists in the repository. Th
 
 ## First-Iteration Target State
 
-TDLib owns the local client/session state required to restore the Principal's authorized personal account. The package configures distinct local TDLib database and files directories and must preserve them between normal development runs. These directories are runtime state, ignored by Git, and never operation input or output.
+TDLib owns the local client/session state required to restore the Principal's authorized personal account. The package configures distinct local TDLib database and files directories for Telegram Test DC integration and for Production acceptance and must preserve each environment's directories between its runs. These directories are runtime state, ignored by Git, and never operation input or output. Test DC and Production directories, databases, files, and authorization/session state are never shared or reused across environments.
 
 Application credentials (`api_id` and `api_hash`) are configuration secrets, distinct from TDLib's persisted personal authorization/session state. Ordinary operation inputs are distinct again: `telegram.message.send` receives only `chatId` and plain-text `text`; `telegram.account.getMe` receives no secret configuration.
 
@@ -19,11 +19,12 @@ For each in-flight `telegram.message.send`, the TDLib adapter keeps only the eph
 
 ## State Categories
 
-- **Sensitive application configuration** — `api_id`, `api_hash`, TDLib runtime location, test/production selection, and TDLib state-directory locations; local trusted configuration only.
-- **Sensitive session state** — TDLib database and files state that restore the personal account authorization; persisted locally on the trusted side.
+- **Sensitive application configuration** — `api_id`, `api_hash`, TDLib runtime location, Test DC or Production selection, and the separate TDLib state-directory locations; local trusted configuration only.
+- **Sensitive session state** — TDLib database and files state that restore the personal account authorization, separately persisted for Test DC and Production on the trusted side.
 - **Ordinary operation input** — operation name plus `chatId` and text where required; it does not contain either preceding category.
 - **Execution outcome** — structured result data for the current request; it contains safe account/message identity or normalized failure information. Its durable retention and audit policy remain deferred.
 - **Pending send correlation** — ephemeral adapter state linking one Tool execution to TDLib's temporary message identity until terminal success, terminal failure (including correlated deletion/loss), or uncertainty.
+- **Production acceptance evidence** — ephemeral trusted-harness data for the authenticated Principal, programmatically verified Saved Messages chat, unique marker, final message identity, and independent cleanup result. It is neither Tool input nor a product capability store.
 
 ## Ownership Boundaries
 

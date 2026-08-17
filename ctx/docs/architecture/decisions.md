@@ -32,3 +32,9 @@
 - **Decision:** the DCR Center reads Tool operation declarations, evaluates Principal-defined authority, and authorizes or rejects requests before Tool invocation. The Telegram Tool does not implement grants, authorizers, policy storage, or permission evaluation.
 - **Rejected alternative:** embed Principal authorization logic or an allow-all authorization abstraction in the Telegram Tool.
 - **Reasoning:** authorization is common DCR policy, while the Tool's stable responsibilities are operation declaration, input validation, credential isolation, Telegram execution, and factual outcomes. Standalone development therefore uses a trusted local harness with no package authorization layer.
+
+## Decision 6: Separate Deterministic, Test DC, and Production Testing
+
+- **Decision:** use fake-boundary deterministic unit tests for ordinary `npm test`; real TDLib and Telegram Test DC for opt-in integration tests; and a separate, rare Production acceptance smoke test restricted to the authenticated Principal's verified Saved Messages chat.
+- **Rejected alternative:** use Production Telegram for ordinary integration, permit an acceptance chat configured by the harness, or make Test DC optional.
+- **Reasoning:** the levels prove different properties. Unit tests provide deterministic behavior without external effects. Test DC validates the real TDLib and Telegram protocol stack without touching Production. Production acceptance proves the narrowly scoped personal-account smoke path while preventing arbitrary external recipients. Test DC and Production session/database/files state must remain separate, and the acceptance boundary must not constrain the product capability surface.

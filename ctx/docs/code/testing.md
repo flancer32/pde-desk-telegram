@@ -10,69 +10,81 @@ The repository has no implementation tests yet. `npm test` currently runs Node's
 ## Test Structure
 
 - `test/` is the project test boundary.
-- Deterministic unit tests belong in the test tree and should not require Telegram credentials.
-- Integration tests exercise the real TDLib runtime and Telegram stack, and must be explicitly invoked with local trusted configuration.
-- Acceptance tests exercise the controlled real Principal account and designated real chat, and must be explicitly invoked separately from unit and integration tests.
+- Testing has three independent levels: deterministic unit tests, real Telegram Test DC integration tests, and explicit Production acceptance.
+- The first two levels prove implementation behavior and Telegram-stack integration separately; Production acceptance is a narrow, manual safety smoke test and does not redefine the product capability surface.
 
-## Unit Test Requirements
+## Unit Tests
 
-Use a fake or mock TDLib boundary; no unit test may require a Telegram account or network connection. Verify operation lookup and dispatch, `chatId` and plain-text validation, conversion of `telegram.message.send` into the expected TDLib `sendMessage`/`inputMessageText` request, and these four pending-send terminal paths:
+Unit tests use an injected fake or mock TDLib boundary. They run through ordinary `npm test`, are deterministic, and never require a Telegram account, credentials, a TDLib network connection, or any Telegram environment. `npm test` must never create Telegram side effects.
 
-- pending message → correlated `updateMessageSendSucceeded` → `success`;
-- pending message → correlated `updateMessageSendFailed` → `failed`;
-- pending message → correlated deletion/loss → terminal `failed`; and
-- pending message → timeout without recognizable terminal result → `uncertain`.
+For `telegram.message.send`, unit tests must verify:
 
-Also verify unavailable or unauthenticated client behavior.
+- operation declaration and dispatch;
+- validation of `chatId` and non-empty plain-text input;
+- translation to TDLib `sendMessage` with the expected `inputMessageText` request;
+- pending message -> correlated `updateMessageSendSucceeded` -> `success`;
+- pending message -> correlated `updateMessageSendFailed` -> `failed`;
+- pending message -> correlated deletion/loss -> terminal `failed`;
+- pending message -> timeout without recognizable terminal result -> `uncertain`;
+- unavailable or not-ready client behavior; and
+- no automatic resend after an `uncertain` outcome.
 
-The fake boundary must let tests prove capability-layer logic without treating a TDLib JSON object as the public package outcome.
+The fake boundary must prove capability and adapter logic without treating a TDLib JSON object as the public package outcome.
+
+## Test DC Integration Tests
+
+Integration tests use a real TDLib runtime and the real Telegram protocol stack against Telegram Test DC. Test DC is the mandatory integration environment for this iteration. They use a dedicated Test DC authorization/session state and dedicated TDLib database and files directories, physically and configurationally separate from Production state.
+
+They are run by an explicit opt-in command separate from `npm test` and must never use Production Telegram. They prove:
+
+- TDLib initialization;
+- authorization or session restoration in Test DC;
+- `telegram.account.getMe`;
+- execution of `telegram.message.send` through the public Tool boundary;
+- receipt of a terminal send result; and
+- handling of real Telegram or TDLib errors.
+
+## Production Acceptance Test
+
+Production Telegram is used only by a rare, manual, explicitly invoked acceptance smoke test with an additional Production-side-effect opt-in. It restores a separate Production TDLib session and never shares Test DC state.
+
+The acceptance harness has no arbitrary destination input. It must not accept `TELEGRAM_TEST_CHAT_ID`, a CLI target, a chat name, arbitrary configuration, or an unverified saved external `chatId`. Before sending, trusted test/setup code must:
+
+1. identify the authenticated Principal using `telegram.account.getMe` or an equivalent trusted-side check;
+2. determine that Principal's private self-chat / Saved Messages chat through necessary internal TDLib mechanics when needed;
+3. prove that the selected chat belongs to the authenticated Principal; and
+4. only then call public `execute("telegram.message.send", input)` with that verified `chatId`.
+
+Determining the safe target does not require a new public Tool capability. The tested send itself must always cross the public Tool boundary, never call TDLib `sendMessage` directly.
+
+The acceptance sequence is:
+
+1. require the explicit Production-side-effect opt-in;
+2. restore the separate Production TDLib session;
+3. identify the authenticated Principal;
+4. determine and verify that Principal's Saved Messages chat;
+5. generate a unique marker, such as a UUID;
+6. invoke public `telegram.message.send`;
+7. wait for correlated terminal TDLib success;
+8. verify final Telegram message identity, target equals the verified Saved Messages chat, exact text, and sender equals the authenticated Principal;
+9. optionally make a one-time visual check in a normal Telegram client;
+10. delete only the created test message when trusted harness cleanup is available; and
+11. report cleanup separately: a proven send remains `PASS` if cleanup is `FAIL`.
+
+An `uncertain` send outcome must not cause an automatic Production resend. The unique marker makes the created test object identifiable. Production acceptance is not part of the ordinary development loop or CI.
 
 ## Required Checks
 
 - `npm run typecheck` checks JavaScript and JSDoc against `jsconfig.json`.
 - `npm test` runs only deterministic unit tests.
-- `npm run test:integration` is the explicit real TDLib/Telegram integration target.
-- `npm run test:acceptance` is the explicit controlled-real-account acceptance target and must require an additional side-effect opt-in guard.
+- The future Test DC integration command is explicit and separate from `npm test`.
+- The future Production acceptance command is explicit, separate from integration, and guarded by an additional side-effect opt-in.
 - `teqfw-esm-validator src` checks TeqFW ESM modules when source modules exist.
 - `adsm-ctx adsm-ctx:validate` checks the cognitive-context structure.
 - `git diff --check` checks whitespace before handoff.
 
-## Integration Tests
+## Safety Invariants
 
-Integration tests use real TDLib and Telegram with ignored local configuration. They verify:
-
-- TDLib initialization and transition to a ready client;
-- restoration of an authorized session;
-- identification of the logged-in Principal with `telegram.account.getMe`;
-- access to the configured test chat;
-- submission of a uniquely marked plain-text message and its pending send state;
-- correlation of a terminal `updateMessageSendSucceeded` with the original Tool operation; and
-- propagation of real TDLib send errors.
-
-Support a separate Telegram test environment where practical. Its account/session state and test chat configuration must be separate from production Telegram configuration.
-
-## Acceptance Test
-
-The acceptance test uses a controlled real Telegram account/session and a designated real Telegram chat. It proves the product property that the tool causes Telegram to record a `telegram.message.send` message as sent by the authenticated Principal.
-
-It exercises only the public Tool boundary (`operations()` and `execute(operation, input)`), never the TDLib adapter directly.
-
-1. Confirm that `operations()` declares `telegram.message.send`.
-2. Determine the authenticated user through the public Tool boundary.
-3. Generate uniquely identifiable plain-text content.
-4. Invoke public `execute("telegram.message.send", input)` against the designated `chatId`.
-5. Observe correlated terminal TDLib send success rather than treating immediate `sendMessage` return as success.
-6. Obtain the final Telegram message identity/result returned by the Tool.
-7. Verify the target chat.
-8. Verify exact message content.
-9. Verify that the message sender corresponds to the authenticated Principal account.
-
-The first development run may additionally confirm the same message visually in a normal Telegram client.
-
-## Real Integration Safety
-
-Real Telegram tests must not run accidentally in the default test or CI command. They must load secrets only from ignored local configuration, fail on missing or ambiguous targets, avoid printing session material, validate structured outcomes, and make externally visible test messages identifiable when appropriate.
-
-## Acceptance Boundary
-
-Mocks and deterministic tests are necessary but insufficient. MVP acceptance requires an explicitly invoked real end-to-end send from the Principal's personal Telegram account after the capability and safety boundaries are implemented.
+- No test prints API credentials, authorization keys, reusable session material, or credential-bearing TDLib database/files content.
+- Test DC and Production use independent sessions and TDLib database/files roots; neither may be reused by the other.
+- The acceptance safety target is Saved Messages of the current authenticated Principal, not a constraint on the general `telegram.message.send` capability.

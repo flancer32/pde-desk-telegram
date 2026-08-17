@@ -13,7 +13,7 @@ No runtime architectural blocks are implemented yet. The following are responsib
 - **Telegram capability layer** — owns operation semantics: `telegram.account.getMe` and `telegram.message.send`, input validation, dispatch, and normalized outcomes. It does not authorize callers.
 - **TDLib adapter** — owns TDLib JSON commands and updates, client readiness, interactive authorization transitions, pending-message correlation with success, failure, deletion/loss, or timeout, and conversion between TDLib structures and capability-layer values.
 - **Trusted configuration/session boundary** — owns application credentials and TDLib's local database/files state; it is neither tool input nor a tool result.
-- **Test harness boundary** — supplies explicit local configuration and controlled test data for opt-in real integration and acceptance execution. It is not a DCR transport.
+- **Test harness boundary** — keeps deterministic unit tests behind a fake TDLib boundary; runs real integration against Test DC with dedicated state; and, only for explicit Production acceptance, determines and verifies the authenticated Principal's Saved Messages target through trusted internal mechanics before invoking the public Tool operation. It is not a DCR transport and does not turn target discovery into a public Tool capability.
 - **Future DCR adapter boundary** — invokes the tool-operation boundary after future authorization; the current package does not define that protocol.
 
 ## Responsibility Boundaries

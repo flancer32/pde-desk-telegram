@@ -46,7 +46,7 @@ The repository uses ADSM context under `ctx/`. Read product documentation before
 
 ## Current Executable Iteration
 
-The first end-to-end slice sends one plain-text Telegram message from the Principal's personal account to an explicitly configured `chatId`.
+The first end-to-end slice sends one plain-text Telegram message from the Principal's personal account to an explicit stable `chatId`.
 It also exposes `telegram.account.getMe` as an infrastructure and verification operation.
 
 TDLib, through its locally installed JSON/native interface on Ubuntu, is the primary implementation technology.
@@ -64,7 +64,7 @@ This development condition does not alter the external Principal-controlled auth
 - A recipient is a stable Telegram identifier such as `chatId`; human-name resolution is not part of this iteration.
 - TDLib authorization state is persisted locally after interactive login so normal development does not repeat login.
 - The result of every operation is deterministic and machine-readable; a message send succeeds only after TDLib reports its correlated `updateMessageSendSucceeded`, while correlated failure or deletion/loss is non-success and timeout is uncertain. Results never contain credentials or reusable session material.
-- Unit tests use a fake TDLib boundary; opt-in integration and acceptance tests use real Telegram and create uniquely marked messages.
+- Unit tests use a fake TDLib boundary and never create Telegram effects. Opt-in integration uses real TDLib and Telegram Test DC with separate Test DC state. Rare, manual, side-effect-opt-in Production acceptance sends a uniquely marked message only to the current authenticated Principal's programmatically verified Saved Messages chat; this test safety boundary does not limit the general explicit-`chatId` capability.
 - The Tool executes selected operations and does not decide the user's intent.
 
 ## What This Project Is Not

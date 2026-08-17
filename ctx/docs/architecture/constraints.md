@@ -14,10 +14,16 @@
 - Do not automatically retry a dispatched message send; report terminal failure or uncertain completion instead. Generalized retry and DCR idempotency are non-goals of this iteration.
 - In standalone development, only the trusted local test harness invokes declared Tool operations directly because authorization is absent from the package. Future authorization belongs to the DCR Center, not the Tool.
 - Keep the standalone implementation independent of an unvalidated future DCR Runtime protocol.
+- Keep three test levels separate: deterministic fake-boundary unit tests, real TDLib Telegram Test DC integration tests, and explicit Production acceptance.
+- `npm test` must never create Telegram side effects, and ordinary integration tests must never use Production Telegram.
+- Production acceptance is manual and explicit, has an additional side-effect opt-in, and can send only to the current authenticated Principal's programmatically verified Saved Messages chat; no arbitrary, named, configured, CLI-provided, or externally saved destination is permitted.
+- Production acceptance must send through the public Tool boundary. Trusted harness/setup code may use internal TDLib mechanics to determine the verified self-chat without creating a new public Tool operation.
+- Test DC and Production TDLib sessions, database directories, and files directories must be independently configured and physically separate.
+- A Production `uncertain` outcome must not trigger automatic resend. Cleanup is diagnostic only: cleanup failure does not overturn a proved send success.
 
 ## Boundary Constraints
 
-Architecture must not redefine product roles, interpret natural-language intent, add DCR authorization or unrelated external systems to the Tool, expose raw TDLib, or silently add human-name resolution, history reading, incoming processing, autonomous replies, broad discovery, media, editing, deletion, group/channel administration, multi-Principal operation, or a DCR transport in this iteration. These are current-iteration exclusions, not a permanent limit on Telegram User API coverage.
+Architecture must not redefine product roles, interpret natural-language intent, add DCR authorization or unrelated external systems to the Tool, expose raw TDLib, or silently add human-name resolution, history reading, incoming processing, autonomous replies, broad discovery, media, editing, deletion, group/channel administration, multi-Principal operation, or a DCR transport in this iteration. These are current-iteration exclusions, not a permanent limit on Telegram User API coverage. Saved-Messages-only Production acceptance is a test safety boundary, not a product limitation on `telegram.message.send`.
 
 ## Change Constraints
 
