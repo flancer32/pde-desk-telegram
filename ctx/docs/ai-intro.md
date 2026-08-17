@@ -11,11 +11,11 @@ The current repository is a package baseline. The runtime implementation and tes
 
 ## Problem Space
 
-The tool must let an authorized agent request a narrowly scoped action through a Principal's personal Telegram account without exposing Telegram credentials, reusable user-session secrets, or unrestricted account access to Alarisa or model-visible context.
+The tool must let an authorized agent request an explicitly declared Telegram operation through a Principal's personal Telegram account without exposing Telegram credentials, reusable user-session secrets, or unrestricted account access to Alarisa or model-visible context.
 
 ## Product Role
 
-The repository owns Telegram-specific execution. It is not the DCR Center, the Alarisa host, a general Telegram client, or a natural-language intent interpreter.
+The repository owns Telegram-specific execution. Its responsibility is narrow: it is not the DCR Center, the Alarisa host, a natural-language intent interpreter, or an unrelated external-system integration. Its eventual Telegram capability coverage may grow progressively through declared operations.
 
 The expected future boundary is:
 
@@ -63,7 +63,7 @@ This development condition does not alter the external Principal-controlled auth
 - Messages are sent as the Principal's personal Telegram identity, never through the Bot API.
 - A recipient is a stable Telegram identifier such as `chatId`; human-name resolution is not part of this iteration.
 - TDLib authorization state is persisted locally after interactive login so normal development does not repeat login.
-- The result of every operation is deterministic and machine-readable; a message send succeeds only after TDLib reports its correlated terminal send-success update, and results never contain credentials or reusable session material.
+- The result of every operation is deterministic and machine-readable; a message send succeeds only after TDLib reports its correlated `updateMessageSendSucceeded`, while correlated failure or deletion/loss is non-success and timeout is uncertain. Results never contain credentials or reusable session material.
 - Unit tests use a fake TDLib boundary; opt-in integration and acceptance tests use real Telegram and create uniquely marked messages.
 - The Tool executes selected operations and does not decide the user's intent.
 

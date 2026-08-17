@@ -8,7 +8,7 @@
 - Does the proposed change introduce a new authority owner or external side effect?
 - Are credentials and user-session secrets still confined to the trusted side?
 - Is the target explicit and unambiguous before any send?
-- Does the change interpret natural language or expand the Telegram client scope?
+- Does the change interpret natural language or expand the current implementation scope without the required capability documentation?
 - Does a timeout or lost response produce an explicit uncertain outcome without an automatic duplicate send?
 - Is a temporary standalone contract being treated as a future DCR protocol?
 
@@ -27,6 +27,7 @@
 - `operations()` declares `telegram.account.getMe` and `telegram.message.send` with stable identifiers and input/result/error contracts; no raw TDLib operation is exposed.
 - Standalone execution is limited to a trusted local test harness; authorization is absent from the package and belongs to the future DCR Center.
 - A real test message carries a unique marker, reaches correlated TDLib terminal send success, and returns final message identity that can be checked against the requested chat, text, and authenticated sender.
+- Unit coverage proves pending-send terminal success, terminal failure, correlated deletion/loss failure, and timeout uncertainty without a real Telegram account.
 - Unit, integration, and acceptance tests remain distinct; only the latter two are explicitly invoked and create external effects.
 
 ## Further Expansion Approval

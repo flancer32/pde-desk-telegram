@@ -25,7 +25,7 @@ The Assistant reasons, plans, interprets natural language, and decides which Tel
 
 The Tool represents the Principal programmatically through the personal Telegram account. It authoritatively declares its Implemented Capability Surface, verifies that an operation exists, validates operation input, executes through TDLib, and returns factual outcomes. It never evaluates grants or decides which implemented operations an Assistant is permitted to use.
 
-The Tool does not reason about intent, choose actions, interpret natural language, silently change a request, or act as a blind executor because an upstream component forwarded a request.
+The Tool is not a raw TDLib proxy. It executes only declared Tool operations with validated operation-specific input. Authorization of the Assistant belongs to the DCR Center; the Tool neither repeats that decision nor reasons about intent, chooses actions, interprets natural language, or silently changes a request.
 
 ### Telegram
 

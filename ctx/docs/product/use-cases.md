@@ -63,7 +63,7 @@ This example does not make message sending the product boundary.
 - Implemented Tool operation and DCR Center permission remain distinct.
 - The Tool never establishes Principal-defined authority; the DCR Center does so before invoking it.
 - A Tool request does not carry an Assistant, Principal, credential, session, or authority selector.
-- A forwarded request does not itself authorize Tool execution; the DCR Center provides that decision in the integrated system.
+- A forwarded request does not itself authorize Tool execution, and the Tool does not infer or repeat authorization; the DCR Center makes that decision before Tool invocation in the integrated system.
 - Authority configuration cannot be managed, selected, modified, or bypassed through Tool operations.
 - Credentials and equivalent secrets are never retrievable, inspectable, exportable, selectable, or usable outside that interface.
 - Message sending resolves only after a correlated terminal TDLib send-state update; a timeout remains uncertain and does not trigger automatic resend.

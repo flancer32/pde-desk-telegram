@@ -38,6 +38,8 @@ Implemented Capability
 Implemented Capability Surface ⊆ Available Capability Surface
 ```
 
+The Implemented Capability Surface progressively approaches the Available Telegram User Capability Surface. The current two-operation iteration is an implementation milestone, not the Tool's final functional boundary.
+
 The DCR Center evaluates authority for a particular request using its external policy model. Tool implementation is not authorization, and the Tool has no Authority Surface to evaluate.
 
 ## Request Evaluation
@@ -57,7 +59,7 @@ Telegram may then accept, reject, fail to complete, or leave the external result
 - The Principal owns the personal Telegram identity and is the source of authority configuration in the DCR Center.
 - The DCR Center binds caller identity and authority context; neither is selected in a Tool operation request.
 - The Assistant owns operation selection and request submission, but not authority definition or session material.
-- The Tool owns operation declaration, deterministic support checks, operation-specific validation, Telegram execution, and factual outcomes; it does not own authorization enforcement.
+- The Tool owns operation declaration, deterministic support checks, operation-specific validation, Telegram execution, and factual outcomes; it does not own authorization enforcement or a raw TDLib gateway.
 - Telegram owns the external API capability surface and account state.
 - The DCR Center owns caller authorization, routing, and policy enforcement, but does not replace the Tool's credential-isolation and execution boundaries.
 

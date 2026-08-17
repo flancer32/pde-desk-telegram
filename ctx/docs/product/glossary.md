@@ -7,7 +7,7 @@
 
 - **Principal** — person whose personal Telegram identity is represented and who is the source of delegated authority.
 - **Assistant** — actor that decides which operation to request on the Principal's behalf. It may reason outside the Tool but cannot authorize itself.
-- **Telegram DCR Tool / Tool** — product that declares explicitly implemented Telegram operations, validates their input, isolates credentials, deterministically executes them through the personal account, and returns factual outcomes.
+- **Telegram DCR Tool / Tool** — product that declares explicitly implemented Telegram operations, validates operation-specific input, isolates credentials, deterministically executes them through the personal account, and returns factual outcomes. It is not a raw TDLib proxy and does not authorize Assistant requests.
 - **DCR / Tool Contour** — Principal-controlled authority boundary binding one Principal, one Assistant, the related Telegram account and credentials, and authority configuration. It is not a multi-tenant authorization service.
 - **DCR Center** — external DCR component that reads Tool operation declarations, authenticates/routs as needed, evaluates Principal-defined authority, and authorizes or rejects requests before Tool invocation. It is not this Tool and does not replace the Tool's execution-safety boundary.
 - **Available Capability** — Telegram operation technically possible for the Principal's account through the applicable Telegram user API / MTProto interface.

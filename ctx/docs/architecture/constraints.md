@@ -5,19 +5,19 @@
 
 ## Core Constraints
 
-- Preserve the product boundary of one narrow Telegram DCR Tool.
+- Preserve the product boundary of one Telegram DCR Tool with narrow responsibility: Telegram representation and execution, not Assistant reasoning, DCR authorization, or unrelated external systems.
 - Model the capability source on the Telegram User API / MTProto API and use TDLib as the first implementation mechanism, never the Bot API.
 - Keep personal Telegram credentials and reusable user-session secrets on the trusted side.
 - Require an explicit stable `chatId` and final non-empty plain text before an external send.
 - Reject invalid input rather than guessing or substituting a recipient.
-- Treat the immediate TDLib `sendMessage` response as pending, not success; resolve a send as success only after its correlated `updateMessageSendSucceeded` terminal update.
+- Treat the immediate TDLib `sendMessage` response as pending, not success; resolve a send as success only after its correlated `updateMessageSendSucceeded` terminal update. Treat `updateMessageSendFailed` or correlated deletion/loss of the pending outgoing message as terminal failure; timeout without recognizable terminal evidence is uncertain.
 - Do not automatically retry a dispatched message send; report terminal failure or uncertain completion instead. Generalized retry and DCR idempotency are non-goals of this iteration.
 - In standalone development, only the trusted local test harness invokes declared Tool operations directly because authorization is absent from the package. Future authorization belongs to the DCR Center, not the Tool.
 - Keep the standalone implementation independent of an unvalidated future DCR Runtime protocol.
 
 ## Boundary Constraints
 
-Architecture must not redefine product roles, interpret natural-language intent, become a general Telegram client, or silently add human-name resolution, history reading, incoming processing, autonomous replies, broad discovery, media, editing, deletion, group/channel administration, multi-Principal operation, or a DCR transport in this iteration.
+Architecture must not redefine product roles, interpret natural-language intent, add DCR authorization or unrelated external systems to the Tool, expose raw TDLib, or silently add human-name resolution, history reading, incoming processing, autonomous replies, broad discovery, media, editing, deletion, group/channel administration, multi-Principal operation, or a DCR transport in this iteration. These are current-iteration exclusions, not a permanent limit on Telegram User API coverage.
 
 ## Change Constraints
 
@@ -31,4 +31,4 @@ Human approval is required for:
 
 ## Human Review Use
 
-Before approving architecture expansion, verify that the change preserves credential isolation, unambiguous recipient resolution, explicit request semantics, explicit uncertain-outcome handling without automatic retry, and the narrow MVP scope.
+Before approving architecture expansion, verify that the change preserves credential isolation, unambiguous recipient resolution, explicit request semantics, explicit uncertain-outcome handling without automatic retry, and the intentionally small current implementation scope.

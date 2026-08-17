@@ -26,7 +26,7 @@ Architecture must not invent a DCR protocol, redefine product authority, or turn
 
 ## Architectural Style
 
-The intended shape is a narrow integration component with an explicit tool-operation boundary, explicit input and output, isolated trusted configuration, Telegram-specific execution, and a future adapter boundary for the common DCR Runtime.
+The intended shape is a Telegram-specific integration component with narrow responsibility: an explicit tool-operation boundary, explicit input and output, isolated trusted configuration, Telegram execution, and a future adapter boundary for the common DCR Runtime. Its implementation coverage may progressively approach the Available Telegram User Capability Surface without expanding those responsibilities.
 
 ```text
 DCR Center
@@ -44,11 +44,11 @@ TDLib adapter → TDLib JSON/native interface → Telegram User API
 
 ## Major Areas
 
-- **Tool-operation boundary** — authoritatively declares the Implemented Capability Surface through machine-readable descriptors and runs one declared operation through `execute(operation, input)`; it must not expose credentials, session files, authorization administration, or raw TDLib requests.
+- **Tool-operation boundary** — authoritatively declares the Implemented Capability Surface through machine-readable descriptors and runs one declared operation through `execute(operation, input)` after operation-specific validation; it does not authorize Assistant requests and must not expose credentials, session files, authorization administration, or raw TDLib requests.
 - **Telegram capability service** — defines the implemented operation surface, validates operation input, dispatches `getMe` and plain-text send, and normalizes machine-readable results.
 - **TDLib adapter** — owns TDLib client interaction, authorization-state transitions, request/response correlation, and translation of TDLib failures; it does not reason about Assistant intent or enforce DCR permissions.
 - **Trusted configuration and session boundary** — supplies API credentials and persistent TDLib state only to the adapter; the caller never selects or receives them.
-- **Outcome boundary** — returns `success` only after a correlated TDLib terminal send-success update; otherwise it returns an explicit normalized invalid-input, unavailable/not-ready, `failed`, or `uncertain` result. The iteration has no automatic retry, generalized replay state, or DCR idempotency.
+- **Outcome boundary** — returns `success` only after a correlated `updateMessageSendSucceeded`; a correlated `updateMessageSendFailed` or terminal deletion/loss of the pending outgoing message returns `failed`; absent recognizable terminal evidence before timeout returns `uncertain`. The iteration has no automatic retry, generalized replay state, or DCR idempotency.
 - **Future DCR adapter** — mounts the tool-operation boundary into a common runtime when that contract exists, without rewriting Telegram execution.
 
 ## Open Decisions

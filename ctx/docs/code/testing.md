@@ -16,7 +16,14 @@ The repository has no implementation tests yet. `npm test` currently runs Node's
 
 ## Unit Test Requirements
 
-Use a fake or mock TDLib boundary; no unit test may require a Telegram account or network connection. Verify operation lookup and dispatch, `chatId` and plain-text validation, conversion of `telegram.message.send` into the expected TDLib `sendMessage`/`inputMessageText` request, correlation from the returned pending temporary message to terminal send updates, terminal-success normalization, terminal-failure normalization, timeout/uncertain behavior, and unavailable or unauthenticated client behavior.
+Use a fake or mock TDLib boundary; no unit test may require a Telegram account or network connection. Verify operation lookup and dispatch, `chatId` and plain-text validation, conversion of `telegram.message.send` into the expected TDLib `sendMessage`/`inputMessageText` request, and these four pending-send terminal paths:
+
+- pending message → correlated `updateMessageSendSucceeded` → `success`;
+- pending message → correlated `updateMessageSendFailed` → `failed`;
+- pending message → correlated deletion/loss → terminal `failed`; and
+- pending message → timeout without recognizable terminal result → `uncertain`.
+
+Also verify unavailable or unauthenticated client behavior.
 
 The fake boundary must let tests prove capability-layer logic without treating a TDLib JSON object as the public package outcome.
 

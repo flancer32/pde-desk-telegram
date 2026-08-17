@@ -37,7 +37,7 @@ The first operation descriptions are:
 
 Every descriptor must state a stable operation identifier, its implemented status, its expected input contract, and its result/error contract so the DCR Center can make authorization decisions without receiving TDLib internals.
 
-The capability layer rejects undeclared operations and invalid input before calling TDLib. For a send, its TDLib request is `sendMessage` with the requested chat and an `inputMessageText`/`formattedText` plain-text payload. The immediate TDLib response may be a temporary sending message: the adapter correlates it with `updateMessageSendSucceeded` or `updateMessageSendFailed` by the previous temporary message identifier before the capability layer normalizes final `success`, `failed`, or `uncertain` outcomes. Unit tests assert this translation and correlation at the fake TDLib boundary.
+The capability layer rejects undeclared operations and invalid input before calling TDLib. For a send, its TDLib request is `sendMessage` with the requested chat and an `inputMessageText`/`formattedText` plain-text payload. The immediate TDLib response may be a temporary sending message: the adapter correlates it by chat and previous temporary message identifier. `updateMessageSendSucceeded` is normal terminal success; `updateMessageSendFailed` or a correlated deletion/loss of the pending outgoing message is terminal failure. TDLib may remove a failed outgoing message through that deletion path. No recognizable correlated terminal evidence before timeout is `uncertain`. Unit tests assert this translation and correlation at the fake TDLib boundary.
 
 The package currently exposes only its TeqFW namespace metadata; that metadata does not define a DCR Runtime contract.
 

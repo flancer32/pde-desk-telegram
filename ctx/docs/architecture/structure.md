@@ -9,9 +9,9 @@ No runtime architectural blocks are implemented yet. The following are responsib
 
 ## First-Iteration Architectural Blocks
 
-- **Tool-operation boundary** — authoritatively declares machine-readable descriptors for implemented operations and accepts one declared operation plus operation-specific input. It has no transport requirement and is independently runnable without DCR.
+- **Tool-operation boundary** — authoritatively declares machine-readable descriptors for implemented operations and accepts one declared operation plus validated operation-specific input. It has no transport requirement, is independently runnable without DCR, does not authorize callers, and is not a raw TDLib gateway.
 - **Telegram capability layer** — owns operation semantics: `telegram.account.getMe` and `telegram.message.send`, input validation, dispatch, and normalized outcomes. It does not authorize callers.
-- **TDLib adapter** — owns TDLib JSON commands and updates, client readiness, interactive authorization transitions, pending-message/terminal-update correlation, and conversion between TDLib structures and capability-layer values.
+- **TDLib adapter** — owns TDLib JSON commands and updates, client readiness, interactive authorization transitions, pending-message correlation with success, failure, deletion/loss, or timeout, and conversion between TDLib structures and capability-layer values.
 - **Trusted configuration/session boundary** — owns application credentials and TDLib's local database/files state; it is neither tool input nor a tool result.
 - **Test harness boundary** — supplies explicit local configuration and controlled test data for opt-in real integration and acceptance execution. It is not a DCR transport.
 - **Future DCR adapter boundary** — invokes the tool-operation boundary after future authorization; the current package does not define that protocol.

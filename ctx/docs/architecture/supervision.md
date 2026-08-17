@@ -17,7 +17,7 @@ Agents may clarify existing boundaries, implement approved TeqFW components, and
 
 ## Mandatory Approval Cases
 
-Approval is required for any new authority boundary, state owner, external system, public contract, or scope expansion beyond the narrow Telegram capability.
+Approval is required for any new authority boundary, state owner, external system, public contract, or capability expansion beyond the intentionally small current implementation milestone. Such expansion may grow Telegram coverage but must preserve the Tool's narrow responsibility.
 
 ## Drift Signals
 

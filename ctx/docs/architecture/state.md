@@ -15,7 +15,7 @@ Application credentials (`api_id` and `api_hash`) are configuration secrets, dis
 
 Telegram remains authoritative for account and message state. A successful send outcome is derived from TDLib's correlated `updateMessageSendSucceeded` confirmation of the resulting message; the message returned by `sendMessage` can be temporary and is not a locally fabricated success record. The first iteration adds no package-owned replay store, audit store, recipient mapping, or database.
 
-For each in-flight `telegram.message.send`, the TDLib adapter keeps only the ephemeral pending correlation necessary to match the target chat and temporary message identity against one terminal send update. It is removed on terminal success, terminal failure, or timeout; it is not a general workflow, replay, or durable state machine.
+For each in-flight `telegram.message.send`, the TDLib adapter keeps only the ephemeral pending correlation necessary to match the target chat and temporary message identity against one terminal send indication. It is removed on `updateMessageSendSucceeded`, `updateMessageSendFailed`, correlated deletion/loss of the pending outgoing message, or timeout; it is not a general workflow, replay, or durable state machine.
 
 ## State Categories
 
@@ -23,7 +23,7 @@ For each in-flight `telegram.message.send`, the TDLib adapter keeps only the eph
 - **Sensitive session state** — TDLib database and files state that restore the personal account authorization; persisted locally on the trusted side.
 - **Ordinary operation input** — operation name plus `chatId` and text where required; it does not contain either preceding category.
 - **Execution outcome** — structured result data for the current request; it contains safe account/message identity or normalized failure information. Its durable retention and audit policy remain deferred.
-- **Pending send correlation** — ephemeral adapter state linking one Tool execution to TDLib's temporary message identity until terminal success, terminal failure, or uncertainty.
+- **Pending send correlation** — ephemeral adapter state linking one Tool execution to TDLib's temporary message identity until terminal success, terminal failure (including correlated deletion/loss), or uncertainty.
 
 ## Ownership Boundaries
 

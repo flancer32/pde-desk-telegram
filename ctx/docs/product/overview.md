@@ -24,7 +24,7 @@ Implemented Capability Surface ⊆ Available Capability Surface
 The strategic direction is:
 
 ```text
-Implemented Capability Surface → Available Capability Surface
+Implemented Capability Surface progressively approaches Available Telegram User Capability Surface
 ```
 
 Incomplete implementation is a temporary delivery state, never a durable product boundary.
@@ -33,7 +33,7 @@ Incomplete implementation is a temporary delivery state, never a durable product
 
 The intended Capability Surface follows the applicable Telegram user API for the Principal's account. Wherever supported by that API, it includes messages and history, dialogs, contacts and peers, media and files, reactions and other message operations, groups and channels, account-related operations, and other Telegram capabilities. This list is illustrative, not exhaustive.
 
-`telegram.sendMessage` may be an example or initial implementation slice; it does not define product scope.
+The current initial public operation surface is `telegram.account.getMe` and `telegram.message.send`; those stable identifiers do not define the final product scope.
 
 The Tool receives a deterministic Capability Request for a specific Telegram operation:
 
@@ -54,7 +54,7 @@ The first executable slice proves the execution side of the model with two imple
 - `telegram.account.getMe` identifies the authorized personal Telegram account for infrastructure and verification.
 - `telegram.message.send` sends plain text to an explicit stable Telegram `chatId` from that account.
 
-This is a narrow milestone toward the full User API capability surface, not a redefinition of the product as a message-sending tool.
+This is an intentionally small implementation milestone toward the full User API capability surface, not a redefinition of the product as a message-sending tool.
 Human-friendly recipient resolution, media, history, incoming updates, administration, workflow automation, and other User API operations are deferred only for this iteration.
 
 The DCR / Tool Contour remains bound to one Principal and one Assistant, but Tool operation requests never select a Principal, Assistant, credential set, authority profile, or session.
@@ -67,7 +67,7 @@ When DCR integration is introduced, the DCR Center authorizes or rejects request
 - Permission configuration or permission evaluation.
 - Multiple Principals, multiple Assistants, or Assistant identity in operation requests.
 - Natural-language interpretation or recipient resolution from human names.
-- Autonomous Telegram workflows or broad Telegram capability coverage.
+- Autonomous Telegram workflows or additional Telegram capabilities beyond the current two operations.
 - Media handling and group/channel administration.
 - Generalized retry/orchestration or DCR-level idempotency.
 - Exposing incoming updates to the Assistant or production deployment.
@@ -127,7 +127,7 @@ The product does not prescribe the DCR Center's authority storage, expression, t
 
 - **Implemented is not authorized.** The Tool declares implementation; the DCR Center separately decides permission.
 - Authority may constrain an Assistant, operation, resource or target, arguments, constraints, and relevant context in the DCR Center's external model.
-- The Tool neither creates, stores, evaluates, nor interprets authority. It accepts only its defined operation boundary and does not expose raw TDLib access.
+- The Tool neither creates, stores, evaluates, nor interprets authority. It executes only declared Tool operations with validated operation-specific input and does not expose raw TDLib access.
 - The Principal configures authority through the DCR Center; an Assistant cannot manage, select, reinterpret, or bypass it through Tool operations.
 - Protocol plumbing, credentials, sessions, authorization keys, and equivalent implementation mechanisms are not Assistant capabilities merely because Telegram exposes related mechanisms.
 - Generic requests use operation, resource or target where relevant, arguments, and request identity where required; they never universally require a recipient, message text, message ID, or recipient alias.
