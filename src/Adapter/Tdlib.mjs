@@ -121,6 +121,7 @@ export default function TdlibAdapter({bridge, config, logger}) {
         const state = update.authorization_state;
         if (!state || typeof state._ !== 'string') return;
         authState = state;
+        log.info('TDLib authorization state changed', {state: state._, useTestDc: config.useTestDc});
         if (state._ === READY_STATE) {
             while (readyWaiters.length > 0) readyWaiters.shift().resolve();
         } else if (INTERACTIVE_STATES.has(state._)) {
@@ -214,6 +215,11 @@ export default function TdlibAdapter({bridge, config, logger}) {
             throw makeError('TELEGRAM_CONFIGURATION_MISSING', 'Telegram API credentials are not configured.');
         }
         initPromise = (async function() {
+            log.info('Creating TDLib client', {
+                useTestDc: config.useTestDc,
+                hasDatabaseDirectory: Boolean(config.databaseDirectory),
+                hasFilesDirectory: Boolean(config.filesDirectory),
+            });
             const tdlib = /** @type {{createClient: (options: object) => object}} */ (await bridge.load(config));
             const options = /** @type {Record<string, unknown>} */ ({
                 apiId: config.apiId,
@@ -274,8 +280,12 @@ export default function TdlibAdapter({bridge, config, logger}) {
      */
     const authorizeInteractive = async function(loginDetails) {
         await initialize();
-        if (authState?._ !== READY_STATE) await client.login(loginDetails);
+        if (authState?._ !== READY_STATE) {
+            log.info('Starting interactive TDLib authorization', {useTestDc: config.useTestDc});
+            await client.login(loginDetails);
+        }
         await waitUntilReady();
+        log.info('TDLib authorization is ready', {useTestDc: config.useTestDc});
         return getMe();
     };
 
@@ -309,6 +319,21 @@ export default function TdlibAdapter({bridge, config, logger}) {
             throw makeError('INVALID_INPUT', 'A stable chatId and non-empty text are required.');
         }
         await ensureReady();
+        if (/^[1-9]\d*$/.test(normalizedChatId)) {
+            let privateChat;
+            try {
+                privateChat = await client.invoke({_: 'createPrivateChat', user_id: normalizedChatId, force: true});
+            } catch (error) {
+                return {status: 'failed', error: safeError(error, 'TELEGRAM_RECIPIENT_UNAVAILABLE')};
+            }
+            const privateChatId = idString(privateChat?.id);
+            const privateUserId = privateChat?.type?._ === 'chatTypePrivate'
+                ? idString(privateChat.type.user_id)
+                : undefined;
+            if (privateChat?._ !== 'chat' || privateChatId !== normalizedChatId || privateUserId !== normalizedChatId) {
+                return {status: 'failed', error: {code: 'TELEGRAM_RECIPIENT_UNAVAILABLE', message: 'Telegram did not return the requested private chat.'}};
+            }
+        }
         let message;
         try {
             message = await client.invoke({

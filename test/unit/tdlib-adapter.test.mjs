@@ -25,7 +25,7 @@ function createFakeClient() {
             invocations.push(request);
             if (request._ === 'sendMessage') return {id: String(++sequence), chat_id: request.chat_id};
             if (request._ === 'getMe') return {id: '42', first_name: 'Ada', last_name: 'Lovelace'};
-            if (request._ === 'createPrivateChat') return {_: 'chat', id: '42', type: {_: 'chatTypePrivate', user_id: 42}};
+            if (request._ === 'createPrivateChat') return {_: 'chat', id: request.user_id, type: {_: 'chatTypePrivate', user_id: request.user_id}};
             if (request._ === 'deleteMessages') return {};
             return {};
         },
@@ -38,6 +38,7 @@ function createFakeClient() {
 
 function createAdapter(options = {}) {
     const client = createFakeClient();
+    const info = [];
     const config = {
         apiId: 1,
         apiHash: 'test-hash',
@@ -45,9 +46,9 @@ function createAdapter(options = {}) {
         sendTimeoutMs: options.timeout ?? 30,
     };
     const bridge = {load: async function() { return {createClient: function() { return client; }}; }};
-    const logger = {forSource: function() { return {error: function() {}}; }};
+    const logger = {forSource: function() { return {info: function(message, data) { info.push({message, data}); }, error: function() {}}; }};
     const adapter = TdlibAdapter({bridge, config, logger: /** @type {TeqFw_Log_Provider} */ (/** @type {unknown} */ (logger))});
-    return {adapter, client};
+    return {adapter, client, info};
 }
 
 async function readyAdapter(options) {
@@ -77,6 +78,19 @@ test('pending send reaches terminal success with final message identity', async 
     assert.deepEqual(client.invocations.find((item) => item._ === 'sendMessage'), {_: 'sendMessage', chat_id: '123', input_message_content: {_: 'inputMessageText', text: {_: 'formattedText', text: 'hello'}}});
     client.emit('update', finalUpdate('1', 'hello'));
     assert.deepEqual(await pending, {status: 'success', result: {chatId: '123', messageId: '100', senderUserId: '42', text: 'hello'}});
+    await adapter.close();
+});
+
+test('positive chat IDs are initialized as private chats before sending', async () => {
+    const {adapter, client} = await readyAdapter();
+    const pending = adapter.sendMessage({chatId: '123', text: 'hello'});
+    await delay(0);
+    assert.deepEqual(client.invocations.slice(0, 2), [
+        {_: 'createPrivateChat', user_id: '123', force: true},
+        {_: 'sendMessage', chat_id: '123', input_message_content: {_: 'inputMessageText', text: {_: 'formattedText', text: 'hello'}}},
+    ]);
+    client.emit('update', finalUpdate('1', 'hello'));
+    await pending;
     await adapter.close();
 });
 
@@ -122,7 +136,7 @@ test('unrelated updates are ignored and concurrent sends correlate independently
 });
 
 test('interactive authorization delegates to TDLib login and reaches ready', async () => {
-    const {adapter, client} = createAdapter();
+    const {adapter, client, info} = createAdapter();
     const loginDetails = Object.freeze({getPhoneNumber: async () => '+10000000000'});
     client.login = async function(actual) {
         assert.equal(actual, loginDetails);
@@ -130,6 +144,12 @@ test('interactive authorization delegates to TDLib login and reaches ready', asy
     };
     const identity = await adapter.authorizeInteractive(loginDetails);
     assert.equal(identity.userId, '42');
+    assert.deepEqual(info, [
+        {message: 'Creating TDLib client', data: {useTestDc: true, hasDatabaseDirectory: false, hasFilesDirectory: false}},
+        {message: 'Starting interactive TDLib authorization', data: {useTestDc: true}},
+        {message: 'TDLib authorization state changed', data: {state: 'authorizationStateReady', useTestDc: true}},
+        {message: 'TDLib authorization is ready', data: {useTestDc: true}},
+    ]);
     await adapter.close();
 });
 
