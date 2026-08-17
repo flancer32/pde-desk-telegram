@@ -3,35 +3,31 @@
 - Path: `ctx/docs/architecture/behavior.md`
 - Changed: `20260817`
 
-## Current State
+## Implemented Request Flow
 
-There is no implemented runtime flow: `src/` contains only a directory marker. The behavior below is the accepted first-iteration target, not a description of existing code.
+1. A TeqFW host resolves `Alarisa_Dcr_Tool_Telegram_Api_Tool$` through namespace metadata and DI.
+2. `operations()` returns the machine-readable declarations for `telegram.account.getMe` and `telegram.message.send`.
+3. `execute()` rejects undeclared operations and invalid operation-specific input before invoking the capability service.
+4. `telegram.account.getMe` requires a ready TDLib authorization state and returns normalized account identity.
+5. `telegram.message.send` calls TDLib `sendMessage` with an `inputMessageText`/`formattedText` payload. The response is pending evidence.
+6. The adapter records the target chat and temporary message ID, then waits for a correlated terminal indication.
+7. `updateMessageSendSucceeded` returns the final message identity and a Tool `success` outcome.
+8. `updateMessageSendFailed` returns a normalized Tool `failed` outcome.
+9. A correlated `updateDeleteMessages` for the pending message returns terminal `failed`.
+10. Timeout or missing terminal evidence returns `uncertain`; the adapter removes ephemeral correlation and does not resend.
+11. The lifecycle participant closes native TDLib resources during TeqFW host cleanup.
 
-## Required Request Flow
+## Authorization Flow
 
-1. A caller uses `operations()` to discover Tool-declared operations or `execute(operation, input)` to invoke one operation.
-2. In standalone development, the trusted local test harness invokes the Tool directly; there is no authorization layer in the package. With DCR integration, the DCR Center authorizes before invoking the same Tool boundary.
-3. The capability layer rejects an undeclared operation and validates operation-specific input. `telegram.account.getMe` requires a ready session; `telegram.message.send` requires an explicit stable `chatId` and non-empty plain-text `text`.
-4. For a send, the adapter calls TDLib `sendMessage` with an `inputMessageText` payload. The returned message can be a temporary message in a sending state and is not a successful Tool result.
-5. The adapter records pending correlation using the target chat and the temporary message identifier returned by TDLib, then waits for a correlated terminal indication.
-6. `updateMessageSendSucceeded` with the matching previous temporary message identifier produces the final message identity and a Tool `success` result.
-7. `updateMessageSendFailed` with the matching previous temporary message identifier produces a Tool `failed` result with normalized safe error information.
-8. TDLib may remove a failed pending outgoing message through a correlated deletion/loss update rather than only `updateMessageSendFailed`; that correlated terminal deletion/loss produces a Tool `failed` result.
-9. Timeout, lost correlation, or no recognizable terminal indication produces an `uncertain` result and no automatic resend.
-10. The caller receives only the operation name and factual normalized result or error, never TDLib credentials or reusable session material.
-
-The exact ingress and adapter steps are open because the DCR Runtime contract does not yet exist.
+The trusted `telegram:authorize` setup command resolves the same adapter through a TeqFW host, supports TDLib's interactive phone/code/2FA login through `tdl`, and persists the resulting state. Normal Tool operations never accept interactive secrets and never select a session directory.
 
 ## Failure And Recovery
 
-- Missing, malformed, or ambiguous `chatId`, or missing/empty text: stop before sending and return an invalid-input outcome.
-- TDLib client unavailable, not initialized, still authorizing, or not ready: return an unavailable/not-ready outcome without a Telegram send.
-- Telegram rejects a command or TDLib reports a failure: return a normalized Telegram-rejected or Telegram-failed outcome with safe diagnostic detail.
-- A correlated deletion/loss of a pending outgoing message: return terminal `failed`, never `success` or an indefinite wait.
-- A timeout or lost response after dispatch leaves the external result uncertain; return that uncertainty explicitly and do not retry automatically.
-- Credential or session exposure risk: never log, return, or persist the sensitive value in an agent-visible area.
-- Interactive authorization input is accepted only by a trusted local setup flow, never by a normal tool operation.
+- Missing or malformed `chatId`, missing/empty text, unknown operations, and extra fields are rejected deterministically.
+- Missing credentials, non-ready authorization, unavailable native TDLib, or TDLib command errors become safe normalized outcomes.
+- Malformed adapter success data cannot become a public success.
+- A timeout remains uncertain and does not trigger automatic retry.
 
 ## Product Dependency
 
-These flows refine the product lifecycle in `ctx/docs/product/use-cases.md`; they do not create new product behavior. Any new flow, durable state owner, or external boundary must be documented and approved first.
+These flows refine the product lifecycle in `ctx/docs/product/use-cases.md`; they do not add DCR authorization or redefine the long-term Telegram capability surface.

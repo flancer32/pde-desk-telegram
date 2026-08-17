@@ -1,63 +1,71 @@
 # Alarisa DCR Tool — Telegram
 
-Telegram integration tool for the Alarisa Delegated Capability Runtime (DCR).
+`@flancer32/alarisa-dcr-tool-telegram` is a TeqFW plugin that exposes a narrow, credential-isolated Telegram Tool for the Principal's personal account.
 
-The tool lets Alarisa request narrowly scoped actions through a Principal's personal Telegram account without exposing Telegram credentials or session secrets to Alarisa or the LLM context.
+The long-term product follows the Telegram User API capability surface. This first executable slice implements only:
 
-## Status
+- `telegram.account.getMe`
+- `telegram.message.send`
 
-Experimental, private MVP. The initial goal is one end-to-end capability:
+The package does not implement the DCR Center, authorization policy, a transport server, or Assistant reasoning.
 
-```text
-telegram.sendMessage(recipient, text, requestId)
+## TeqFW integration
+
+The plugin publishes the `Alarisa_Dcr_Tool_Telegram_` DI namespace. A TeqFW host can resolve `Alarisa_Dcr_Tool_Telegram_Api_Tool$` and call:
+
+```js
+const operations = tool.operations();
+const outcome = await tool.execute('telegram.message.send', {
+    chatId: '-1001234567890',
+    text: 'plain text',
+});
 ```
 
-Related product case: [alarisa-ctx#6](https://github.com/flancer32/alarisa-ctx/issues/6).
+The Tool service validates declared operations and inputs, isolates TDLib behind an adapter, and never exposes arbitrary TDLib execution or session material. A CLI lifecycle participant closes the native client when a TeqFW CLI host shuts down.
 
-The agent-oriented product definition is maintained in [`ctx/docs/product/overview.md`](ctx/docs/product/overview.md).
+## TDLib bridge
 
-## Security model
+The implementation uses `tdl@8.1.0` with `prebuilt-tdlib@0.1008066.0` (TDLib 1.8.66) on Ubuntu. `tdl` is loaded lazily and `prebuilt-tdlib` supplies `libtdjson`; set `ALARISA_DCR_TOOL_TELEGRAM__TDJSON_PATH` when using a locally built TDLib instead.
 
-```text
-Alarisa Server
-    |
-    | capability request
-    v
-DCR Server
-    |
-    +-- policy / grants
-    +-- recipient mapping
-    +-- idempotency / audit
-    |
-    v
-alarisa-dcr-tool-telegram
-    |
-    | Telegram user session / MTProto
-    v
-Telegram
+TDLib application credentials and its persistent database/files directories are trusted-side configuration. They never appear in Tool operation input/output or normal logs.
+
+## Local Ubuntu setup
+
+Prerequisites are Node.js `>=20`, npm, a Telegram application `api_id`/`api_hash` from `my.telegram.org`, and the repository's native dependencies.
+
+```sh
+npm install
+cp .env.example .env
+# edit .env with API_ID, API_HASH, and separate state directories
+npm run telegram:authorize
 ```
 
-- Telegram credentials and user-session secrets stay on the DCR side.
-- Alarisa can request only capabilities explicitly granted by the Principal.
-- The tool executes permitted actions; it does not decide why an action should be performed.
-- Recipient resolution must be unambiguous before sending.
-- Repeated requests must not silently duplicate an already successful send.
+`telegram:authorize` is a trusted local setup command. It may interactively request the phone number, Telegram login code, and 2FA password through `tdl`, then persists authorization in the configured TDLib database/files directories. It does not expose those values to the Tool.
 
-## Initial scope
+For a manually built Ubuntu TDLib, build `tdjson` according to the [official TDLib build instructions](https://tdlib.github.io/td/build.html), then set `TDJSON_PATH` to the resulting `libtdjson.so`. The prebuilt package is the default runtime for the pinned x86_64/arm64 supported platforms.
 
-The MVP is intentionally narrow:
+Use physically separate directories for Test DC and Production. Change `USE_TEST_DC`, `DATABASE_DIRECTORY`, and `FILES_DIRECTORY` together when switching environments. Keep `.env` and all `var/` state local; neither belongs in Git.
 
-- authenticate one personal Telegram account;
-- map configured recipient aliases to Telegram peers;
-- send plain-text messages;
-- return machine-readable success or failure;
-- keep an execution/audit boundary suitable for DCR policy enforcement.
+## Verification commands
 
-Not included initially: reading chat history, incoming-message processing, autonomous replies, groups/channels management, media, reactions, editing, deletion, broad contact discovery, or multi-user operation.
+| Command | Scope | External side effects |
+| --- | --- | --- |
+| `npm test` | deterministic unit tests with fake TDLib | none |
+| `npm run test:plugin` | actual TeqFW namespace registry and DI resolution | none |
+| `npm run test:integration` | real TDLib and Telegram Test DC, when configured | Test DC message |
+| `npm run test:acceptance` | explicit Production host → plugin → Tool smoke test | Production Saved Messages message |
+| `npm run typecheck` | JavaScript/JSDoc checks | none |
+| `teqfw-esm-validator src` | TeqFW ESM structure | none |
 
-## Role in Alarisa
+The real integration and acceptance tests skip as `not executed` when their required environment is unavailable. A skipped test is not a passing Telegram verification. Production acceptance requires `PRODUCTION_ACCEPTANCE=true`, `USE_TEST_DC=false`, separate Production state, and a restored authorized session. It determines and verifies the authenticated Principal's Saved Messages chat internally; it does not accept an arbitrary configured acceptance destination and never resends an uncertain message.
 
-This repository is a DCR Tool: an installable component that provides one or more delegated capabilities for a specific external system. A DCR deployment may run many such tools under a common protocol and user-controlled configuration.
+## Security boundary
+
+Telegram application credentials, login codes, 2FA passwords, authorization keys, and reusable TDLib session state remain on the trusted side. The Tool accepts only explicit operation data (`chatId` and plain `text` for sending). DCR authorization remains the responsibility of the future DCR Center; implemented capability is not permission.
+
+## Product direction
+
+This repository is an experimental private MVP and a reusable Telegram execution plugin. The two-operation slice is a delivery milestone toward a broader programmable personal Telegram representation, not a permanent restriction to message sending.
 
 ## License
 

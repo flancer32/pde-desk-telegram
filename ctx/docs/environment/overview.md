@@ -5,44 +5,41 @@
 
 ## Runtime Model
 
-The current project is a Node.js package baseline using native ESM and requiring Node.js `>=20`. It is developed as a standalone Telegram integration component while the common DCR Runtime is not available.
-
-No deployment topology, long-running host process, or production orchestration model is currently defined in this repository.
+The project is a Node.js `>=20` native-ESM TeqFW plugin. It is developed as a standalone Telegram integration component while the common DCR Runtime is unavailable. A future host owns process startup, composition, policy, and shutdown.
 
 ## External Dependencies
 
-- A personal Telegram account and Telegram user API / MTProto access will be required for the implemented capability.
-- A locally usable TDLib native runtime for Ubuntu, reached through its JSON/native interface, is required for the first executable capability.
-- A maintained minimal Node.js/native bridge may be selected for TDLib JSON access; it remains an adapter implementation dependency rather than a product contract.
-- Local development records or pins the selected bridge, TDLib runtime, and TDLib API-version information sufficiently to reproduce Test DC integration testing.
-- A future DCR Runtime may provide trusted orchestration and policy enforcement, but it is not a current dependency.
-- npm provides package installation and the declared development checks.
-- TeqFW DI metadata is published through `package.json`; no runtime TeqFW dependency has been added yet.
+- `@teqfw/di@2.9.0` provides Object Container and namespace resolution.
+- `@teqfw/cfg@2.0.0` provides the host-loaded raw configuration snapshot.
+- `@teqfw/log@2.0.0` provides the source-bound logging contract.
+- `tdl@8.1.0` provides Node.js bindings to TDLib JSON.
+- `prebuilt-tdlib@0.1008066.0` supplies TDLib 1.8.66 `libtdjson` binaries; `TDJSON_PATH` can select a manually built library.
+- A personal Telegram account and Telegram application credentials are required for real authorization.
 
-## Configuration and State Separation
+## Configuration
 
-Local overrides belong in ignored `.env`. `.env.example` is safe documentation only. Telegram credentials and reusable user-session secrets must never be committed, logged, placed in prompts, or returned in model-visible results.
+The plugin reads the `ALARISA_DCR_TOOL_TELEGRAM` cfg namespace. Safe external keys are:
 
-The first iteration needs safe local configuration categories for Telegram application credentials, the TDLib native runtime location, and TDLib database/files roots. Exact environment-variable names are not yet architectural commitments.
+- `API_ID`, `API_HASH` — Telegram application credentials.
+- `TDJSON_PATH` — optional path to `libtdjson`.
+- `DATABASE_DIRECTORY`, `FILES_DIRECTORY` — persistent TDLib state roots.
+- `USE_TEST_DC` — Test DC selection.
+- `SEND_TIMEOUT_MS` — terminal send confirmation timeout.
+- `TEST_CHAT_ID` — Test DC integration destination only.
+- `PRODUCTION_ACCEPTANCE` — explicit acceptance opt-in; Production acceptance still determines Saved Messages internally.
 
-Telegram Test DC integration and Production acceptance must have distinct configuration selections and physically distinct TDLib database/files roots. Each root carries its own authorization/session state; no Test DC state, session, database, or files directory may be shared with or reused as Production state, and vice versa.
+The host loads `.env` and explicit process environment through `@teqfw/cfg`; the plugin does not read `process.env` directly. `api_hash`, login codes, 2FA passwords, authorization keys, and TDLib session state must remain local and unlogged.
 
-Production acceptance has no configured destination. In particular, `TELEGRAM_TEST_CHAT_ID` is not an acceptance setting. Its only permitted target is determined and verified at runtime as the authenticated Principal's Saved Messages chat by trusted harness/setup code.
+## Authorization And State
 
-Neither credentials nor database/files state may be committed. Normal Tool operation inputs do not carry credentials, state roots, network selection, or acceptance-target selection.
+Run `npm run telegram:authorize` after configuring one environment. TDLib handles the interactive phone/code/optional-2FA flow and persists ready authorization in the selected database/files roots. Normal Tool operations never perform interactive secret collection.
 
-## TDLib Authorization and Session Lifecycle
+Test DC and Production use separate configuration values and physically separate roots. The repository's `var/` directory and `.env` are ignored by Git. Do not copy a Test DC session into Production or the reverse.
 
-The trusted local setup flow starts TDLib, supplies its application parameters, and reacts to TDLib authorization states. Initial login may require a phone number, Telegram login code, and an optional 2FA password. These values are entered interactively on the trusted local machine; normal Tool operations never accept them as input.
+## Operational Constraints
 
-When TDLib reaches `authorizationStateReady`, the TDLib database/files state becomes the persisted personal authorization session for that selected environment. Test DC integration restores only Test DC state; Production acceptance restores only Production state. A missing, closed, logging-out, or non-ready session is an explicit not-ready condition, not a reason to silently re-authenticate or request secrets from an Assistant.
-
-## Environment Constraints
-
-- `npm test` never creates Telegram side effects.
-- Real integration tests are explicit and opt-in, use Telegram Test DC, and never use Production Telegram.
-- Production Telegram is used only by explicit manual acceptance with an additional side-effect opt-in.
-- Production acceptance is constructively limited to the authenticated Principal's verified Saved Messages chat; arbitrary or configured destinations are prohibited.
-- Test DC and Production state are independently configured and physically separate.
-- Test execution must not print session material, credentials, authorization keys, or reusable state.
-- Deployment, secret storage, process supervision, and network policy require separate accepted decisions before implementation.
+- `npm test` and `npm run test:plugin` are local and side-effect free.
+- `npm run test:integration` may create a Test DC message and is never a Production test.
+- `npm run test:acceptance` may create one Production Saved Messages message only after explicit opt-in and a restored authorized session.
+- The TeqFW lifecycle participant closes TDLib; the plugin never calls `process.exit()` or installs global signal handlers.
+- Deployment topology, secret storage, process supervision, and network policy remain host decisions.

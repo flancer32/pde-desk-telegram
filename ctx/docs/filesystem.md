@@ -11,8 +11,9 @@ Defines the top-level repository navigation model. It lists only root-level dire
 
 - `.agents/` — repository-local agent skills, including project conventions.
 - `ctx/` — ADSM cognitive context with project documentation, assets, and local agent boundaries.
-- `src/` — native ESM package implementation; currently contains only the Git directory marker.
-- `test/` — Node.js test tree; currently contains only the Git directory marker.
+- `src/` — native ESM package implementation: configuration, TDLib bridge/adapter, Telegram capability service, public Tool facade, and lifecycle component.
+- `bin/` — trusted local setup entry point for interactive Telegram authorization.
+- `test/` — Node.js test tree with unit, plugin/DI, Test DC integration, and Production acceptance suites.
 
 Generated, dependency, cache, and local tool directories such as `.git/`, `.codex/`, `node_modules/`, and `var/` are not part of the authoritative project map.
 

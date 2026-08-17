@@ -7,7 +7,7 @@
 
 This repository is an experimental Node.js ESM package that provides one Telegram-specific Delegated Capability Runtime (DCR) Tool for Alarisa.
 
-The current repository is a package baseline. The runtime implementation and tests have not been added yet.
+The current repository contains the first executable runtime slice and its verification layers: a TeqFW plugin, a public DI-resolved Tool facade, a TDLib adapter, deterministic unit tests, an actual plugin/DI test, and opt-in real Telegram tests.
 
 ## Problem Space
 

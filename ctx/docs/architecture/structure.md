@@ -5,7 +5,7 @@
 
 ## Current Boundary
 
-No runtime architectural blocks are implemented yet. The following are responsibility boundaries derived from the accepted product scope and must not be treated as source modules or final component names.
+The first executable runtime slice implements the following responsibility boundaries. The names below describe responsibilities and public contracts; they are not a promise that every boundary maps to one source module.
 
 ## First-Iteration Architectural Blocks
 
@@ -20,6 +20,6 @@ No runtime architectural blocks are implemented yet. The following are responsib
 
 The Assistant selects an intended action; the DCR Center authorizes or rejects it before the Tool boundary in the integrated model. In standalone development, the trusted local harness invokes declared Tool operations directly because the package has no authorization layer. The Telegram execution boundary performs the external action; Telegram remains the owner of external account and message state. No block may acquire authority merely by being introduced.
 
-## Current Non-Claims
+## Remaining Non-Claims
 
-This document does not choose exact JavaScript signatures, a class layout, DI component graph, public transport, database beyond TDLib's local session persistence, or deployment topology. Those choices must preserve the stated boundaries.
+The implementation fixes the public Tool contract and DI component graph for this executable slice, but this document does not prescribe a future DCR transport, authorization protocol, database beyond TDLib's local session persistence, or deployment topology. Those future choices must preserve the stated boundaries.
