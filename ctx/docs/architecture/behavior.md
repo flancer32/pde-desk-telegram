@@ -9,13 +9,15 @@ There is no implemented runtime flow: `src/` contains only a directory marker. T
 
 ## Required Request Flow
 
-1. A local caller uses the tool-operation boundary to list operations or invoke one operation with operation-specific input.
-2. The capability layer rejects an unsupported operation. For this iteration, every exposed operation is permitted; no request carries a Principal, Assistant, credential, session, or authority selector.
-3. `telegram.account.getMe` requires an authorized ready session. `telegram.message.send` requires an explicit stable `chatId` and non-empty final plain-text `text`; it does not resolve human names.
-4. The capability layer validates before the external side effect and calls the TDLib adapter only while its client/session reports ready.
-5. The adapter sends the corresponding TDLib JSON request, including a `sendMessage` request with an `inputMessageText` plain-text payload for a message send.
-6. TDLib returns or updates the resulting account/message state; the adapter identifies the response for the request and the capability layer normalizes a machine-readable outcome.
-7. The caller receives the operation name and either normalized account/message identity or a normalized failure category, never TDLib credentials or session material.
+1. A caller uses `operations()` to discover Tool-declared operations or `execute(operation, input)` to invoke one operation.
+2. In standalone development, the trusted local test harness invokes the Tool directly; there is no authorization layer in the package. With DCR integration, the DCR Center authorizes before invoking the same Tool boundary.
+3. The capability layer rejects an undeclared operation and validates operation-specific input. `telegram.account.getMe` requires a ready session; `telegram.message.send` requires an explicit stable `chatId` and non-empty plain-text `text`.
+4. For a send, the adapter calls TDLib `sendMessage` with an `inputMessageText` payload. The returned message can be a temporary message in a sending state and is not a successful Tool result.
+5. The adapter records pending correlation using the target chat and the temporary message identifier returned by TDLib, then waits for a terminal TDLib send update.
+6. `updateMessageSendSucceeded` with the matching previous temporary message identifier produces the final message identity and a Tool `success` result.
+7. `updateMessageSendFailed` with the matching previous temporary message identifier produces a Tool `failed` result with normalized safe error information.
+8. Timeout, lost correlation, or a terminal update that cannot be matched produces an `uncertain` result and no automatic resend.
+9. The caller receives only the operation name and factual normalized result or error, never TDLib credentials or reusable session material.
 
 The exact ingress and adapter steps are open because the DCR Runtime contract does not yet exist.
 

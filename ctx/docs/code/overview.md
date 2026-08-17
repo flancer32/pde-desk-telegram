@@ -15,15 +15,15 @@ The package currently contains no runtime implementation. `src/` and `test/` exi
 
 No source module, composition root, configuration reader, Telegram client, or persistence adapter exists yet. The accepted first-iteration implementation mapping is:
 
-- a tool-operation component that describes `telegram.account.getMe` and `telegram.message.send` and dispatches `execute(operation, input)`;
-- a Telegram capability component that validates `chatId` and non-empty plain text, maps successful values to machine-readable outcomes, and maps failure categories without leaking TDLib structures;
-- a TDLib adapter behind an injected/fakeable boundary that owns the JSON/native client, authorization updates, readiness, and command translation;
-- a trusted local configuration/session provider that supplies credentials, TDLib runtime location, and persistent directories only to the adapter; and
+- a tool-operation component whose `operations()` descriptors authoritatively declare `telegram.account.getMe` and `telegram.message.send`, including stable identifier and input/result/error contracts, and whose `execute(operation, input)` dispatches only those operations;
+- a Telegram capability component that validates `chatId` and non-empty plain text, maps terminal success/failure/uncertain values to machine-readable outcomes, and never authorizes callers or leaks TDLib structures;
+- a TDLib adapter behind an injected/fakeable boundary that owns the JSON/native client, authorization-state updates, readiness, command translation, and pending-message correlation with terminal send updates; and
+- a trusted local configuration/session provider that supplies credentials, TDLib runtime location, and persistent directories only to the adapter;
 - separately invoked setup, integration, and acceptance entry points outside the normal operation boundary.
 
 Do not freeze exact JavaScript method signatures merely because this conceptual boundary exists. Do preserve exact Telegram identifiers: the public outcome contract must use a lossless representation when a JavaScript numeric value cannot safely represent a TDLib identifier.
 
-The adapter converts a send to TDLib `sendMessage` with an `inputMessageText`/`formattedText` plain-text payload. The capability layer, not the adapter, owns operation names and external outcome categories.
+The adapter converts a send to TDLib `sendMessage` with an `inputMessageText`/`formattedText` plain-text payload. Its immediate returned message is pending evidence only; terminal `updateMessageSendSucceeded` or `updateMessageSendFailed`, correlated by TDLib's previous temporary message identifier, determines the Tool's final outcome. The capability layer, not the adapter, owns operation names and external outcome categories.
 
 ## Engineering Constraints
 
@@ -36,4 +36,4 @@ The adapter converts a send to TDLib `sendMessage` with an `inputMessageText`/`f
 
 ## Test Boundary
 
-Deterministic unit tests must cover operation dispatch, input validation, expected TDLib send translation, successful-result normalization, TDLib failure normalization, and unavailable/not-ready client behavior without Telegram credentials or a network connection. Real integration and acceptance tests must be opt-in, use a configured test chat, and be separated from the default test command. The first iteration has no generalized retry or replay behavior to implement.
+Deterministic unit tests must cover operation declaration/dispatch, input validation, expected TDLib send translation, pending-message/terminal-update correlation, terminal success/failure/uncertain normalization, and unavailable/not-ready client behavior without Telegram credentials or a network connection. Real integration and acceptance tests must be opt-in, use a configured test chat, and be separated from the default test command. The first iteration has no generalized retry or replay behavior to implement.

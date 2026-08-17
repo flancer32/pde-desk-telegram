@@ -15,10 +15,10 @@ It acts as the Principal's personal Telegram identity, not as a Telegram Bot API
 
 ## Mission and Capability Direction
 
-Telegram determines what is technically possible: the **Available Capability Surface**. The Tool determines which of those operations it currently exposes: the **Implemented Capability Surface**. The Principal determines which implemented operations an Assistant may use under what constraints: the **Authority Surface**.
+Telegram determines what is technically possible: the **Available Capability Surface**. The Tool determines which of those operations it currently exposes: the **Implemented Capability Surface**. The DCR Center, outside Tool execution, determines whether a caller may use an implemented operation.
 
 ```text
-Authority Surface ⊆ Implemented Capability Surface ⊆ Available Capability Surface
+Implemented Capability Surface ⊆ Available Capability Surface
 ```
 
 The strategic direction is:
@@ -38,11 +38,11 @@ The intended Capability Surface follows the applicable Telegram user API for the
 The Tool receives a deterministic Capability Request for a specific Telegram operation:
 
 ```text
-request
-    → supported?
-    → authorized?
-    → valid?
-    → execute or reject
+Assistant
+    → DCR Center: authorize or reject
+    → Telegram Tool: implemented?
+                     valid?
+                     execute or reject
 ```
 
 A request states what to execute, not why. The Tool does not infer intent, plan, interpret natural language, choose an action, broaden authority, or reinterpret a request.
@@ -57,9 +57,9 @@ The first executable slice proves the execution side of the model with two imple
 This is a narrow milestone toward the full User API capability surface, not a redefinition of the product as a message-sending tool.
 Human-friendly recipient resolution, media, history, incoming updates, administration, workflow automation, and other User API operations are deferred only for this iteration.
 
-The DCR / Tool Contour remains bound to one Principal and one Assistant, and access to its trusted interface establishes that caller context.
-For this proof iteration, authorization evaluation is deliberately out of implementation scope: every operation exposed by the package is treated as permitted.
-This temporary allow-all rule is not a Principal grant, not a future policy design, and not permission to expose or select credentials, sessions, authority profiles, Principals, or Assistants.
+The DCR / Tool Contour remains bound to one Principal and one Assistant, but Tool operation requests never select a Principal, Assistant, credential set, authority profile, or session.
+In standalone development, a trusted local test harness may invoke any operation the Tool declares. There is no authorization layer in the current package execution path.
+When DCR integration is introduced, the DCR Center authorizes or rejects requests before they reach the Tool; this does not permit credential or session selection or exposure.
 
 ## Current Iteration Non-Goals
 
@@ -82,10 +82,13 @@ Telegram API
 
 Telegram DCR Tool
     determines what is currently implemented
-    and deterministically enforces execution requirements
+    validates its operation input and executes deterministically
+
+DCR Center
+    determines whether an Assistant may invoke an implemented operation
 
 Principal
-    determines what the Assistant is permitted to do
+    configures authority through the DCR Center
 
 Assistant
     determines what operation it wants to request
@@ -93,7 +96,7 @@ Assistant
 
 The Assistant may reason, plan, interpret natural language, and select an operation before making a request. Authorization must not depend on that reasoning, and the Assistant cannot grant or expand its own authority.
 
-A future DCR Runtime may authenticate, authorize, route, orchestrate, or pre-filter requests. It neither changes Principal-defined authority nor makes the Tool a blindly trusted execution endpoint: the Tool must establish sufficient authority before executing a Telegram operation.
+A future DCR Center authenticates callers as needed, reads Tool operation declarations, evaluates Principal-defined authority, and authorizes or rejects requests before invoking the Tool. The Tool never evaluates grants or determines which implemented operations an Assistant is permitted to use.
 
 ## DCR / Tool Contour
 
@@ -106,26 +109,26 @@ Authority configuration and credential administration remain outside the Assista
 
 ## Product Lifecycle
 
-1. The Principal establishes access to the personal Telegram identity on the trusted side and defines authority for an Assistant.
-2. The Assistant selects a specific operation and submits a deterministic Capability Request through its bound contour. The request does not identify or select a Principal, Assistant, authority context, policy, credential set, or Telegram session.
-3. The Tool determines whether the operation is implemented and valid; in the current iteration it treats an exposed operation as permitted. A later iteration also evaluates sufficient Principal-defined authority.
-4. The Tool executes through the Telegram user session or rejects the request.
-5. The Tool returns a factual, machine-readable Execution Outcome.
+1. The Principal configures Assistant authority in the DCR Center and establishes the personal Telegram identity on the trusted side.
+2. The Assistant selects an operation and submits a deterministic request to the DCR Center; the request does not identify or select a Telegram account, credential set, or session.
+3. The DCR Center authorizes the request or returns its authorization result without invoking the Tool.
+4. The Tool verifies that the authorized operation is declared, validates its operation-specific input, and executes through the Telegram user session or returns a factual Tool error.
+5. The Tool returns a factual, machine-readable Execution Outcome; the DCR Center may relay that outcome without changing it.
 
-Outcomes distinguish successful execution, unauthorized use, unsupported operations, invalid or ambiguous requests, Telegram rejection, execution failure, and uncertain external outcome where applicable. They report what happened without judging its meaning or desirability.
+Tool outcomes distinguish success, unsupported operation, invalid input, unavailable client/session, Telegram send failure, and uncertain external outcome where applicable. Authorization rejection is a DCR Center outcome, not a Tool outcome.
 
 ## Permanent Boundaries
 
 The product is not a Telegram Bot API identity, intelligent agent, natural-language interpreter, planner, autonomous workflow engine, collection of predefined Telegram automations, or the DCR Runtime.
 
-The product does not prescribe authority storage, expression, transport, or evaluation mechanisms. Outside the explicitly temporary allow-all proof iteration, its durable invariant is that no requested Telegram operation executes unless sufficient Principal-defined authority for that exact request can be established.
+The product does not prescribe the DCR Center's authority storage, expression, transport, or evaluation mechanisms. The Tool's durable boundary is that it exposes only declared operations and keeps Telegram credentials and reusable session state inside its trusted execution boundary.
 
 ## Durable Invariants
 
-- **Supported is not permitted.** This remains the product rule; the first implementation slice is an explicit, temporary allow-all execution proof before authorization is implemented.
-- Authority may constrain the Assistant, operation, resource or target, arguments, constraints, and relevant context.
-- The Tool neither creates authority nor treats upstream forwarding as sufficient authority by itself.
-- The Principal configures authority outside the Assistant-facing capability interface; an Assistant cannot manage, select, reinterpret, or bypass it.
+- **Implemented is not authorized.** The Tool declares implementation; the DCR Center separately decides permission.
+- Authority may constrain an Assistant, operation, resource or target, arguments, constraints, and relevant context in the DCR Center's external model.
+- The Tool neither creates, stores, evaluates, nor interprets authority. It accepts only its defined operation boundary and does not expose raw TDLib access.
+- The Principal configures authority through the DCR Center; an Assistant cannot manage, select, reinterpret, or bypass it through Tool operations.
 - Protocol plumbing, credentials, sessions, authorization keys, and equivalent implementation mechanisms are not Assistant capabilities merely because Telegram exposes related mechanisms.
 - Generic requests use operation, resource or target where relevant, arguments, and request identity where required; they never universally require a recipient, message text, message ID, or recipient alias.
 - Credentials and reusable Telegram user-session secrets remain on the trusted side and never become Assistant-visible material.

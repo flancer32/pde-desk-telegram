@@ -10,8 +10,9 @@
 - Keep personal Telegram credentials and reusable user-session secrets on the trusted side.
 - Require an explicit stable `chatId` and final non-empty plain text before an external send.
 - Reject invalid input rather than guessing or substituting a recipient.
-- Do not automatically retry a dispatched message send; report uncertain completion instead. Generalized retry and DCR idempotency are non-goals of this iteration.
-- Treat only the two exposed operations as permitted for this proof iteration; do not infer a permanent authorization mechanism from that allow-all rule.
+- Treat the immediate TDLib `sendMessage` response as pending, not success; resolve a send as success only after its correlated `updateMessageSendSucceeded` terminal update.
+- Do not automatically retry a dispatched message send; report terminal failure or uncertain completion instead. Generalized retry and DCR idempotency are non-goals of this iteration.
+- In standalone development, only the trusted local test harness invokes declared Tool operations directly because authorization is absent from the package. Future authorization belongs to the DCR Center, not the Tool.
 - Keep the standalone implementation independent of an unvalidated future DCR Runtime protocol.
 
 ## Boundary Constraints

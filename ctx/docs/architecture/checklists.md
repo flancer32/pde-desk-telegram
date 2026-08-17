@@ -24,8 +24,9 @@
 - A trusted interactive setup path can complete phone, code, and optional 2FA authorization and observes TDLib `authorizationStateReady`.
 - `telegram.account.getMe` proves which Principal account the restored session represents.
 - A configured test `chatId` is explicitly reachable before any send.
-- The package exposes only `telegram.account.getMe` and `telegram.message.send`, treating both as permitted only for this temporary iteration.
-- A real test message carries a unique marker and its returned Telegram message identity can be checked against the requested chat, text, and authenticated sender.
+- `operations()` declares `telegram.account.getMe` and `telegram.message.send` with stable identifiers and input/result/error contracts; no raw TDLib operation is exposed.
+- Standalone execution is limited to a trusted local test harness; authorization is absent from the package and belongs to the future DCR Center.
+- A real test message carries a unique marker, reaches correlated TDLib terminal send success, and returns final message identity that can be checked against the requested chat, text, and authenticated sender.
 - Unit, integration, and acceptance tests remain distinct; only the latter two are explicitly invoked and create external effects.
 
 ## Further Expansion Approval

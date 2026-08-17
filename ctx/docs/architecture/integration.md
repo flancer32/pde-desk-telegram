@@ -6,7 +6,7 @@
 ## External Integrations
 
 - **Telegram** — the external system whose personal user account, peer resolution, and message side effects the tool will operate.
-- **DCR Runtime** — a future trusted orchestrator that may authenticate callers, enforce grants, dispatch requests, and compose multiple DCR Tools. It is not currently available to this repository.
+- **DCR Center** — a future trusted component that reads Tool operation declarations, evaluates Principal-defined authority, authorizes or rejects requests, and dispatches authorized requests. It is not currently available to this repository.
 - **Alarisa or another authorized agent** — the requester of granted capabilities, not a credential-bearing integration peer.
 
 No external integration client or protocol is currently implemented.
@@ -21,7 +21,7 @@ Direct MTProto implementation is not required for this iteration. It remains a f
 
 ## Internal Contracts
 
-The package owns a programmatic tool boundary that can later be mounted into a unified DCR interface without rewriting Telegram execution. Conceptually it provides:
+The package owns a programmatic tool boundary that can later be mounted into the DCR Center without rewriting Telegram execution. `operations()` is the authoritative machine-readable declaration of the Tool's Implemented Capability Surface; conceptually the boundary provides:
 
 ```text
 operations() → describe implemented operations
@@ -33,11 +33,20 @@ These are responsibility names, not frozen JavaScript signatures or a public DCR
 The first operation descriptions are:
 
 - `telegram.account.getMe` — no ordinary operation input; return a normalized identity for the currently authorized Principal account.
-- `telegram.message.send` — require an explicit stable `chatId` and non-empty final plain-text `text`; return the target chat and the resulting Telegram message identity when Telegram confirms it.
+- `telegram.message.send` — require an explicit stable `chatId` and non-empty final plain-text `text`; return `success` only after TDLib reports the correlated terminal send-success update, including the final Telegram message identity where available.
 
-The capability layer rejects unsupported operations and invalid input before calling TDLib. For a send, its TDLib request is `sendMessage` with the requested chat and an `inputMessageText`/`formattedText` plain-text payload; unit tests assert that translation at the fake TDLib boundary. The adapter normalizes TDLib error updates and unavailable/not-ready client conditions so the capability layer does not expose TDLib internals as its public outcome contract.
+Every descriptor must state a stable operation identifier, its implemented status, its expected input contract, and its result/error contract so the DCR Center can make authorization decisions without receiving TDLib internals.
+
+The capability layer rejects undeclared operations and invalid input before calling TDLib. For a send, its TDLib request is `sendMessage` with the requested chat and an `inputMessageText`/`formattedText` plain-text payload. The immediate TDLib response may be a temporary sending message: the adapter correlates it with `updateMessageSendSucceeded` or `updateMessageSendFailed` by the previous temporary message identifier before the capability layer normalizes final `success`, `failed`, or `uncertain` outcomes. Unit tests assert this translation and correlation at the fake TDLib boundary.
 
 The package currently exposes only its TeqFW namespace metadata; that metadata does not define a DCR Runtime contract.
+
+## Adapter Selection And Reproducibility
+
+The implementation may choose the minimal maintained Node.js/native integration suitable for TDLib JSON access on Ubuntu. It must remain isolated behind the TDLib adapter and must not affect the public Tool operation contract; implementing a custom native bridge is not required unless no suitable integration exists.
+- Callers can reach TDLib only through declared Tool operations; the TDLib adapter is not a caller-visible operation surface.
+
+The package must record or pin enough Node.js bridge, TDLib native runtime, and TDLib API-version information to reproduce development and real integration testing.
 
 ## Boundary Rules
 

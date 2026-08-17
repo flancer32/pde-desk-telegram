@@ -16,7 +16,7 @@ The repository has no implementation tests yet. `npm test` currently runs Node's
 
 ## Unit Test Requirements
 
-Use a fake or mock TDLib boundary; no unit test may require a Telegram account or network connection. Verify operation dispatch, `chatId` and plain-text validation, conversion of `telegram.message.send` into the expected TDLib `sendMessage`/`inputMessageText` request, successful-result normalization, TDLib failure normalization, and unavailable/not-ready client behavior.
+Use a fake or mock TDLib boundary; no unit test may require a Telegram account or network connection. Verify operation lookup and dispatch, `chatId` and plain-text validation, conversion of `telegram.message.send` into the expected TDLib `sendMessage`/`inputMessageText` request, correlation from the returned pending temporary message to terminal send updates, terminal-success normalization, terminal-failure normalization, timeout/uncertain behavior, and unavailable or unauthenticated client behavior.
 
 The fake boundary must let tests prove capability-layer logic without treating a TDLib JSON object as the public package outcome.
 
@@ -38,8 +38,9 @@ Integration tests use real TDLib and Telegram with ignored local configuration. 
 - restoration of an authorized session;
 - identification of the logged-in Principal with `telegram.account.getMe`;
 - access to the configured test chat;
-- delivery of a uniquely marked plain-text message; and
-- enough TDLib/Telegram confirmation to identify the resulting message.
+- submission of a uniquely marked plain-text message and its pending send state;
+- correlation of a terminal `updateMessageSendSucceeded` with the original Tool operation; and
+- propagation of real TDLib send errors.
 
 Support a separate Telegram test environment where practical. Its account/session state and test chat configuration must be separate from production Telegram configuration.
 
@@ -47,12 +48,17 @@ Support a separate Telegram test environment where practical. Its account/sessio
 
 The acceptance test uses a controlled real Telegram account/session and a designated real Telegram chat. It proves the product property that the tool causes Telegram to record a `telegram.message.send` message as sent by the authenticated Principal.
 
-1. Determine the authorized user through `telegram.account.getMe`.
-2. Generate uniquely identifiable plain-text content.
-3. Execute `telegram.message.send` against the designated `chatId`.
-4. Obtain the returned Telegram message identity/result.
-5. Verify the target chat and exact message content.
-6. Verify that the message sender corresponds to the authenticated Principal account.
+It exercises only the public Tool boundary (`operations()` and `execute(operation, input)`), never the TDLib adapter directly.
+
+1. Confirm that `operations()` declares `telegram.message.send`.
+2. Determine the authenticated user through the public Tool boundary.
+3. Generate uniquely identifiable plain-text content.
+4. Invoke public `execute("telegram.message.send", input)` against the designated `chatId`.
+5. Observe correlated terminal TDLib send success rather than treating immediate `sendMessage` return as success.
+6. Obtain the final Telegram message identity/result returned by the Tool.
+7. Verify the target chat.
+8. Verify exact message content.
+9. Verify that the message sender corresponds to the authenticated Principal account.
 
 The first development run may additionally confirm the same message visually in a normal Telegram client.
 

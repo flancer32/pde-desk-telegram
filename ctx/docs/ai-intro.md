@@ -15,21 +15,21 @@ The tool must let an authorized agent request a narrowly scoped action through a
 
 ## Product Role
 
-The repository owns Telegram-specific execution. It is not the DCR Runtime, the Alarisa host, a general Telegram client, or a natural-language intent interpreter.
+The repository owns Telegram-specific execution. It is not the DCR Center, the Alarisa host, a general Telegram client, or a natural-language intent interpreter.
 
 The expected future boundary is:
 
 ```text
-Alarisa / authorized agent -> DCR Runtime -> Telegram DCR Tool -> Telegram
+Assistant -> DCR Center -> Telegram DCR Tool -> Telegram
 ```
 
-The DCR Runtime is not implemented in this repository.
+The DCR Center is not implemented in this repository.
 
 ## Primary Audience
 
 - The Principal, who controls grants and the trusted Telegram account.
 - Alarisa or another authorized agent, which requests granted capabilities but does not receive credentials.
-- The future DCR Runtime, which will orchestrate tools and enforce common policy.
+- The future DCR Center, which will authorize requests and invoke tools.
 - Developers and reviewers maintaining the Telegram integration.
 
 ## Technology Base
@@ -52,18 +52,18 @@ It also exposes `telegram.account.getMe` as an infrastructure and verification o
 TDLib, through its locally installed JSON/native interface on Ubuntu, is the primary implementation technology.
 TDLib is an adapter mechanism; the product capability source remains the Telegram User API / MTProto API available to a personal account.
 
-The tool remains independently runnable and testable without a DCR Runtime.
+The tool remains independently runnable and testable without a DCR Center.
 Its future-mountable programmatic boundary conceptually provides `operations()` to describe supported operations and `execute(operation, input)` to run one operation and return a machine-readable outcome.
 
-For this iteration only, authorization evaluation is intentionally absent: every operation that the tool exposes is treated as permitted for the contour already established by access to the tool.
-This temporary execution proof does not alter the Principal-controlled authority model or grant the Assistant access to credentials or reusable session state.
+In standalone development, a trusted local test harness may invoke any operation exposed by the Tool. Authorization is outside the current package execution path and will be performed by the DCR Center when DCR integration is introduced.
+This development condition does not alter the external Principal-controlled authority model or grant the caller access to credentials or reusable session state.
 
 ## Distinguishing Characteristics
 
 - Messages are sent as the Principal's personal Telegram identity, never through the Bot API.
 - A recipient is a stable Telegram identifier such as `chatId`; human-name resolution is not part of this iteration.
 - TDLib authorization state is persisted locally after interactive login so normal development does not repeat login.
-- The result of every operation is deterministic and machine-readable; it never contains credentials or reusable session material.
+- The result of every operation is deterministic and machine-readable; a message send succeeds only after TDLib reports its correlated terminal send-success update, and results never contain credentials or reusable session material.
 - Unit tests use a fake TDLib boundary; opt-in integration and acceptance tests use real Telegram and create uniquely marked messages.
 - The Tool executes selected operations and does not decide the user's intent.
 
@@ -72,7 +72,7 @@ This temporary execution proof does not alter the Principal-controlled authority
 - Not a multi-user SaaS or shared workspace.
 - Not a Telegram chat-history reader, incoming-message processor, or autonomous reply system in the current iteration.
 - Not a general contact-discovery or Telegram automation client.
-- Not a replacement for the DCR Runtime or Alarisa's orchestration layer.
+- Not a replacement for the DCR Center or Alarisa's orchestration layer.
 - Not a place to store Telegram credentials in source control, logs, prompts, or test fixtures.
 
 ## Reading Angle

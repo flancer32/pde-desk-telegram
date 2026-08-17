@@ -13,6 +13,8 @@ No deployment topology, long-running host process, or production orchestration m
 
 - A personal Telegram account and Telegram user API / MTProto access will be required for the implemented capability.
 - A locally usable TDLib native runtime for Ubuntu, reached through its JSON/native interface, is required for the first executable capability.
+- A maintained minimal Node.js/native bridge may be selected for TDLib JSON access; it remains an adapter implementation dependency rather than a product contract.
+- Local development records or pins the selected bridge, TDLib runtime, and TDLib API-version information sufficiently to reproduce real integration tests.
 - A future DCR Runtime may provide trusted orchestration and policy enforcement, but it is not a current dependency.
 - npm provides package installation and the declared development checks.
 - TeqFW DI metadata is published through `package.json`; no runtime TeqFW dependency has been added yet.

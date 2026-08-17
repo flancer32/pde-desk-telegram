@@ -17,8 +17,8 @@ Defines the product-world concepts for permission-controlled Telegram representa
 - **Available Capability** — Telegram operation technically possible for the Principal's account through the applicable Telegram user API.
 - **Implemented Capability** — an Available Capability currently exposed by the Tool for deterministic request handling.
 - **Capability Surface** — a set of capabilities, such as the Available or Implemented Capability Surface.
-- **Authority / Grant** — explicit Principal-originated permission allowing an Assistant to use an Implemented Capability under defined conditions. A grant is not the capability itself.
-- **Authority Surface** — subset of the Implemented Capability Surface that the Principal has configured for the bound Assistant, including restrictions on operations, targets or resources, arguments, constraints, and relevant context.
+- **Authority / Grant** — explicit Principal-originated permission managed and evaluated by the DCR Center. It is not a Tool capability or Tool execution concern.
+- **Authority Surface** — DCR Center policy over authorization decisions. It is external to the Tool's Implemented Capability Surface and is not modeled as a set of Tool operation identifiers.
 - **Capability Request** — deterministic request for one specific Telegram operation. It states the operation, resource or target where relevant, arguments, and request identity where required; it contains no reasoning about why the operation was selected. It does not select the Principal, Assistant, authority configuration, credential set, account, or session.
 - **Telegram operation** — requested API-level action or query, independent of message-send semantics.
 - **Resource / target** — Telegram entity or scope an operation concerns, when applicable. It is not universally a message recipient.
@@ -31,47 +31,43 @@ Available Capability
     technical possibility supplied by Telegram
         ↓ implementation coverage
 Implemented Capability
-    operation exposed by this Tool
-        ↓ Principal-defined authority
-Executable Capability Request
-    specific implemented operation permitted for this Assistant and request
+    operation declared and exposed by this Tool
 ```
 
 ```text
-Authority Surface ⊆ Implemented Capability Surface ⊆ Available Capability Surface
+Implemented Capability Surface ⊆ Available Capability Surface
 ```
 
-Authority is evaluated for a specific request, not inferred from the existence of an operation. Therefore, supported does not mean permitted.
+The DCR Center evaluates authority for a particular request using its external policy model. Tool implementation is not authorization, and the Tool has no Authority Surface to evaluate.
 
 ## Request Evaluation
 
 ```text
-requested operation
-    → implemented?
-    → authorized for this request?
-    → valid and unambiguous?
-    → execute through Telegram or reject
+authorized request
+    → declared operation?
+    → valid and unambiguous input?
+    → execute through Telegram or return factual outcome
 ```
 
-Outside the current proof iteration, an executable request is in both the Implemented Capability Surface and applicable Principal-defined Authority Surface. The temporary execution exception is defined in [`overview.md`](overview.md); it does not alter these domain relations.
+In standalone development, the trusted local test harness invokes declared Tool operations directly; authorization is outside the package execution path. With DCR integration, the DCR Center sends only the requests it has authorized.
 Telegram may then accept, reject, fail to complete, or leave the external result uncertain.
 
 ## Ownership and Boundaries
 
-- The Principal owns the personal Telegram identity and is the sole source of delegated authority.
-- The DCR / Tool Contour binds one Principal to one Assistant; that Assistant identity is established by the trusted interface, not by a request parameter.
+- The Principal owns the personal Telegram identity and is the source of authority configuration in the DCR Center.
+- The DCR Center binds caller identity and authority context; neither is selected in a Tool operation request.
 - The Assistant owns operation selection and request submission, but not authority definition or session material.
-- The Tool owns deterministic support checks, authorization enforcement, operation-specific validation, Telegram execution, and factual outcomes.
+- The Tool owns operation declaration, deterministic support checks, operation-specific validation, Telegram execution, and factual outcomes; it does not own authorization enforcement.
 - Telegram owns the external API capability surface and account state.
-- A future DCR Runtime may contribute authentication, routing, orchestration, or common policy enforcement, but does not replace the Tool's execution-safety boundary.
+- The DCR Center owns caller authorization, routing, and policy enforcement, but does not replace the Tool's credential-isolation and execution boundaries.
 
 ## Domain Invariants
 
 - Available Capability, Implemented Capability, and Authority / Grant are separate concepts.
-- No operation executes merely because it is technically available, implemented, or forwarded by another component.
+- The Tool exposes only declared operations and never provides arbitrary raw TDLib request access.
 - The Assistant-facing interface cannot retrieve, inspect, export, select, or use credentials outside the Tool; it cannot manage or select authority configuration.
 - The Tool does not perform Assistant intelligence: it neither infers intent nor selects, broadens, or reinterprets operations.
-- Authorization is deterministic and does not rely on LLM reasoning.
+- Authorization is deterministic DCR Center work and does not rely on LLM reasoning; it is not Tool behavior.
 - Requests and outcomes are operation-specific; message-specific concepts belong only to message operations.
 - Requests must not carry credentials or reusable session secrets into Assistant-visible context.
-- Where retry semantics can be controlled, the Tool must avoid silently creating unintended duplicate external effects; mechanisms and applicability vary by operation.
+- A message-send timeout after TDLib dispatch is uncertain and must not trigger an automatic duplicate send.

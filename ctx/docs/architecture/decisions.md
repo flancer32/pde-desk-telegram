@@ -26,3 +26,9 @@
 - **Decision:** use TDLib's JSON/native interface as the primary Ubuntu-compatible Telegram client mechanism.
 - **Rejected alternative:** model the product on the Bot API or implement MTProto directly for the first slice.
 - **Reasoning:** TDLib supports personal-account authorization and durable client state while keeping the conceptual capability source the Telegram User API / MTProto API. Direct MTProto remains a future escape hatch only when TDLib cannot expose a required User API capability.
+
+## Decision 5: Keep Authorization in the DCR Center
+
+- **Decision:** the DCR Center reads Tool operation declarations, evaluates Principal-defined authority, and authorizes or rejects requests before Tool invocation. The Telegram Tool does not implement grants, authorizers, policy storage, or permission evaluation.
+- **Rejected alternative:** embed Principal authorization logic or an allow-all authorization abstraction in the Telegram Tool.
+- **Reasoning:** authorization is common DCR policy, while the Tool's stable responsibilities are operation declaration, input validation, credential isolation, Telegram execution, and factual outcomes. Standalone development therefore uses a trusted local harness with no package authorization layer.

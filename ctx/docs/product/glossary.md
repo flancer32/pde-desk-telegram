@@ -7,15 +7,15 @@
 
 - **Principal** — person whose personal Telegram identity is represented and who is the source of delegated authority.
 - **Assistant** — actor that decides which operation to request on the Principal's behalf. It may reason outside the Tool but cannot authorize itself.
-- **Telegram DCR Tool / Tool** — product that programmatically represents the Principal through a personal Telegram account, enforces deterministic execution requirements, and executes or rejects requests.
+- **Telegram DCR Tool / Tool** — product that declares explicitly implemented Telegram operations, validates their input, isolates credentials, deterministically executes them through the personal account, and returns factual outcomes.
 - **DCR / Tool Contour** — Principal-controlled authority boundary binding one Principal, one Assistant, the related Telegram account and credentials, and authority configuration. It is not a multi-tenant authorization service.
-- **DCR Runtime** — possible future component that may authenticate, route, orchestrate, and enforce common policy for requests. It is not this Tool and does not replace the Tool's execution-safety boundary.
+- **DCR Center** — external DCR component that reads Tool operation declarations, authenticates/routs as needed, evaluates Principal-defined authority, and authorizes or rejects requests before Tool invocation. It is not this Tool and does not replace the Tool's execution-safety boundary.
 - **Available Capability** — Telegram operation technically possible for the Principal's account through the applicable Telegram user API / MTProto interface.
 - **Implemented Capability** — Available Capability currently exposed by the Tool.
 - **Granted Capability** — shorthand for an Implemented Capability a Principal's Authority / Grant permits a particular Assistant to use in applicable conditions. It is not a third technical capability and is not the Grant itself.
 - **Capability Surface** — set of capabilities at a stated layer, such as the Available or Implemented Capability Surface.
-- **Authority / Grant** — Principal-originated permission allowing the contour-bound Assistant to use an Implemented Capability under defined constraints. It is configured outside the Assistant-facing capability interface.
-- **Authority Surface** — subset of Implemented Capabilities the Principal permits the contour-bound Assistant to exercise, including applicable constraints on operations, resources or targets, arguments, and relevant context.
+- **Authority / Grant** — Principal-originated permission evaluated by the DCR Center outside the Tool operation interface.
+- **Authority Surface** — DCR Center policy over authorization decisions; it is external to the Tool's Implemented Capability Surface and not a set of Tool operation identifiers.
 - **Capability Request** — deterministic request for a specific Telegram operation. It states what to execute, with operation-specific target or resource and arguments where relevant, not why it should be executed. It does not select or declare a Principal, Assistant, account, credential set, session, authority profile, or policy.
 - **Operation** — particular Telegram API-level action or query requested from the Tool.
 - **Resource / Target** — Telegram entity, object, peer, account scope, or other subject an operation concerns. It is operation-specific and not necessarily a message recipient.

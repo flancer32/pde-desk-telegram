@@ -23,16 +23,16 @@ An Assistant submits a Capability Request for one already selected Telegram oper
 
 ### Execute a Delegated Telegram Operation
 
-- **Goal:** perform the exact Telegram operation requested by an Assistant when it is implemented, sufficiently authorized by the Principal, and valid.
+- **Goal:** perform the exact Telegram operation requested by an Assistant after the DCR Center has authorized it, when it is implemented and valid.
 - **Primary role:** Assistant.
-- **Supporting participants:** Principal, Telegram DCR Tool, Telegram; a future DCR Runtime may participate.
-- **Preconditions:** a contour already bound to the Principal, Assistant, Telegram identity, credentials, and authority configuration; an identified operation; applicable Principal-defined authority; and satisfied operation-specific requirements.
+- **Supporting participants:** Principal, DCR Center, Telegram DCR Tool, and Telegram.
+- **Preconditions:** a DCR Center-authorized request, a configured personal Telegram identity and session, an identified Tool operation, and satisfied operation-specific requirements.
 - **Expected outcome:** the Tool executes through Telegram and returns a factual, machine-readable result.
 - **Boundary:** the Tool does not choose, broaden, reinterpret, or explain the operation.
 
-### Reject an Unauthorized Operation
+### Reject an Unauthorized Operation in the DCR Center
 
-When a request is outside the Authority Surface, the expected outcome is an explicit machine-readable unauthorized result and no Telegram operation.
+When a request is outside the DCR Center's Authority Surface, the DCR Center returns an explicit machine-readable unauthorized result and does not invoke the Tool.
 
 ### Reject an Unsupported or Invalid Operation
 
@@ -40,31 +40,31 @@ When an operation is not implemented, or its operation-specific request is inval
 
 ### Return a Factual Query or Execution Result
 
-For a query or attempted external operation, the Tool reports the factual result without interpreting its meaning. Results distinguish successful execution, unauthorized use, unsupported operation, invalid or ambiguous request, Telegram rejection, execution failure, and uncertain external outcome where applicable.
+For a query or attempted external operation, the Tool reports the factual result without interpreting its meaning. Results distinguish success, unsupported operation, invalid input, unavailable session/client, Telegram send failure, and uncertain external outcome. Authorization rejection is reported by the DCR Center.
 
 ## Generic Evaluation Lifecycle
 
-1. The Assistant selects an operation outside the Tool and submits a deterministic request.
-2. The Tool determines whether the operation is implemented.
-3. The Tool establishes whether sufficient Principal-defined authority applies to the contour-bound Assistant and request.
-4. The Tool validates the operation-specific target, resources, arguments, and constraints.
-5. The Tool executes through Telegram or rejects the request, then returns a factual outcome.
+1. The Assistant selects an operation and submits a deterministic request to the DCR Center.
+2. The DCR Center authorizes or rejects the request under Principal-defined authority.
+3. The Tool verifies that the authorized operation is declared.
+4. The Tool validates the operation-specific target, resources, and arguments.
+5. The Tool executes through Telegram or returns a factual outcome. In standalone development, the trusted local harness begins at step 3 because the package has no authorization layer.
 
 ## Current Iteration: Send a Plain-Text Message
 
 Sending a plain-text message is the target capability of the first executable iteration. Its operation is `telegram.message.send`; its target is an explicit stable `chatId`; its required argument is final plain-text content. The expected outcome identifies the requested operation, target chat, and resulting Telegram message without returning trusted session material.
 
 `telegram.account.getMe` is also exposed so a caller and tests can identify the authenticated Principal account before a send.
-Neither operation takes a Principal, Assistant, credential, session, or authority selector. Authorization is temporarily allow-all for these exposed operations only, as defined in [`overview.md`](overview.md).
+Neither operation takes a Principal, Assistant, credential, session, or authority selector. In standalone development, the trusted local test harness invokes the declared operations directly; with DCR integration, the DCR Center authorizes before invoking them.
 This example does not make message sending the product boundary.
 
 ## Use-Case Invariants
 
-- Supported does not mean permitted.
-- No Telegram operation executes without sufficient Principal-defined authority established by the Tool.
-- A request through the trusted Assistant-facing interface is attributed to the contour-bound Assistant, not to an Assistant ID supplied in the request.
-- A forwarded request does not by itself authorize execution.
-- Authority configuration cannot be managed, selected, modified, or bypassed through the Assistant-facing interface.
+- Implemented Tool operation and DCR Center permission remain distinct.
+- The Tool never establishes Principal-defined authority; the DCR Center does so before invoking it.
+- A Tool request does not carry an Assistant, Principal, credential, session, or authority selector.
+- A forwarded request does not itself authorize Tool execution; the DCR Center provides that decision in the integrated system.
+- Authority configuration cannot be managed, selected, modified, or bypassed through Tool operations.
 - Credentials and equivalent secrets are never retrievable, inspectable, exportable, selectable, or usable outside that interface.
-- Message-specific fields, replay behavior, and retry semantics apply only where the relevant operation requires them.
-- Where controlled retry semantics exist for external effects, the Tool must avoid silently creating unintended duplicates.
+- Message sending resolves only after a correlated terminal TDLib send-state update; a timeout remains uncertain and does not trigger automatic resend.
+- Message-specific fields and retry semantics apply only where the relevant operation requires them.
