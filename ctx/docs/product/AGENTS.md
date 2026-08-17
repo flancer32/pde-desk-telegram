@@ -23,16 +23,18 @@ Documents at this level describe the system as a product: its meaning, purpose, 
 
 Defines:
 
-- Product identity, scope, and explicit exclusions.
-- Product language, roles, and authority boundaries.
-- Product-level user goals, expected outcomes, and durable invariants.
+- Product identity, intended capability surface, and explicit exclusions.
+- Product language, roles, authority boundaries, and durable invariants.
+- Product-level user goals and factual expected outcomes.
 
 Does NOT define:
 
-- Architectural structure, system decomposition, or integration boundaries.
-- Execution environment, deployment topology, or code-level implementation constraints.
+- Architectural structure, system decomposition, integration boundaries, or transport contracts.
+- Policy languages, data schemas, source modules, client libraries, deployment topology, or testing infrastructure.
 - Agent workflow behavior, repository operations, or methodological rules above this level.
 
 ## Local Rules
 
 - Preserve project-specific nested product subdirectories such as domain, roles, glossary, or use-case areas when they improve maintainability.
+- Keep capability availability, implementation coverage, and Principal-defined authority as distinct product concepts.
+- Temporary implementation limitations, milestones, prototypes, and initial vertical slices must not redefine the intended product capability surface or permanent product boundaries.

@@ -5,50 +5,70 @@
 
 ## Purpose
 
-Defines the product-world concepts required to understand delegated Telegram execution. It does not define database records, DTOs, API routes, or source modules.
+Defines the product-world concepts for permission-controlled Telegram representation. It does not define records, DTOs, API routes, policy syntax, or source modules.
 
-## Domain Areas
+## Core Concepts
 
-### Delegated Authority
+- **Principal** — person whose personal Telegram identity is represented and who is the source of delegated authority.
+- **Assistant** — actor that selects an operation and submits a Capability Request. It may reason outside the Tool but owns neither Telegram credentials nor authority to self-authorize.
+- **Personal Telegram identity/account** — the Principal's account through which the Tool acts using the applicable Telegram user API / MTProto interface.
+- **Telegram user session** — sensitive trusted-side state permitting use of that identity.
+- **Available Capability** — Telegram operation technically possible for the Principal's account through the applicable Telegram user API.
+- **Implemented Capability** — an Available Capability currently exposed by the Tool for deterministic request handling.
+- **Capability Surface** — a set of capabilities, such as the Available or Implemented Capability Surface.
+- **Authority / Grant** — explicit Principal-originated permission allowing an Assistant to use an Implemented Capability under defined conditions. A grant is not the capability itself.
+- **Authority Surface** — Telegram operations delegated to an Assistant, including restrictions on callers, operations, targets or resources, arguments, constraints, and relevant context.
+- **Capability Request** — deterministic request for one specific Telegram operation. It states the operation, resource or target where relevant, arguments, and identity where required; it contains no reasoning about why the operation was selected.
+- **Telegram operation** — requested API-level action or query, independent of message-send semantics.
+- **Resource / target** — Telegram entity or scope an operation concerns, when applicable. It is not universally a message recipient.
+- **Arguments / constraints** — operation-specific inputs and conditions. Authority constraints are distinct from request arguments.
+- **Execution Outcome** — factual, machine-readable result reporting execution, rejection, failure, or uncertainty.
 
-This area contains the Principal, authorized agent, granted capability, and capability request. The Principal owns the authority decision; the agent receives only the capability access needed to request an action.
+## Capability and Authority Relations
 
-### Telegram Execution
+```text
+Available Capability
+    technical possibility supplied by Telegram
+        ↓ implementation coverage
+Implemented Capability
+    operation exposed by this Tool
+        ↓ Principal-defined authority
+Executable Capability Request
+    specific implemented operation permitted for this Assistant and request
+```
 
-This area contains the Principal's personal Telegram account, its trusted user session, configured recipient/peer, and the Telegram action performed through that identity.
+```text
+Authority Surface ⊆ Implemented Capability Surface ⊆ Available Capability Surface
+```
 
-### Execution Safety
+Authority is evaluated for a specific request, not inferred from the existence of an operation. Therefore, supported does not mean permitted.
 
-This area contains request identity, structured execution outcome, and the replay-safety concern that prevents a confirmed successful send from being silently repeated.
+## Request Evaluation
 
-## Core Domain Entities
+```text
+requested operation
+    → implemented?
+    → authorized for this request?
+    → valid and unambiguous?
+    → execute through Telegram or reject
+```
 
-- **Principal** — the person whose Telegram identity and delegated authority are being used.
-- **Authorized agent** — an agent permitted to request a capability under the Principal's grants.
-- **Delegated capability** — a bounded action that the Principal has made available to an agent.
-- **Capability request** — a normalized request for one granted action, including an unambiguous target, final content, and request identity.
-- **Telegram user session** — sensitive trusted-side state that permits actions as the Principal's personal Telegram identity.
-- **Recipient / Telegram peer** — the explicitly configured external target of a Telegram action.
-- **Execution outcome** — the structured success or failure result of an attempted capability request.
+An executable request is in both the Implemented Capability Surface and applicable Principal-defined Authority Surface. Telegram may then accept, reject, fail to complete, or leave the external result uncertain.
 
-The DCR Runtime is an adjacent domain object expected to orchestrate these concepts in the future; it is not currently implemented here.
+## Ownership and Boundaries
 
-## Ownership Principles
-
-- The Principal owns the decision to grant capability access and the personal Telegram identity.
-- The trusted DCR side owns credentials and user-session material.
-- The agent owns neither the credentials nor the authority to expand its grants.
-- The Telegram tool owns Telegram-specific validation and execution, not the reason for the action.
-- Telegram owns the external account, peer, and resulting message state.
-
-## Semantic Relations
-
-The Principal grants a capability to an authorized agent. The agent submits a capability request. The trusted tool resolves the request's recipient through configured Telegram peer information, performs the action through the user session, and returns an execution outcome. A request identity connects retries with replay protection.
+- The Principal owns the personal Telegram identity and is the sole source of delegated authority.
+- The Assistant owns operation selection and request submission, but not authority definition or session material.
+- The Tool owns deterministic support checks, authorization enforcement, operation-specific validation, Telegram execution, and factual outcomes.
+- Telegram owns the external API capability surface and account state.
+- A future DCR Runtime may contribute authentication, routing, orchestration, or common policy enforcement, but does not replace the Tool's execution-safety boundary.
 
 ## Domain Invariants
 
-- A capability request never carries credentials or reusable session secrets into agent-visible context.
-- A recipient is resolved unambiguously before an external send.
-- The outgoing text is fixed before execution.
-- A tool cannot grant itself additional authority.
-- Confirmed success cannot be silently duplicated by a retry.
+- Available Capability, Implemented Capability, and Authority / Grant are separate concepts.
+- No operation executes merely because it is technically available, implemented, or forwarded by another component.
+- The Tool does not perform Assistant intelligence: it neither infers intent nor selects, broadens, or reinterprets operations.
+- Authorization is deterministic and does not rely on LLM reasoning.
+- Requests and outcomes are operation-specific; message-specific concepts belong only to message operations.
+- Requests must not carry credentials or reusable session secrets into Assistant-visible context.
+- Where retry semantics can be controlled, the Tool must avoid silently creating unintended duplicate external effects; mechanisms and applicability vary by operation.

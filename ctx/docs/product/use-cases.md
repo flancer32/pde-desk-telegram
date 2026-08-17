@@ -5,50 +5,59 @@
 
 ## Purpose
 
-Defines product goals and expected outcomes for delegated Telegram actions. It does not define UI, API, storage, or implementation flows.
+Defines product goals and expected outcomes for programmable Telegram representation. It does not define UI, API, storage, policy syntax, or implementation flows.
 
-## Use Case Groups
+## Product Use Cases
 
-### Configure Trusted Telegram Access
+### Establish Access to the Principal's Personal Telegram Identity
 
-The Principal makes one personal Telegram account and at least one known recipient available on the trusted side. The expected outcome is a bounded capability environment without exposing session material to an agent.
+The Principal makes the personal Telegram identity available on the trusted side for use through the applicable Telegram user API. The expected outcome is that the Tool can represent that identity without exposing credentials or reusable session material to the Assistant.
 
-### Request a Granted Message
+### Determine and Expose Supported Telegram Capabilities
 
-An authorized agent requests a plain-text message to an unambiguous recipient. The expected outcome is either a message sent from the Principal's personal account or a structured failure without a guessed target.
+The Tool exposes the Implemented Capabilities it currently supports from the Available Capability Surface. The expected outcome distinguishes what Telegram technically makes possible, what the Tool implements, and what a particular Assistant is permitted to request.
 
-### Retry an Execution Safely
+### Receive a Deterministic Telegram Operation Request
 
-An authorized caller or trusted operator retries a request after an uncertain or failed attempt. The expected outcome is that a confirmed successful request is not silently sent again.
+An Assistant submits a Capability Request for one already selected Telegram operation. The request supplies operation-specific resources or targets and arguments as required; it does not carry reasoning or ask the Tool to infer intent.
 
-## Core Use Case: Send a Plain-Text Message
+### Execute a Delegated Telegram Operation
 
-- **Goal:** send a final text to a configured Telegram recipient.
-- **Primary role:** authorized agent.
-- **Supporting roles:** Principal, trusted DCR side, Telegram DCR Tool, Telegram.
-- **Preconditions:** the Principal's account is available on the trusted side; the capability is granted; the recipient resolves unambiguously; the final text and request identity are known.
-- **Expected outcome:** a structured success result identifies the request and external message, or a structured failure explains that execution did not complete.
-- **Product boundaries:** the tool does not interpret natural language, substitute recipients, expose credentials, or grant authority.
+- **Goal:** perform the exact Telegram operation requested by an Assistant when it is implemented, sufficiently authorized by the Principal, and valid.
+- **Primary role:** Assistant.
+- **Supporting participants:** Principal, Telegram DCR Tool, Telegram; a future DCR Runtime may participate.
+- **Preconditions:** trusted-side access to the personal Telegram identity; an identified operation; applicable Principal-defined authority; and satisfied operation-specific requirements.
+- **Expected outcome:** the Tool executes through Telegram and returns a factual, machine-readable result.
+- **Boundary:** the Tool does not choose, broaden, reinterpret, or explain the operation.
 
-The conceptual capability is `telegram.sendMessage(recipient, text, requestId)`. Its exact public transport and schema are not fixed by this product document.
+### Reject an Unauthorized Operation
 
-## Lifecycle Model
+When a request is outside the Authority Surface, the expected outcome is an explicit machine-readable unauthorized result and no Telegram operation.
 
-1. The Principal configures the trusted account and grants.
-2. The authorized agent chooses a permitted action.
-3. A normalized request reaches the trusted tool boundary.
-4. The tool validates, resolves, and executes the Telegram action.
-5. The tool returns an outcome that supports safe attribution and retry handling.
+### Reject an Unsupported or Invalid Operation
 
-## Outcome Principles
+When an operation is not implemented, or its operation-specific request is invalid or ambiguous, the expected outcome is an explicit machine-readable unsupported or invalid result and no Telegram operation.
 
-- A useful result is explicit success or failure, not an inferred or guessed send.
-- A successful external message is a durable external outcome and must be attributable to its request identity.
-- Ambiguous recipients and missing final content stop before the external side effect.
-- Credentials and session material are never a product outcome visible to the agent.
+### Return a Factual Query or Execution Result
 
-## Use Case Invariants
+For a query or attempted external operation, the Tool reports the factual result without interpreting its meaning. Results distinguish successful execution, unauthorized use, unsupported operation, invalid or ambiguous request, Telegram rejection, execution failure, and uncertain external outcome where applicable.
 
-- The tool executes a requested capability but does not decide the user's intent.
-- The first MVP remains limited to one personal account, known recipients, and plain-text messages.
-- Reading history, incoming processing, autonomous replies, broad discovery, media, editing, deletion, and multi-Principal operation remain out of scope.
+## Generic Evaluation Lifecycle
+
+1. The Assistant selects an operation outside the Tool and submits a deterministic request.
+2. The Tool determines whether the operation is implemented.
+3. The Tool establishes whether sufficient Principal-defined authority applies to this Assistant and request.
+4. The Tool validates the operation-specific target, resources, arguments, and constraints.
+5. The Tool executes through Telegram or rejects the request, then returns a factual outcome.
+
+## Example: Send a Plain-Text Message
+
+Sending a message is one instance of **Execute a Delegated Telegram Operation**. For that instance, a recipient or peer can be the target and message text an argument, subject to authority and validation. It is not the generic request shape and does not limit the intended Telegram capability surface.
+
+## Use-Case Invariants
+
+- Supported does not mean permitted.
+- No Telegram operation executes without sufficient Principal-defined authority established by the Tool.
+- A forwarded request does not by itself authorize execution.
+- Message-specific fields, replay behavior, and retry semantics apply only where the relevant operation requires them.
+- Where controlled retry semantics exist for external effects, the Tool must avoid silently creating unintended duplicates.
