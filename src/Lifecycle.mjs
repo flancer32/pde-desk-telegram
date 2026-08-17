@@ -8,15 +8,15 @@
 /**
  * @param {object} deps
  * @param {Alarisa_Dcr_Tool_Telegram_Adapter_Tdlib} deps.adapter
- * @returns {object}
+ * @returns {TeqFw_Cli_Api_Plugin}
  */
 export default function Lifecycle({adapter}) {
-    return Object.freeze({
+    return {
         onStartup: async function() {},
         onShutdown: async function() {
             await adapter.close();
         },
-    });
+    };
 }
 
 export const __deps__ = Object.freeze({
