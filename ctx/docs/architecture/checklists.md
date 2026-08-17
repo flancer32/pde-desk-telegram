@@ -22,6 +22,8 @@
 - A local Ubuntu TDLib runtime is usable from the Node.js package.
 - Local ignored configuration supplies Telegram application credentials and distinct persistent state directories.
 - A trusted interactive setup path can complete phone, code, and optional 2FA authorization and observes TDLib `authorizationStateReady`.
+- `dcr:tool:telegram:authorize` is declared in static TeqFW CLI metadata under the `dcr:tool:telegram` namespace, is discoverable through `teq help`, and resolves only when explicitly selected.
+- The lifecycle component is declared through `teqfw.fw.cli.plugin`, implements `onStartup()`/`onShutdown()`, and closes the adapter through the host shutdown path.
 - `telegram.account.getMe` proves which Principal account the restored session represents.
 - Test DC integration restores a dedicated Test DC session with state directories separate from Production and proves a real terminal send result through the public Tool boundary.
 - `operations()` declares `telegram.account.getMe` and `telegram.message.send` with stable identifiers and input/result/error contracts; no raw TDLib operation is exposed.

@@ -13,6 +13,9 @@
 - Treat the immediate TDLib `sendMessage` response as pending, not success; resolve a send as success only after its correlated `updateMessageSendSucceeded` terminal update. Treat `updateMessageSendFailed` or correlated deletion/loss of the pending outgoing message as terminal failure; timeout without recognizable terminal evidence is uncertain.
 - Do not automatically retry a dispatched message send; report terminal failure or uncertain completion instead. Generalized retry and DCR idempotency are non-goals of this iteration.
 - In standalone development, only the trusted local test harness invokes declared Tool operations directly because authorization is absent from the package. Future authorization belongs to the DCR Center, not the Tool.
+- `dcr:tool:telegram:authorize` is a trusted local setup command in the `dcr:tool:telegram` namespace, not a Tool operation, an Assistant-facing capability, or an alternate DCR execution path. No Tool operation may be added as a CLI command without explicit product and architecture approval.
+- CLI command metadata is static under `teqfw.fw.cli.commands`; a lifecycle component is declared only through `teqfw.fw.cli.plugin` and implements only `onStartup()` and `onShutdown()`.
+- Commands and lifecycle plugins use ordinary DI dependencies only. They do not create/configure a Container, receive Bootstrap or Host internals, install signal handlers, or set `process.exitCode`; the TeqFW executable owns process lifecycle and status.
 - Keep the standalone implementation independent of an unvalidated future DCR Runtime protocol.
 - Keep three test levels separate: deterministic fake-boundary unit tests, real TDLib Telegram Test DC integration tests, and explicit Production acceptance.
 - `npm test` must never create Telegram side effects, and ordinary integration tests must never use Production Telegram.

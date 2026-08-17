@@ -17,6 +17,7 @@ TDLib application credentials (`api_id`, `api_hash`) are normalized from `ALARIS
 - **Execution outcome** — safe account/message identity, normalized failure, or explicit uncertainty.
 - **Pending send correlation** — ephemeral chat/temporary-message mapping removed on success, failure, deletion/loss, timeout, or close.
 - **Acceptance evidence** — trusted harness identity, verified Saved Messages chat, unique marker, final message identity, and cleanup diagnostic.
+- **CLI runtime facts** — immutable application root, invocation directory, normalized command arguments, and selected dotenv facts exposed by `TeqFw_Cli_Config$`; these are process facts, not user configuration and cannot be overridden through cfg.
 
 ## Ownership Boundaries
 
@@ -24,7 +25,7 @@ The Principal owns account authority through the future DCR Center. The Telegram
 
 ## State Authority
 
-TDLib is authoritative for authorization and Telegram message state. The package owns only normalized ephemeral correlation and typed configuration. There is no package-owned replay or audit store.
+TDLib is authoritative for authorization and Telegram message state. TeqFW CLI is authoritative for its computed runtime facts. The package owns only normalized ephemeral correlation and typed configuration. There is no package-owned replay or audit store.
 
 ## Change Discipline
 

@@ -35,7 +35,7 @@ The DCR Center is not implemented in this repository.
 ## Technology Base
 
 - Native ESM JavaScript for Node.js `>=20`.
-- npm package metadata with a TeqFW DI namespace rooted at `src/`.
+- npm package metadata with a TeqFW DI namespace rooted at `src/` and `@teqfw/cli` command metadata.
 - JSDoc and the root `types.d.ts` for type contracts.
 - Node's test runner for tests under `test/`.
 - Local `.env` for development-only configuration; secrets must remain ignored.
@@ -54,6 +54,8 @@ TDLib is an adapter mechanism; the product capability source remains the Telegra
 
 The tool remains independently runnable and testable without a DCR Center.
 Its future-mountable programmatic boundary conceptually provides `operations()` to describe supported operations and `execute(operation, input)` to run one operation and return a machine-readable outcome.
+
+The package also contributes one trusted local TeqFW CLI command, `dcr:tool:telegram:authorize`, in the `dcr:tool:telegram` namespace for restoring the local TDLib session. TeqFW CLI treats command ids as opaque strings; this project uses `:` between namespace parts. This administrative setup path is not a Tool operation, is never an Assistant-facing capability, and does not bypass the future DCR Center for Telegram execution.
 
 In standalone development, a trusted local test harness may invoke any operation exposed by the Tool. Authorization is outside the current package execution path and will be performed by the DCR Center when DCR integration is introduced.
 This development condition does not alter the external Principal-controlled authority model or grant the caller access to credentials or reusable session state.

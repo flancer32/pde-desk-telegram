@@ -5,19 +5,22 @@ import {createHost} from '../support/host.mjs';
 const ADAPTER_TOKEN = 'Alarisa_Dcr_Tool_Telegram_Adapter_Tdlib$';
 
 function fakeAdapter() {
+    const state = {closeCalls: 0};
     return Object.freeze({
+        state,
         async getMe() {
             return {userId: '42', firstName: 'Ada'};
         },
         async sendMessage(input) {
             return {status: 'success', result: {chatId: input.chatId, messageId: '7', senderUserId: '42', text: input.text}};
         },
-        async close() {},
+        async close() { state.closeCalls += 1; },
     });
 }
 
 test('real TeqFW namespace metadata resolves the public Tool service through DI', async () => {
-    const host = await createHost({mocks: {[ADAPTER_TOKEN]: fakeAdapter()}});
+    const adapter = fakeAdapter();
+    const host = await createHost({mocks: {[ADAPTER_TOKEN]: adapter}});
     try {
         assert.ok(host.namespaces.some((entry) => entry.prefix === 'Alarisa_Dcr_Tool_Telegram_'));
         const config = await host.container.get(host.configToken);
@@ -30,8 +33,10 @@ test('real TeqFW namespace metadata resolves the public Tool service through DI'
         const sent = await tool.execute('telegram.message.send', {chatId: '123', text: 'plugin test'});
         assert.deepEqual(sent.result, {chatId: '123', messageId: '7', senderUserId: '42', text: 'plugin test'});
         const lifecycle = await host.container.get('Alarisa_Dcr_Tool_Telegram_Lifecycle$');
-        await lifecycle.dispose();
+        assert.equal(typeof lifecycle.onStartup, 'function');
+        assert.equal(typeof lifecycle.onShutdown, 'function');
     } finally {
         await host.close();
+        assert.equal(adapter.state.closeCalls, 1);
     }
 });

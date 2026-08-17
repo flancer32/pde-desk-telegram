@@ -5,12 +5,13 @@
 
 ## Test Structure
 
-The repository has four explicit commands with separate evidence scopes:
+The repository has deterministic unit/plugin/CLI checks and two explicit real-Telegram commands with separate evidence scopes:
 
 - `npm test` — deterministic unit tests using fake TDLib boundaries; no network or Telegram side effects.
 - `npm run test:plugin` — actual TeqFW namespace discovery, package metadata, Object Container resolution, configuration projection, and public Tool invocation with a fake adapter.
 - `npm run test:integration` — real `tdl`/TDLib against Telegram Test DC, only when a dedicated authorized session and test chat are configured.
 - `npm run test:acceptance` — explicit Production smoke test, only when opted in; starts at the TeqFW host and sends only to the authenticated Principal's internally verified Saved Messages chat.
+- `npm exec -- teq help` — metadata-level local check that command discovery works without selecting the interactive authorization command or creating a Telegram side effect.
 
 Real external commands are never part of `npm test`.
 
@@ -26,11 +27,15 @@ Unit tests cover:
 - correlated pending-message deletion → terminal failure;
 - timeout → uncertainty with no resend;
 - unrelated updates and concurrent sends; and
-- malformed adapter success data cannot produce false public success.
+- malformed adapter success data cannot produce false public success;
+- the finite `dcr:tool:telegram:authorize` command delegates to a fake adapter, returns safe completion data, and does not own process status or adapter shutdown; and
+- lifecycle startup/shutdown uses only `onStartup()` and `onShutdown()`, with adapter cleanup reached through the host lifecycle.
 
 ## Plugin Coverage
 
-The plugin test builds `NamespaceRegistry` from the actual runtime package graph, registers namespace roots before the first container resolution, resolves the public Tool token, loads cfg through the TeqFW mechanism, and calls both public operations. It also resolves the lifecycle component.
+The plugin/CLI test uses the actual runtime package graph and package metadata. It verifies namespace discovery, static `dcr:tool:telegram:authorize` descriptor validation and help visibility, and lifecycle-plugin startup/shutdown without resolving the command product for help. It separately resolves the public Tool with a fake adapter, loads cfg through the TeqFW mechanism, and calls both public operations.
+
+CLI command unit tests use a fake adapter. They never perform interactive Telegram authorization and never read a developer's `.env`. A test that must prove full CLI configuration uses a dedicated test fixture or explicit dotenv file with non-secret values; it does not add a production Container configurator merely to make tests pass.
 
 ## Real TDLib And Acceptance Truthfulness
 
@@ -45,5 +50,6 @@ Production acceptance has an additional `PRODUCTION_ACCEPTANCE=true` opt-in, doe
 - `npm run test:plugin`
 - `npm run test:integration`
 - `npm run test:acceptance`
+- `npm exec -- teq help`
 - `teqfw-esm-validator src`
 - `git diff --check`

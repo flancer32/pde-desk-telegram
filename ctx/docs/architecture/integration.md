@@ -24,11 +24,13 @@ The public DI-resolved component is `Alarisa_Dcr_Tool_Telegram_Api_Tool$` and pr
 
 The Tool rejects unknown operations, invalid fields, arbitrary raw TDLib calls, credentials, and session selectors. It returns safe normalized failure or uncertainty outcomes.
 
-## Configuration and Lifecycle
+## TeqFW CLI, Configuration, and Lifecycle
 
-`@teqfw/cfg` supplies the `ALARISA_DCR_TOOL_TELEGRAM` fragment. The plugin converts it to typed configuration and does not read `process.env` directly. `@teqfw/log` supplies the source-bound logger; credentials, codes, passwords, authorization keys, and session state are never logged.
+`@teqfw/cli` is the process host for local administrative commands. The package declares static command descriptors under `teqfw.fw.cli.commands` and one optional lifecycle component identifier under `teqfw.fw.cli.plugin`. Discovery reads metadata only; command products are resolved only after an explicit command selection.
 
-The CLI lifecycle extension point resolves `Alarisa_Dcr_Tool_Telegram_Lifecycle$`. Initialization is lazy so a host can resolve the plugin without requiring a native TDLib client; deactivation/disposal close the adapter and settle pending work.
+`@teqfw/cfg` supplies the `ALARISA_DCR_TOOL_TELEGRAM` fragment. The CLI loads any host defaults, the selected application-root dotenv file, and `process.env` once before resolving plugins or commands; later sources take precedence. The package converts cfg to typed configuration and does not read `process.env` directly. `@teqfw/log` supplies the source-bound logger; credentials, codes, passwords, authorization keys, and session state are never logged.
+
+`Alarisa_Dcr_Tool_Telegram_Lifecycle$` implements only `onStartup()` and `onShutdown()`. Startup remains lazy and must not create a native TDLib client. Shutdown closes the adapter and settles pending work. The component does not receive a Container, Bootstrap resolver, Host run, command context, or responsibility for process exit status.
 
 ## Send Correlation
 

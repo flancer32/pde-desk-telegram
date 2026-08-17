@@ -5,13 +5,14 @@
 
 ## Runtime Model
 
-The project is a Node.js `>=20` native-ESM TeqFW plugin. It is developed as a standalone Telegram integration component while the common DCR Runtime is unavailable. A future host owns process startup, composition, policy, and shutdown.
+The project is a Node.js `>=20` native-ESM TeqFW package. It contributes a DI plugin and one trusted local command while the common DCR Runtime is unavailable. `@teqfw/cli` is the process host for that local command; a future DCR host still owns policy and authorized Tool execution.
 
 ## External Dependencies
 
 - `@teqfw/di@2.9.0` provides Object Container and namespace resolution.
 - `@teqfw/cfg@2.0.0` provides the host-loaded raw configuration snapshot.
 - `@teqfw/log@2.0.0` provides the source-bound logging contract.
+- `@teqfw/cli@2.2.0` provides the package-local `teq` executable, metadata-driven command selection, and lifecycle shutdown.
 - `tdl@8.1.0` provides Node.js bindings to TDLib JSON.
 - `prebuilt-tdlib@0.1008066.0` supplies TDLib 1.8.66 `libtdjson` binaries; `TDJSON_PATH` can select a manually built library.
 - A personal Telegram account and Telegram application credentials are required for real authorization.
@@ -28,11 +29,13 @@ The plugin reads the `ALARISA_DCR_TOOL_TELEGRAM` cfg namespace. Safe external ke
 - `TEST_CHAT_ID` — Test DC integration destination only.
 - `PRODUCTION_ACCEPTANCE` — explicit acceptance opt-in; Production acceptance still determines Saved Messages internally.
 
-The host loads `.env` and explicit process environment through `@teqfw/cfg`; the plugin does not read `process.env` directly. `api_hash`, login codes, 2FA passwords, authorization keys, and TDLib session state must remain local and unlogged.
+The CLI loads host-default cfg sources, the application-root dotenv file, and explicit process environment once; later sources take precedence. Use `--dotenv-file` only to choose a dotenv file relative to the application root. The plugin does not read `process.env` directly. `api_hash`, login codes, 2FA passwords, authorization keys, and TDLib session state must remain local and unlogged.
+
+The current package does not require a Container configurator. If a future root host needs one, only that host may provide `bootstrap/di-config.mjs`; it may add low-precedence default cfg sources but must not create a Container or replace the CLI lifecycle. Tests that need hermetic configuration should use a dedicated test host/configuration fixture rather than production secrets or a developer's `.env`.
 
 ## Authorization And State
 
-Run `npm run telegram:authorize` after configuring one environment. TDLib handles the interactive phone/code/optional-2FA flow and persists ready authorization in the selected database/files roots. Normal Tool operations never perform interactive secret collection.
+Run `npm exec -- teq dcr:tool:telegram:authorize` after configuring one environment. This command belongs to the `dcr:tool:telegram` namespace; TeqFW CLI uses `:` as the project convention between opaque command-id parts. TDLib handles the interactive phone/code/optional-2FA flow and persists ready authorization in the selected database/files roots. Normal Tool operations never perform interactive secret collection.
 
 Test DC and Production use separate configuration values and physically separate roots. The repository's `var/` directory and `.env` are ignored by Git. Do not copy a Test DC session into Production or the reverse.
 
@@ -41,5 +44,5 @@ Test DC and Production use separate configuration values and physically separate
 - `npm test` and `npm run test:plugin` are local and side-effect free.
 - `npm run test:integration` may create a Test DC message and is never a Production test.
 - `npm run test:acceptance` may create one Production Saved Messages message only after explicit opt-in and a restored authorized session.
-- The TeqFW lifecycle participant closes TDLib; the plugin never calls `process.exit()` or installs global signal handlers.
+- The TeqFW lifecycle plugin closes TDLib from `onShutdown()`; commands and plugins never call `process.exit()`, set `process.exitCode`, or install global signal handlers.
 - Deployment topology, secret storage, process supervision, and network policy remain host decisions.

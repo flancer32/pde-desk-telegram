@@ -15,11 +15,17 @@
 8. `updateMessageSendFailed` returns a normalized Tool `failed` outcome.
 9. A correlated `updateDeleteMessages` for the pending message returns terminal `failed`.
 10. Timeout or missing terminal evidence returns `uncertain`; the adapter removes ephemeral correlation and does not resend.
-11. The lifecycle participant closes native TDLib resources during TeqFW host cleanup.
+11. The CLI lifecycle plugin closes native TDLib resources from `onShutdown()` during TeqFW host cleanup.
 
-## Authorization Flow
+## Trusted Local Authorization Flow
 
-The trusted `telegram:authorize` setup command resolves the same adapter through a TeqFW host, supports TDLib's interactive phone/code/2FA login through `tdl`, and persists the resulting state. Normal Tool operations never accept interactive secrets and never select a session directory.
+1. An operator explicitly launches `teq dcr:tool:telegram:authorize` through the package-local TeqFW executable.
+2. The launcher discovers the package graph, loads cfg sources once, initializes runtime facts, starts declared lifecycle plugins, and resolves only the selected command component.
+3. The command invokes the adapter's interactive TDLib authorization flow; TDLib collects phone, login-code, and optional 2FA values locally and persists a ready session in the configured roots.
+4. The command reports only safe completion identity. It neither accepts secrets as CLI input nor sets a process exit code.
+5. The TeqFW host executes lifecycle shutdown once; `onShutdown()` closes the adapter regardless of command success or failure.
+
+This flow is setup-only. Normal Tool operations never accept interactive secrets, select a session directory, or become CLI commands.
 
 ## Failure And Recovery
 

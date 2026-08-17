@@ -22,7 +22,6 @@
   "files": [
     ".env.example",
     "src",
-    "bin",
     "types.d.ts",
     "CHANGELOG.md",
     "README.md"
@@ -42,7 +41,14 @@
         ]
       },
       "cli": {
-        "lifecycle": ["Alarisa_Dcr_Tool_Telegram_Lifecycle$"]
+        "commands": [
+          {
+            "id": "dcr:tool:telegram:authorize",
+            "summary": "Authorize the local Telegram session.",
+            "component": "Alarisa_Dcr_Tool_Telegram_Cli_Command_Telegram_Authorize$"
+          }
+        ],
+        "plugin": "Alarisa_Dcr_Tool_Telegram_Lifecycle$"
       }
     }
   },
@@ -51,7 +57,6 @@
     "test:plugin": "find test/plugin -name '*.test.mjs' -print0 | xargs -0 node --test",
     "test:integration": "find test/integration -name '*.test.mjs' -print0 | xargs -0 node --test",
     "test:acceptance": "find test/acceptance -name '*.test.mjs' -print0 | xargs -0 node --test",
-    "telegram:authorize": "node bin/telegram-authorize.mjs",
     "test": "npm run test:unit",
     "typecheck": "tsc -p jsconfig.json --noEmit"
   },

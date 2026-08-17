@@ -4,7 +4,7 @@ import {test} from 'node:test';
 import {createHost} from '../support/host.mjs';
 
 test('real TDLib Test DC path runs through the public Tool service', async (t) => {
-    const host = await createHost();
+    const host = await createHost({loadEnvironment: true});
     t.after(async function() {
         await host.close();
     });

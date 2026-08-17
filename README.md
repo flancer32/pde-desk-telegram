@@ -37,10 +37,10 @@ Prerequisites are Node.js `>=20`, npm, a Telegram application `api_id`/`api_hash
 npm install
 cp .env.example .env
 # edit .env with API_ID, API_HASH, and separate state directories
-npm run telegram:authorize
+npm exec -- teq dcr:tool:telegram:authorize
 ```
 
-`telegram:authorize` is a trusted local setup command. It may interactively request the phone number, Telegram login code, and 2FA password through `tdl`, then persists authorization in the configured TDLib database/files directories. It does not expose those values to the Tool.
+`dcr:tool:telegram:authorize` is a trusted local setup command in the `dcr:tool:telegram` CLI namespace. TeqFW CLI treats the command id as an opaque value; the namespace parts use `:` by convention. The command may interactively request the phone number, Telegram login code, and 2FA password through `tdl`, then persists authorization in the configured TDLib database/files directories. It does not expose those values to the Tool.
 
 For a manually built Ubuntu TDLib, build `tdjson` according to the [official TDLib build instructions](https://tdlib.github.io/td/build.html), then set `TDJSON_PATH` to the resulting `libtdjson.so`. The prebuilt package is the default runtime for the pinned x86_64/arm64 supported platforms.
 

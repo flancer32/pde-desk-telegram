@@ -12,12 +12,8 @@
  */
 export default function Lifecycle({adapter}) {
     return Object.freeze({
-        initialize: async function() {},
-        activate: async function() {},
-        deactivate: async function() {
-            await adapter.close();
-        },
-        dispose: async function() {
+        onStartup: async function() {},
+        onShutdown: async function() {
             await adapter.close();
         },
     });

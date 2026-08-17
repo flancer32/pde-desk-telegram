@@ -38,3 +38,9 @@
 - **Decision:** use fake-boundary deterministic unit tests for ordinary `npm test`; real TDLib and Telegram Test DC for opt-in integration tests; and a separate, rare Production acceptance smoke test restricted to the authenticated Principal's verified Saved Messages chat.
 - **Rejected alternative:** use Production Telegram for ordinary integration, permit an acceptance chat configured by the harness, or make Test DC optional.
 - **Reasoning:** the levels prove different properties. Unit tests provide deterministic behavior without external effects. Test DC validates the real TDLib and Telegram protocol stack without touching Production. Production acceptance proves the narrowly scoped personal-account smoke path while preventing arbitrary external recipients. Test DC and Production session/database/files state must remain separate, and the acceptance boundary must not constrain the product capability surface.
+
+## Decision 7: Use TeqFW CLI for Trusted Local Authorization
+
+- **Decision:** publish `dcr:tool:telegram:authorize` in the `dcr:tool:telegram` namespace as a metadata-declared finite TeqFW CLI command and use the CLI lifecycle plugin contract for adapter cleanup. Use `:` between namespace parts because TeqFW CLI command ids are opaque strings and its established command convention is colon-separated.
+- **Rejected alternative:** keep a package-owned executable that manually constructs a Container and loads configuration, or expose Tool operations as local CLI commands.
+- **Reasoning:** the standard host loads configuration once, resolves only the selected command, owns signals and exit status, and performs deterministic lifecycle shutdown. Interactive authorization remains a narrow trusted setup action; exposing Tool operations through CLI would create a second execution route that bypasses the future DCR authorization boundary.

@@ -9,7 +9,7 @@ const TOOL_TOKEN = 'Alarisa_Dcr_Tool_Telegram_Api_Tool$';
 const ADAPTER_TOKEN = 'Alarisa_Dcr_Tool_Telegram_Adapter_Tdlib$';
 const CONFIG_TOKEN = 'Alarisa_Dcr_Tool_Telegram_Config$';
 
-export async function createHost({mocks = {}, loadConfig = true} = {}) {
+export async function createHost({mocks = {}, loadConfig = true, loadEnvironment = false, config = {}} = {}) {
     const container = new Container();
     const registry = new NamespaceRegistry({fs, path, appRoot: projectRoot});
     const namespaces = await registry.build();
@@ -20,14 +20,17 @@ export async function createHost({mocks = {}, loadConfig = true} = {}) {
     }
     if (loadConfig) {
         const loader = await container.get('TeqFw_Cfg_Loader$');
-        const dotenv = await container.get('TeqFw_Cfg_Source_DotenvFile$');
-        const processEnv = await container.get('TeqFw_Cfg_Source_ProcessEnv$');
-        const sources = [];
-        try {
-            await fs.stat(path.join(projectRoot, '.env'));
-            sources.push(dotenv.create({path: path.join(projectRoot, '.env'), id: 'project-dotenv'}));
-        } catch {}
-        sources.push(processEnv.create(process.env));
+        const objectSource = await container.get('TeqFw_Cfg_Source_Object$');
+        const sources = [objectSource.create(config, 'test-config')];
+        if (loadEnvironment) {
+            const dotenv = await container.get('TeqFw_Cfg_Source_DotenvFile$');
+            const processEnv = await container.get('TeqFw_Cfg_Source_ProcessEnv$');
+            try {
+                await fs.stat(path.join(projectRoot, '.env'));
+                sources.push(dotenv.create({path: path.join(projectRoot, '.env'), id: 'project-dotenv'}));
+            } catch {}
+            sources.push(processEnv.create(process.env));
+        }
         await loader.load(sources);
     }
     return Object.freeze({
@@ -38,7 +41,7 @@ export async function createHost({mocks = {}, loadConfig = true} = {}) {
         configToken: CONFIG_TOKEN,
         async close() {
             const lifecycle = await container.get('Alarisa_Dcr_Tool_Telegram_Lifecycle$');
-            await lifecycle.dispose();
+            await lifecycle.onShutdown();
         },
     });
 }
