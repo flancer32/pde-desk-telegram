@@ -14,6 +14,8 @@ telegram.sendMessage(recipient, text, requestId)
 
 Related product case: [alarisa-ctx#6](https://github.com/flancer32/alarisa-ctx/issues/6).
 
+The agent-oriented product definition is maintained in [`docs/product/overview.md`](docs/product/overview.md).
+
 ## Security model
 
 ```text
