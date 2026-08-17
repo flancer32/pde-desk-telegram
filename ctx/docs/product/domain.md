@@ -24,7 +24,6 @@ Defines the product-world concepts for permission-controlled Telegram representa
 - **Resource / target** — Telegram entity or scope an operation concerns, when applicable. It is not universally a message recipient.
 - **Arguments / constraints** — operation-specific inputs and conditions. Authority constraints are distinct from request arguments.
 - **Execution Outcome** — factual, machine-readable result reporting execution, rejection, failure, or uncertainty.
-
 ## Capability and Authority Relations
 
 ```text
@@ -54,7 +53,8 @@ requested operation
     → execute through Telegram or reject
 ```
 
-An executable request is in both the Implemented Capability Surface and applicable Principal-defined Authority Surface. Telegram may then accept, reject, fail to complete, or leave the external result uncertain.
+Outside the current proof iteration, an executable request is in both the Implemented Capability Surface and applicable Principal-defined Authority Surface. The temporary execution exception is defined in [`overview.md`](overview.md); it does not alter these domain relations.
+Telegram may then accept, reject, fail to complete, or leave the external result uncertain.
 
 ## Ownership and Boundaries
 

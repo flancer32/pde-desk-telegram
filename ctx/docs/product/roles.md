@@ -23,7 +23,7 @@ The Assistant reasons, plans, interprets natural language, and decides which Tel
 
 ### Telegram DCR Tool
 
-The Tool represents the Principal programmatically through the personal Telegram account. It deterministically determines whether a request is supported, sufficiently authorized, and valid; it then executes the specified Telegram operation or rejects the request with a machine-readable outcome.
+The Tool represents the Principal programmatically through the personal Telegram account. It deterministically determines whether a request is supported and valid; after the current execution proof it must also establish sufficient authorization. The temporary first-iteration exception is defined in [`overview.md`](overview.md) and does not alter role authority.
 
 The Tool does not reason about intent, choose actions, interpret natural language, silently change a request, or act as a blind executor because an upstream component forwarded a request.
 
@@ -44,7 +44,7 @@ Tool       → validates, enforces authority, executes or rejects
 Telegram   → provides technical capability and external result
 ```
 
-The Tool can execute only a request that falls within both the Implemented Capability Surface and the Principal-defined Authority Surface.
+Outside the current proof iteration, the Tool can execute only a request that falls within both the Implemented Capability Surface and the Principal-defined Authority Surface. The linked temporary exception does not create a Grant or change who controls future authority.
 
 ## Authority Principles
 

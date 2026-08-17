@@ -9,13 +9,27 @@
 - Are credentials and user-session secrets still confined to the trusted side?
 - Is the target explicit and unambiguous before any send?
 - Does the change interpret natural language or expand the Telegram client scope?
-- Does a retry preserve the no-duplicate invariant after confirmed success?
+- Does a timeout or lost response produce an explicit uncertain outcome without an automatic duplicate send?
 - Is a temporary standalone contract being treated as a future DCR protocol?
 
 ## Approval Checklist
 
 - Product documentation defines the new capability or boundary.
 - Architecture documentation names the new owner, state, integration, or contract.
+
+## First Capability Readiness
+
+- A local Ubuntu TDLib runtime is usable from the Node.js package.
+- Local ignored configuration supplies Telegram application credentials and distinct persistent state directories.
+- A trusted interactive setup path can complete phone, code, and optional 2FA authorization and observes TDLib `authorizationStateReady`.
+- `telegram.account.getMe` proves which Principal account the restored session represents.
+- A configured test `chatId` is explicitly reachable before any send.
+- The package exposes only `telegram.account.getMe` and `telegram.message.send`, treating both as permitted only for this temporary iteration.
+- A real test message carries a unique marker and its returned Telegram message identity can be checked against the requested chat, text, and authenticated sender.
+- Unit, integration, and acceptance tests remain distinct; only the latter two are explicitly invoked and create external effects.
+
+## Further Expansion Approval
+
 - The human has approved new persistent state, external integrations, and major system boundaries.
 - Code and tests can verify the stated invariant without exposing secrets.
 

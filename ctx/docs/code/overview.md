@@ -13,7 +13,17 @@ The package currently contains no runtime implementation. `src/` and `test/` exi
 - `test/` — future Node.js tests for deterministic behavior and explicitly invoked real integration checks.
 - `types.d.ts` — package-level aliases for public TeqFW components and small package-owned contracts when they are introduced.
 
-No source module, composition root, configuration reader, Telegram client, or persistence adapter is currently accepted.
+No source module, composition root, configuration reader, Telegram client, or persistence adapter exists yet. The accepted first-iteration implementation mapping is:
+
+- a tool-operation component that describes `telegram.account.getMe` and `telegram.message.send` and dispatches `execute(operation, input)`;
+- a Telegram capability component that validates `chatId` and non-empty plain text, maps successful values to machine-readable outcomes, and maps failure categories without leaking TDLib structures;
+- a TDLib adapter behind an injected/fakeable boundary that owns the JSON/native client, authorization updates, readiness, and command translation;
+- a trusted local configuration/session provider that supplies credentials, TDLib runtime location, and persistent directories only to the adapter; and
+- separately invoked setup, integration, and acceptance entry points outside the normal operation boundary.
+
+Do not freeze exact JavaScript method signatures merely because this conceptual boundary exists. Do preserve exact Telegram identifiers: the public outcome contract must use a lossless representation when a JavaScript numeric value cannot safely represent a TDLib identifier.
+
+The adapter converts a send to TDLib `sendMessage` with an `inputMessageText`/`formattedText` plain-text payload. The capability layer, not the adapter, owns operation names and external outcome categories.
 
 ## Engineering Constraints
 
@@ -26,4 +36,4 @@ No source module, composition root, configuration reader, Telegram client, or pe
 
 ## Test Boundary
 
-Deterministic unit tests should cover request validation, recipient mapping, result normalization, and replay behavior without Telegram credentials. Real Telegram integration tests must be opt-in, use a safe configured peer, and be separated from the default test command.
+Deterministic unit tests must cover operation dispatch, input validation, expected TDLib send translation, successful-result normalization, TDLib failure normalization, and unavailable/not-ready client behavior without Telegram credentials or a network connection. Real integration and acceptance tests must be opt-in, use a configured test chat, and be separated from the default test command. The first iteration has no generalized retry or replay behavior to implement.

@@ -50,9 +50,13 @@ For a query or attempted external operation, the Tool reports the factual result
 4. The Tool validates the operation-specific target, resources, arguments, and constraints.
 5. The Tool executes through Telegram or rejects the request, then returns a factual outcome.
 
-## Example: Send a Plain-Text Message
+## Current Iteration: Send a Plain-Text Message
 
-Sending a message is one instance of **Execute a Delegated Telegram Operation**. For that instance, a recipient or peer can be the target and message text an argument, subject to authority and validation. It is not the generic request shape and does not limit the intended Telegram capability surface.
+Sending a plain-text message is the target capability of the first executable iteration. Its operation is `telegram.message.send`; its target is an explicit stable `chatId`; its required argument is final plain-text content. The expected outcome identifies the requested operation, target chat, and resulting Telegram message without returning trusted session material.
+
+`telegram.account.getMe` is also exposed so a caller and tests can identify the authenticated Principal account before a send.
+Neither operation takes a Principal, Assistant, credential, session, or authority selector. Authorization is temporarily allow-all for these exposed operations only, as defined in [`overview.md`](overview.md).
+This example does not make message sending the product boundary.
 
 ## Use-Case Invariants
 

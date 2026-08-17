@@ -44,18 +44,33 @@ The DCR Runtime is not implemented in this repository.
 
 The repository uses ADSM context under `ctx/`. Read product documentation before architecture, architecture before environment, and environment before code.
 
+## Current Executable Iteration
+
+The first end-to-end slice sends one plain-text Telegram message from the Principal's personal account to an explicitly configured `chatId`.
+It also exposes `telegram.account.getMe` as an infrastructure and verification operation.
+
+TDLib, through its locally installed JSON/native interface on Ubuntu, is the primary implementation technology.
+TDLib is an adapter mechanism; the product capability source remains the Telegram User API / MTProto API available to a personal account.
+
+The tool remains independently runnable and testable without a DCR Runtime.
+Its future-mountable programmatic boundary conceptually provides `operations()` to describe supported operations and `execute(operation, input)` to run one operation and return a machine-readable outcome.
+
+For this iteration only, authorization evaluation is intentionally absent: every operation that the tool exposes is treated as permitted for the contour already established by access to the tool.
+This temporary execution proof does not alter the Principal-controlled authority model or grant the Assistant access to credentials or reusable session state.
+
 ## Distinguishing Characteristics
 
-- The first capability is conceptually `telegram.sendMessage(recipient, text, requestId)`.
-- Messages must be sent as the Principal's personal Telegram identity, not through the Bot API identity.
-- Recipient resolution must be unambiguous before an external send.
-- A confirmed successful request must not silently create a duplicate message when retried.
-- The tool executes granted capability requests and does not decide the user's intent.
+- Messages are sent as the Principal's personal Telegram identity, never through the Bot API.
+- A recipient is a stable Telegram identifier such as `chatId`; human-name resolution is not part of this iteration.
+- TDLib authorization state is persisted locally after interactive login so normal development does not repeat login.
+- The result of every operation is deterministic and machine-readable; it never contains credentials or reusable session material.
+- Unit tests use a fake TDLib boundary; opt-in integration and acceptance tests use real Telegram and create uniquely marked messages.
+- The Tool executes selected operations and does not decide the user's intent.
 
 ## What This Project Is Not
 
 - Not a multi-user SaaS or shared workspace.
-- Not a Telegram chat-history reader, incoming-message processor, or autonomous reply system.
+- Not a Telegram chat-history reader, incoming-message processor, or autonomous reply system in the current iteration.
 - Not a general contact-discovery or Telegram automation client.
 - Not a replacement for the DCR Runtime or Alarisa's orchestration layer.
 - Not a place to store Telegram credentials in source control, logs, prompts, or test fixtures.

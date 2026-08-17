@@ -47,6 +47,33 @@ request
 
 A request states what to execute, not why. The Tool does not infer intent, plan, interpret natural language, choose an action, broaden authority, or reinterpret a request.
 
+## Current Delivery Iteration
+
+The first executable slice proves the execution side of the model with two implemented operations:
+
+- `telegram.account.getMe` identifies the authorized personal Telegram account for infrastructure and verification.
+- `telegram.message.send` sends plain text to an explicit stable Telegram `chatId` from that account.
+
+This is a narrow milestone toward the full User API capability surface, not a redefinition of the product as a message-sending tool.
+Human-friendly recipient resolution, media, history, incoming updates, administration, workflow automation, and other User API operations are deferred only for this iteration.
+
+The DCR / Tool Contour remains bound to one Principal and one Assistant, and access to its trusted interface establishes that caller context.
+For this proof iteration, authorization evaluation is deliberately out of implementation scope: every operation exposed by the package is treated as permitted.
+This temporary allow-all rule is not a Principal grant, not a future policy design, and not permission to expose or select credentials, sessions, authority profiles, Principals, or Assistants.
+
+## Current Iteration Non-Goals
+
+- DCR server/runtime implementation or any HTTP/remote DCR transport.
+- Permission configuration or permission evaluation.
+- Multiple Principals, multiple Assistants, or Assistant identity in operation requests.
+- Natural-language interpretation or recipient resolution from human names.
+- Autonomous Telegram workflows or broad Telegram capability coverage.
+- Media handling and group/channel administration.
+- Generalized retry/orchestration or DCR-level idempotency.
+- Exposing incoming updates to the Assistant or production deployment.
+
+These are iteration exclusions, not permanent product exclusions. Later spiral iterations may add a capability only after documenting its authority, inputs, side effects, failure behavior, and verification.
+
 ## Responsibility Boundary
 
 ```text
@@ -81,7 +108,7 @@ Authority configuration and credential administration remain outside the Assista
 
 1. The Principal establishes access to the personal Telegram identity on the trusted side and defines authority for an Assistant.
 2. The Assistant selects a specific operation and submits a deterministic Capability Request through its bound contour. The request does not identify or select a Principal, Assistant, authority context, policy, credential set, or Telegram session.
-3. The Tool determines whether the operation is implemented, adequately authorized, and valid.
+3. The Tool determines whether the operation is implemented and valid; in the current iteration it treats an exposed operation as permitted. A later iteration also evaluates sufficient Principal-defined authority.
 4. The Tool executes through the Telegram user session or rejects the request.
 5. The Tool returns a factual, machine-readable Execution Outcome.
 
@@ -91,11 +118,11 @@ Outcomes distinguish successful execution, unauthorized use, unsupported operati
 
 The product is not a Telegram Bot API identity, intelligent agent, natural-language interpreter, planner, autonomous workflow engine, collection of predefined Telegram automations, or the DCR Runtime.
 
-The product does not prescribe authority storage, expression, transport, or evaluation mechanisms. Its durable invariant is that no requested Telegram operation executes unless sufficient Principal-defined authority for that exact request can be established.
+The product does not prescribe authority storage, expression, transport, or evaluation mechanisms. Outside the explicitly temporary allow-all proof iteration, its durable invariant is that no requested Telegram operation executes unless sufficient Principal-defined authority for that exact request can be established.
 
 ## Durable Invariants
 
-- **Supported is not permitted.** An implemented operation is executable only when Principal-defined authority permits the request.
+- **Supported is not permitted.** This remains the product rule; the first implementation slice is an explicit, temporary allow-all execution proof before authorization is implemented.
 - Authority may constrain the Assistant, operation, resource or target, arguments, constraints, and relevant context.
 - The Tool neither creates authority nor treats upstream forwarding as sufficient authority by itself.
 - The Principal configures authority outside the Assistant-facing capability interface; an Assistant cannot manage, select, reinterpret, or bypass it.

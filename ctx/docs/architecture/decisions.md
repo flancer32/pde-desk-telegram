@@ -20,3 +20,9 @@
 - **Decision:** source is a Node.js ESM package with a canonical `teqfw.fw.di.namespaces` mapping rooted at `src/`.
 - **Rejected alternative:** use legacy namespace metadata or a TypeScript runtime/transpilation layer as the initial baseline.
 - **Reasoning:** the repository follows the current TeqFW ESM and DI package conventions.
+
+## Decision 4: Use TDLib for the First Personal-Account Integration
+
+- **Decision:** use TDLib's JSON/native interface as the primary Ubuntu-compatible Telegram client mechanism.
+- **Rejected alternative:** model the product on the Bot API or implement MTProto directly for the first slice.
+- **Reasoning:** TDLib supports personal-account authorization and durable client state while keeping the conceptual capability source the Telegram User API / MTProto API. Direct MTProto remains a future escape hatch only when TDLib cannot expose a required User API capability.

@@ -7,19 +7,19 @@
 
 No runtime architectural blocks are implemented yet. The following are responsibility boundaries derived from the accepted product scope and must not be treated as source modules or final component names.
 
-## Candidate Architectural Blocks
+## First-Iteration Architectural Blocks
 
-- **Request boundary** — receives a normalized request that already has an explicit target, final text, request identity, and granted capability context.
-- **Capability execution boundary** — coordinates Telegram-specific validation and execution without interpreting natural-language intent.
-- **Recipient mapping boundary** — resolves configured aliases or peer references without guessing or silently substituting a target.
-- **Session boundary** — keeps the personal Telegram user session and credentials inside the trusted execution side.
-- **Outcome and replay boundary** — returns structured results and protects confirmed successful requests from silent duplication.
-- **DCR adapter boundary** — future integration point for a common DCR Runtime contract.
+- **Tool-operation boundary** — exposes implemented operations and accepts one operation plus operation-specific input. It has no transport requirement and is independently runnable without DCR.
+- **Telegram capability layer** — owns operation semantics: `telegram.account.getMe` and `telegram.message.send`, input validation, dispatch, and normalized outcomes.
+- **TDLib adapter** — owns TDLib JSON commands and updates, client readiness, interactive authorization transitions, and conversion between TDLib structures and capability-layer values.
+- **Trusted configuration/session boundary** — owns application credentials and TDLib's local database/files state; it is neither tool input nor a tool result.
+- **Test harness boundary** — supplies explicit local configuration and controlled test data for opt-in real integration and acceptance execution. It is not a DCR transport.
+- **Future DCR adapter boundary** — invokes the tool-operation boundary after future authorization; the current package does not define that protocol.
 
 ## Responsibility Boundaries
 
-The agent selects an intended action; the trusted runtime or standalone tool verifies that the request is allowed; the Telegram execution boundary performs the external action; Telegram remains the owner of external account and message state. No block may acquire authority merely by being introduced.
+The Assistant selects an intended action; the standalone tool validates and executes the two exposed operations under the temporary allow-all rule; the Telegram execution boundary performs the external action; Telegram remains the owner of external account and message state. No block may acquire authority merely by being introduced.
 
 ## Current Non-Claims
 
-This document does not choose a transport, database, class layout, DI component graph, or deployment topology. Those are open until the relevant product and architecture decisions are approved.
+This document does not choose exact JavaScript signatures, a class layout, DI component graph, public transport, database beyond TDLib's local session persistence, or deployment topology. Those choices must preserve the stated boundaries.

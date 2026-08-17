@@ -31,6 +31,12 @@ Defines:
 - Internal behavior, state ownership, and authority distribution.
 - Durable architectural constraints, decisions, and supervision rules.
 
+## Documentation Capacity Exception
+
+This level intentionally exceeds the recommended direct-document capacity because its discrete architecture documents are the established project reading route for behavior, constraints, decisions, integration, state, structure, supervision, and checklists.
+Keeping these concerns separate prevents a first-capability implementation guide from obscuring durable authority and trust boundaries.
+Do not merge or remove these documents solely to satisfy the numeric recommendation; reorganize only when a future project-specific subtree makes the navigation clearer.
+
 Does NOT define:
 
 - Product meaning such as roles, domain entities, or use-case outcomes.

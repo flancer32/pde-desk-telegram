@@ -7,7 +7,9 @@
 
 The repository currently contains a TeqFW package baseline. `src/` has no runtime modules yet, so there is no implemented composition root, request pipeline, persistence boundary, or Telegram adapter to describe as current architecture.
 
-The product boundary is nevertheless fixed: an authorized request must cross into a trusted Telegram execution boundary, use the Principal's personal account, and return a structured outcome without exposing session material.
+The product boundary is nevertheless fixed: a request must cross into a trusted Telegram execution boundary, use the Principal's personal account, and return a structured outcome without exposing session material.
+
+The accepted target for the first executable iteration is a standalone package boundary over TDLib's JSON/native interface on Ubuntu. It exposes only `telegram.account.getMe` and `telegram.message.send`; authorization is a temporary allow-all decision for those operations after caller context reaches the contour.
 
 ## Architecture Role
 
@@ -24,32 +26,44 @@ Architecture must not invent a DCR protocol, redefine product authority, or turn
 
 ## Architectural Style
 
-The intended shape is a narrow integration component with explicit input, explicit output, isolated trusted configuration, Telegram-specific execution, and a future adapter boundary for the common DCR Runtime. The exact composition model, persistence owner, and invocation contract remain open.
+The intended shape is a narrow integration component with an explicit tool-operation boundary, explicit input and output, isolated trusted configuration, Telegram-specific execution, and a future adapter boundary for the common DCR Runtime.
 
-The package publishes the TeqFW DI namespace `Alarisa_Dcr_Tool_Telegram_` rooted at `src/`; namespace publication is metadata, not evidence that a runtime component already exists.
+```text
+future DCR unified interface
+        ↓
+future authorization — allow-all for this iteration
+        ↓
+Telegram tool operation boundary
+        ↓
+Telegram capability service
+        ↓
+
+TDLib adapter → TDLib JSON/native interface → Telegram User API
+```
+
 
 ## Major Areas
 
-- **Capability boundary** — accepts a normalized granted request and returns a structured outcome; not implemented yet.
-- **Telegram execution** — validates the target and performs an action through the personal user session; not implemented yet.
-- **Trusted configuration and session boundary** — keeps credentials and session material on the trusted side; ownership details remain open.
-- **Replay and outcome handling** — associates execution with request identity and prevents duplicate confirmed effects; persistence design remains open.
-- **Future DCR adapter** — connects this independent tool to a common runtime contract after that contract is defined; not implemented.
+- **Tool-operation boundary** — conceptually describes operations through `operations()` and runs one with `execute(operation, input)`; it must not expose credentials, session files, or authorization administration.
+- **Telegram capability service** — defines the implemented operation surface, validates operation input, dispatches `getMe` and plain-text send, and normalizes machine-readable results.
+- **TDLib adapter** — owns TDLib client interaction, authorization-state transitions, request/response correlation, and translation of TDLib failures; it does not reason about Assistant intent or enforce DCR permissions.
+- **Trusted configuration and session boundary** — supplies API credentials and persistent TDLib state only to the adapter; the caller never selects or receives them.
+- **Outcome boundary** — returns success or an explicit normalized invalid-input, unavailable/not-ready, Telegram-rejected, Telegram-failed, or uncertain-external-outcome result. The iteration has no automatic retry, generalized replay state, or DCR idempotency.
+- **Future DCR adapter** — mounts the tool-operation boundary into a common runtime when that contract exists, without rewriting Telegram execution.
 
 ## Open Decisions
 
-- The exact standalone invocation contract.
-- The owner and storage model for recipient mapping, session material, and replay state.
-- The future DCR Runtime protocol and adapter boundary.
-- The required audit and operational surface.
+- The future DCR Runtime protocol and its authorization integration.
+- Broadening the implemented Telegram capability surface beyond the two current operations.
+- Production deployment, durable audit requirements, generalized retries, and DCR-level idempotency.
 
 These decisions require product and human approval before becoming architecture or code.
 
 ## Documentation Map
 
-- Read `structure.md` for responsibility boundaries between candidate architectural areas.
+- Read `structure.md` for first-iteration responsibility boundaries.
 - Read `behavior.md` for the intended request and failure flow.
-- Read `state.md` for current state facts and unresolved ownership.
+- Read `state.md` for current state facts and the accepted TDLib session boundary.
 - Read `integration.md` for Telegram and future DCR boundaries.
 - Read `constraints.md` for non-negotiable trust and scope restrictions.
 - Read `decisions.md` for durable decisions already accepted.

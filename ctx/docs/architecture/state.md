@@ -7,12 +7,20 @@
 
 No persistent state owner or storage implementation exists in the repository. The package baseline has no database dependency and no runtime module that loads or writes state.
 
+## First-Iteration Target State
+
+TDLib owns the local client/session state required to restore the Principal's authorized personal account. The package configures distinct local TDLib database and files directories and must preserve them between normal development runs. These directories are runtime state, ignored by Git, and never operation input or output.
+
+Application credentials (`api_id` and `api_hash`) are configuration secrets, distinct from TDLib's persisted personal authorization/session state. Ordinary operation inputs are distinct again: `telegram.message.send` receives only `chatId` and plain-text `text`; `telegram.account.getMe` receives no secret configuration.
+
+Telegram remains authoritative for account and message state. A successful send outcome is derived from TDLib's confirmation of the resulting message; it is not a locally fabricated success record. The first iteration adds no package-owned replay store, audit store, recipient mapping, or database.
+
 ## State Categories
 
-- **Sensitive session state** — the Telegram user session and credentials required to act as the Principal. It must remain on the trusted side; the storage mechanism is an open decision.
-- **Recipient configuration** — the trusted mapping needed to resolve a configured recipient. The standalone ownership and representation are not fixed.
-- **Request/replay state** — information required to associate a request identity with a confirmed outcome and avoid duplicate effects. The persistence boundary is not fixed.
-- **Execution outcome** — structured result data for the current request; its durable retention and audit policy are not fixed.
+- **Sensitive application configuration** — `api_id`, `api_hash`, TDLib runtime location, test/production selection, and TDLib state-directory locations; local trusted configuration only.
+- **Sensitive session state** — TDLib database and files state that restore the personal account authorization; persisted locally on the trusted side.
+- **Ordinary operation input** — operation name plus `chatId` and text where required; it does not contain either preceding category.
+- **Execution outcome** — structured result data for the current request; it contains safe account/message identity or normalized failure information. Its durable retention and audit policy remain deferred.
 
 ## Ownership Boundaries
 
