@@ -21,6 +21,7 @@
   "types": "types.d.ts",
   "files": [
     ".env.example",
+    "skills/alarisa-dcr-tool-telegram",
     "src",
     "types.d.ts",
     "CHANGELOG.md",

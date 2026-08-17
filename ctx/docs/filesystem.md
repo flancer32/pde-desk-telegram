@@ -11,6 +11,7 @@ Defines the top-level repository navigation model. It lists only root-level dire
 
 - `.agents/` — repository-local agent skills, including project conventions.
 - `ctx/` — ADSM cognitive context with project documentation, assets, and local agent boundaries.
+- `skills/` — package-owned agent guidance published with the npm package.
 - `src/` — native ESM package implementation: configuration, TDLib bridge/adapter, Telegram capability service, public Tool facade, CLI command, and lifecycle plugin.
 - `test/` — Node.js test tree with unit, plugin/DI, Test DC integration, and Production acceptance suites.
 
