@@ -20,6 +20,14 @@ description: Project-specific conventions for every task in flancer32/alarisa-dc
 - Do not commit or push unless the user explicitly requests it.
 - Ask the user when a missing decision changes behavior or grants external authority.
 
+## Sandbox execution
+
+- Keep sandbox protections enabled; do not broaden filesystem or command access merely to avoid friction.
+- If a routine repository command is known to fail in the sandbox because of an environment-level sandbox initialization error, request the scoped elevated execution mode immediately instead of retrying it through an alternative tool or workaround.
+- State the command's purpose in the elevation request and request a reusable, narrowly scoped approval prefix when the execution environment supports it.
+- Prefer separate approvals for read-only inspection and validation, dependency or network operations, and external publication. Commit and push still require the user's explicit task-level authorization.
+- Project instructions can guide when to request elevated execution but cannot themselves grant it; respect the active environment's approval policy.
+
 ## Communication
 
 - Communicate with the user in Russian; write source code, comments, documentation, commit messages, and identifiers in English.
