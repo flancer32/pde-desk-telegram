@@ -11,7 +11,9 @@ The package contains native ESM TeqFW components and CLI command products under 
 
 - `src/Api/Tool.mjs` — public DI-resolved Tool facade.
 - `src/Service/Tool.mjs` — operation descriptors, validation, dispatch, and outcome wrapping.
-- `src/Service/Telegram.mjs` — capability-level normalization.
+- `src/Service/Telegram.mjs` — identity-aware capability normalization.
+- `src/Service/IdentityRouter.mjs` — ephemeral explicit External Identity binding and capability routing.
+- `src/Adapter/BotApi.mjs` — minimal Bot API `getMe`/`sendMessage` adapter over built-in `fetch`.
 - `src/Adapter/Tdlib.mjs` — TDLib client creation, authorization readiness, command calls, update correlation, and cleanup.
 - `src/Bridge/Tdl.mjs` — lazy Node.js bridge configuration for `tdl` and `prebuilt-tdlib`.
 - `src/Config.mjs` — typed `@teqfw/cfg` namespace projection.
@@ -22,7 +24,7 @@ All DI-managed source modules use explicit canonical `__deps__`, default factory
 
 ## Code Invariants
 
-- Public Tool input contains no credentials, session paths, tokens, or Principal selector. The current executable legacy contract has no identity selector because it supports one TDLib user identity. A shared-contract External Identity is non-secret and DCR-authorized; Telegram-specific identity mapping remains Tool-owned.
+- Canonical Tool Invocation contains the selected non-secret External Identity separately from public operation input; neither contains credentials, session paths, or tokens. The two-argument legacy facade is transitional only.
 - `telegram.message.send` accepts only a stable integer chat identifier and non-empty plain text.
 - JavaScript-safe lossless Telegram identifiers are normalized to strings.
 - Public success requires final message identity, target chat, sender user ID, and exact text from correlated TDLib evidence.
@@ -31,4 +33,4 @@ All DI-managed source modules use explicit canonical `__deps__`, default factory
 - CLI command descriptors live only in `package.json` metadata. The command product repeats its descriptor identity/input shape, uses the colon-separated `dcr:tool:telegram` namespace, has finite `async execute(context)`, and delegates process status and shutdown to TeqFW CLI.
 - Lifecycle cleanup is idempotent at the adapter boundary and is requested from `onShutdown()` only; command code does not close the adapter independently.
 - A CLI component that needs application-root, working-directory, argv, or dotenv facts depends on immutable `TeqFw_Cli_Config$`; it does not introduce duplicate cfg keys for those runtime facts.
-- `testBotToken` is an optional secret test credential read only through the typed configuration projection. It is neither an External Identity nor public Tool input, and no current source uses it for Bot API calls.
+- `testBotToken` is an optional secret credential used only by the explicit Bot API acceptance composition. It is neither an External Identity nor public Tool input; Bot API adapter errors redact it and never expose it.

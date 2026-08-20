@@ -5,25 +5,25 @@
 
 ## External Integrations
 
-- **Telegram** — the external identity-specific system. The current user-identity slice operates through TDLib.
+- **Telegram** — the external identity-specific system. User bindings operate through TDLib and bot bindings through the Bot API.
 - **`@flancer32/alarisa-dcr-contract`** — canonical shared DCR↔Tool contract package. It owns generic Operation ID, External Identity, protocol-neutral Operation Request, and shared Tool registration/invocation boundaries.
 - **`@flancer32/alarisa-dcr`** — existing generic DCR Runtime. It evaluates the DCR Owner's policy and orchestrates authorized execution; for this Tool, the DCR Owner is the represented Principal. This Tool must not depend on the runtime implementation.
 - **Assistant/caller** — selects an intended operation and External Identity. Caller authentication context is distinct from External Identity and is not defined here.
 
 ## Accepted Telegram Integration
 
-Capability sources are identity-specific: Telegram User API / MTProto for user identities and Bot API for bot identities. The current implementation selects `tdl@8.1.0` as the Node.js bridge and pins `prebuilt-tdlib@0.1008066.0`, which supplies TDLib 1.8.66 `libtdjson` binaries for supported Ubuntu architectures. A locally built library can be selected with `TDJSON_PATH`. Bot API is not implemented in this slice.
+Capability sources are identity-specific: Telegram User API / MTProto for user identities and Bot API for bot identities. The current implementation selects `tdl@8.1.0` as the Node.js bridge and pins `prebuilt-tdlib@0.1008066.0`, which supplies TDLib 1.8.66 `libtdjson` binaries for supported Ubuntu architectures. A locally built library can be selected with `TDJSON_PATH`. The Bot API adapter uses built-in `fetch` and implements only `getMe` and `sendMessage`.
 
 The bridge is isolated in `src/Bridge/Tdl.mjs`; the Tool and capability services never import TDLib. `tdl` is configured lazily before the first client, with low native verbosity, and the adapter owns the client lifecycle.
 
 ## Internal Contracts
 
-The public DI-resolved component is `Alarisa_Dcr_Tool_Telegram_Api_Tool$` and currently provides `operations()` and `execute(operation, input)`. This is the executable legacy facade, not the target shared DCR↔Tool API. The authoritative current declarations are:
+The public DI-resolved component is `Alarisa_Dcr_Tool_Telegram_Api_Tool$`. Its `operations()` returns shared `Operation Descriptor` values with `operationId`, schemas, and `handler(input, invocation)`, and `invoke`/`execute(..., invocation)` provide canonical Tool execution. The two-argument `execute(operation, input)` is an explicitly transitional local-harness facade. The authoritative declarations are:
 
 - `telegram.account.getMe` — no ordinary input; returns normalized identity for the restored current TDLib user account.
 - `telegram.message.send` — requires a stable integer `chatId` and non-empty final plain-text `text`; returns success only after correlated terminal TDLib confirmation.
 
-The Tool rejects unknown operations, invalid fields, arbitrary raw adapter calls, credentials, and session selectors. The target model uses shared contracts and a non-secret External Identity; the current slice has no multi-identity routing. DCR authorization does not decide Telegram `user`/`bot` compatibility: after `ALLOW`, that is Tool-owned capability/execution behavior.
+The Tool rejects unknown operations, invalid fields, arbitrary raw adapter calls, credentials, and session selectors. External Identity is required on the canonical path and is resolved only by the Tool-internal binding seam; unknown or incompatible bindings fail explicitly. DCR authorization does not decide Telegram `user`/`bot` compatibility: after `ALLOW`, that is Tool-owned capability/execution behavior.
 
 ## TeqFW CLI, Configuration, and Lifecycle
 
@@ -39,4 +39,4 @@ TDLib's temporary message ID and target chat identify one pending send. The adap
 
 ## Test Integration
 
-Unit tests use fake TDLib client events. Plugin tests use `NamespaceRegistry` and the real Object Container with a fake adapter. Test DC and Production use physically separate configured TDLib state. Production acceptance finds the authenticated Principal's private self-chat through trusted adapter mechanics, then sends only through the public Tool.
+Unit tests use fake TDLib events, fake Bot API fetch, and fake identity bindings. Plugin tests use `NamespaceRegistry` and the real Object Container with a fake adapter. Test DC and Production use physically separate configured TDLib state. Explicit Bot API acceptance gets bot identity through `getMe`, binds one test-only opaque identity, and sends exactly one message to `TEST_CHAT_ID` through the public Tool.

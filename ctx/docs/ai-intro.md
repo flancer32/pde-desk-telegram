@@ -15,9 +15,9 @@ The Tool is a Telegram-specific capability provider for a Principal's controlled
 
 ## Current Executable Iteration
 
-Only the first user-identity slice is implemented: one personal user identity, one restored TDLib session, `telegram.account.getMe`, and `telegram.message.send`. TDLib is the current Ubuntu adapter for that user identity. Bot adapters, multi-identity configuration, and identity routing are not implemented.
+The first identity-aware executable slice is implemented: the two shared operations `telegram.account.getMe` and `telegram.message.send` can route through a TDLib-backed user binding or a Bot API-backed bot binding. The package keeps bindings Tool-internal and in-memory; generic identity discovery, persistence, and a canonical ID format are not implemented.
 
-The package remains independently testable. A trusted local harness invokes the current legacy operations directly; target integrated execution is `Assistant -> DCR Runtime -> Telegram Tool -> Telegram`. The Tool depends on `@flancer32/alarisa-dcr-contract` for interoperability, not on a DCR Runtime implementation or transport.
+The package remains independently testable. A trusted local harness may invoke the transitional legacy facade, while the target execution is `Assistant -> DCR Runtime -> Telegram Tool -> Telegram` through shared descriptors and Tool Invocation. The Tool depends on `@flancer32/alarisa-dcr-contract` for interoperability, not on a DCR Runtime implementation or transport.
 
 ## Security Boundary
 

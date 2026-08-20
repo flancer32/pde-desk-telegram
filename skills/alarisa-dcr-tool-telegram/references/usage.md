@@ -13,13 +13,14 @@ Resolve the public Tool token through DI:
 ```js
 const tool = await container.get('Alarisa_Dcr_Tool_Telegram_Api_Tool$');
 const operations = tool.operations();
-const outcome = await tool.execute('telegram.message.send', {
+const descriptor = operations.find((item) => item.operationId === 'telegram.message.send');
+const outcome = await descriptor.handler({
     chatId: '-1001234567890',
     text: 'Plain text',
-});
+}, {externalIdentity: 'opaque-test-fixture'});
 ```
 
-Treat `operations()` as the current machine-readable capability declaration.
+Treat `operations()` as the current shared-contract machine-readable capability declaration. Each descriptor has `operationId`, `inputSchema`, `outputSchema`, and a Tool handler. The External Identity is supplied through Tool Invocation, never operation input. The old `execute(operation, input)` form is transitional local-harness compatibility; canonical callers pass an invocation or use the descriptor handler.
 At the documented package version, `telegram.account.getMe` takes no input and
 `telegram.message.send` requires exactly `chatId` and non-empty plain `text`.
 The implementation accepts a safe integer number or integer string for
@@ -46,7 +47,8 @@ permanent product boundary.
 
 The package reads the `ALARISA_DCR_TOOL_TELEGRAM` cfg namespace. Its current
 keys include `API_ID`, `API_HASH`, `TDJSON_PATH`, `DATABASE_DIRECTORY`,
-`FILES_DIRECTORY`, `USE_TEST_DC`, `SEND_TIMEOUT_MS`, `TEST_CHAT_ID`, and
+`FILES_DIRECTORY`, `USE_TEST_DC`, `SEND_TIMEOUT_MS`, `TEST_BOT_TOKEN`,
+`TEST_CHAT_ID`, and
 `PRODUCTION_ACCEPTANCE`. Supply configuration through the host's cfg lifecycle;
 the package must not be driven by direct `process.env` reads.
 
@@ -73,6 +75,8 @@ Run deterministic checks first: `npm test`, `npm run test:plugin`,
 checks. The CLI help check must not select interactive authorization.
 
 Run real Test DC integration only with dedicated Test DC credentials and state.
+Run Bot API acceptance explicitly with both test Bot API variables; it calls
+`getMe` and sends exactly one timestamped message to the configured test chat.
 Run Production acceptance only after its explicit opt-in and only where its
 side effect is authorized. A skipped real-Telegram test is not successful
 Telegram verification.

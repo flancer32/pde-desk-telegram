@@ -23,7 +23,7 @@ test('Tool declares and dispatches the two implemented operations', async () => 
         },
     };
     const tool = makeTool(telegram);
-    assert.deepEqual(tool.operations().map((item) => item.id), ['telegram.account.getMe', 'telegram.message.send']);
+    assert.deepEqual(tool.operations().map((item) => item.operationId), ['telegram.account.getMe', 'telegram.message.send']);
     assert.equal((await tool.execute('telegram.account.getMe')).status, 'success');
     const result = await tool.execute('telegram.message.send', {chatId: 123, text: 'hello'});
     assert.equal(result.status, 'success');

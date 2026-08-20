@@ -5,12 +5,12 @@
 
 ## Test Structure
 
-The repository has deterministic unit/plugin/CLI checks and two explicit real-Telegram commands with separate evidence scopes:
+The repository has deterministic unit/plugin/CLI checks and explicit real-Telegram commands with separate evidence scopes:
 
 - `npm test` — deterministic unit tests using fake TDLib boundaries; no network or Telegram side effects.
 - `npm run test:plugin` — actual TeqFW namespace discovery, package metadata, Object Container resolution, configuration projection, and public Tool invocation with a fake adapter.
 - `npm run test:integration` — real `tdl`/TDLib against Telegram Test DC, only when a dedicated authorized session and test chat are configured.
-- `npm run test:acceptance` — explicit Production smoke test, only when opted in; starts at the TeqFW host and sends only to the authenticated Principal's internally verified Saved Messages chat.
+- `npm run test:acceptance` — explicit Bot API acceptance when test bot variables exist, plus Production smoke test when separately opted in.
 - `npm exec -- teq help` — metadata-level local check that command discovery works without selecting the interactive authorization command or creating a Telegram side effect.
 
 Real external commands are never part of `npm test`.
@@ -29,6 +29,8 @@ Unit tests cover:
 - timeout → uncertainty with no resend;
 - unrelated updates and concurrent sends; and
 - malformed adapter success data cannot produce false public success;
+- Bot API success, API rejection, malformed response, network failure, token redaction, and uncertain send semantics;
+- shared descriptor shape and explicit identity routing with no fallback;
 - the finite `dcr:tool:telegram:authorize` command delegates to a fake adapter, returns safe completion data, and does not own process status or adapter shutdown; and
 - lifecycle startup/shutdown uses only `onStartup()` and `onShutdown()`, with adapter cleanup reached through the host lifecycle.
 
@@ -40,7 +42,7 @@ CLI command unit tests use a fake adapter. They never perform interactive Telegr
 
 ## Real TDLib And Acceptance Truthfulness
 
-The Test DC and Production tests use the real adapter and do not replace it with mocks. If credentials, native runtime, distinct state directories, authorized session, or required chat are missing, the test is reported as `SKIP not executed` with the missing prerequisite. It is not reported as passing. Future live Bot API tests must similarly skip with the parameter name `ALARISA_DCR_TOOL_TELEGRAM__TEST_BOT_TOKEN`, never its value.
+The Test DC, Bot API, and Production tests use their real adapters and do not replace them with mocks. If credentials, native runtime, distinct state directories, authorized session, or required chat are missing, the test is reported as `SKIP not executed` with the missing prerequisite. Bot acceptance calls `getMe`, binds one test-only opaque identity, and performs exactly one send without retry. Secret values are never included in skip/error output.
 
 Production acceptance has an additional `PRODUCTION_ACCEPTANCE=true` opt-in, does not accept an arbitrary target, does not resend an uncertain request, and reports cleanup independently from proven send success.
 

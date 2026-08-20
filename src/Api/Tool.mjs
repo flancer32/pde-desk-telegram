@@ -13,6 +13,8 @@
 export default function ToolApi({service}) {
     return Object.freeze({
         operations: service.operations,
+        descriptors: service.descriptors,
+        invoke: service.invoke,
         execute: service.execute,
     });
 }

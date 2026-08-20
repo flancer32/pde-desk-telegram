@@ -35,7 +35,7 @@ Permitted execution
 
 Capability availability, Tool implementation, and authority are distinct. A user identity can have a Telegram User API / MTProto surface, while a bot identity can have a Telegram Bot API surface. The Tool may implement different subsets for each identity kind.
 
-The current two-operation TDLib implementation is a single-user-identity milestone, not the final product boundary or a claim that bot or multi-identity execution exists today.
+The current two-operation implementation covers a TDLib-backed user binding and a Bot API-backed bot binding. It remains a narrow milestone, not a claim that generic identity discovery, persistence, or broader Telegram capability surfaces exist.
 
 ## Request Evaluation
 

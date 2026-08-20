@@ -5,19 +5,21 @@
 
 ## Implemented Request Flow
 
-This is the current single-user-identity TDLib flow. It is legacy executable state and does not define the shared-contract invocation path.
+The transitional local harness may use the legacy two-argument facade. The canonical path is the shared descriptor handler flow below.
 
 1. A TeqFW host resolves `Alarisa_Dcr_Tool_Telegram_Api_Tool$` through namespace metadata and DI.
-2. `operations()` returns the machine-readable declarations for `telegram.account.getMe` and `telegram.message.send`.
-3. `execute()` rejects undeclared operations and invalid operation-specific input before invoking the capability service.
-4. `telegram.account.getMe` requires a ready TDLib authorization state and returns normalized account identity.
-5. `telegram.message.send` calls TDLib `sendMessage` with an `inputMessageText`/`formattedText` payload. The response is pending evidence.
+2. `operations()` returns shared descriptors for `telegram.account.getMe` and `telegram.message.send`.
+3. The authorized caller supplies operation input and `Tool Invocation.externalIdentity` separately.
+4. The Tool rejects undeclared operations and invalid input, then resolves exactly that identity binding and checks the selected adapter capability.
+5. `telegram.account.getMe` calls TDLib for a user binding or Bot API `getMe` for a bot binding and returns normalized identity.
+6. `telegram.message.send` calls the selected adapter. TDLib's response is pending evidence; Bot API's successful response is the terminal message evidence.
 6. The adapter records the target chat and temporary message ID, then waits for a correlated terminal indication.
 7. `updateMessageSendSucceeded` returns the final message identity and a Tool `success` outcome.
 8. `updateMessageSendFailed` returns a normalized Tool `failed` outcome.
 9. A correlated `updateDeleteMessages` for the pending message returns terminal `failed`.
 10. Timeout or missing terminal evidence returns `uncertain`; the adapter removes ephemeral correlation and does not resend.
-11. The CLI lifecycle plugin closes native TDLib resources from `onShutdown()` during TeqFW host cleanup.
+11. A Bot API network failure after dispatch is `uncertain` and is never retried.
+12. The CLI lifecycle plugin closes native TDLib resources from `onShutdown()` during TeqFW host cleanup.
 
 ## Trusted Local Authorization Flow
 

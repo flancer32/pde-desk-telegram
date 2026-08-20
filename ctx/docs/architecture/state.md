@@ -5,15 +5,16 @@
 
 ## Current State
 
-The current package has one Telegram Tool trusted configuration/session boundary implemented through TDLib for one Telegram user identity. It owns no audit database, replay store, Telegram Identity registry, recipient map, or message record. Telegram remains authoritative for account and message state.
+The current package has a Telegram Tool trusted configuration/session boundary with a TDLib user adapter and a minimal Bot API adapter. It owns only an in-memory binding seam for the explicitly supplied External Identity; it owns no audit database, replay store, persistent identity registry, recipient map, or message record. Telegram remains authoritative for account and message state.
 
 TDLib application credentials (`api_id`, `api_hash`) are normalized from `ALARISA_DCR_TOOL_TELEGRAM` and supplied only to the adapter. TDLib database/files directories persist personal authorization state and are configured separately for Test DC and Production. They are ignored runtime state, never operation input/output, and never shared across environments.
 
 ## State Categories
 
-- **Sensitive application configuration** — API credentials, optional TDJSON path, Test DC/Production selection, separate database/files roots, and optional `TEST_BOT_TOKEN` for future live Bot API tests. The token remains a trusted test credential and is not an External Identity or operation input.
+- **Sensitive application configuration** — API credentials, optional TDJSON path, Test DC/Production selection, separate database/files roots, and optional `TEST_BOT_TOKEN` for the explicit live Bot API test composition. The token remains a trusted credential and is not an External Identity or operation input.
 - **Sensitive session state** — TDLib database and files state that restores the personal account, held only in the Telegram Tool trusted boundary.
-- **Ordinary operation input** — the current legacy slice uses operation name plus explicit `chatId` and text where required. The target shared request selects a non-secret External Identity specialized as a Telegram Identity.
+- **Ordinary operation input** — shared Tool handlers receive only operation-specific `chatId` and text; the Tool Invocation separately carries the selected non-secret External Identity.
+- **Identity bindings** — ephemeral trusted mapping from opaque External Identity to a user/bot kind and adapter; no discovery, persistence, or default fallback exists.
 - **Execution outcome** — safe account/message identity, normalized failure, or explicit uncertainty.
 - **Pending send correlation** — ephemeral chat/temporary-message mapping removed on success, failure, deletion/loss, timeout, or close.
 - **Acceptance evidence** — trusted harness identity, verified Saved Messages chat, unique marker, final message identity, and cleanup diagnostic.

@@ -25,7 +25,7 @@
 
 - **Decision:** use TDLib's JSON/native interface for the first Ubuntu-compatible Telegram user-account integration.
 - **Rejected alternative:** implement MTProto directly for that first user-account slice.
-- **Reasoning:** TDLib supports user-account authorization and durable client state. This decision does not reject Bot API: Bot API is an allowed future integration mechanism for bot identities. Direct MTProto remains a future escape hatch when TDLib cannot expose a required user-identity capability.
+- **Reasoning:** TDLib supports user-account authorization and durable client state. Bot API is the separate mechanism for the current narrow bot slice. Direct MTProto remains a future escape hatch when TDLib cannot expose a required user-identity capability.
 
 ## Decision 5: Keep Authorization in DCR Runtime
 
@@ -44,3 +44,15 @@
 - **Decision:** publish `dcr:tool:telegram:authorize` in the `dcr:tool:telegram` namespace as a metadata-declared finite TeqFW CLI command and use the CLI lifecycle plugin contract for adapter cleanup. Use `:` between namespace parts because TeqFW CLI command ids are opaque strings and its established command convention is colon-separated.
 - **Rejected alternative:** keep a package-owned executable that manually constructs a Container and loads configuration, or expose Tool operations as local CLI commands.
 - **Reasoning:** the standard host loads configuration once, resolves only the selected command, owns signals and exit status, and performs deterministic lifecycle shutdown. Interactive authorization remains a narrow trusted setup action; exposing Tool operations through CLI would create a second execution route that bypasses the DCR authorization boundary.
+
+## Decision 8: Route Shared Operations Through Explicit Identity Bindings
+
+- **Decision:** expose the two Telegram operation IDs through shared `Operation Descriptor` handlers. The handler receives `External Identity` in `Tool Invocation`; a Tool-internal ephemeral binding resolves it to either the TDLib user adapter or Bot API bot adapter.
+- **Rejected alternative:** add `telegram.bot.*` operation IDs, put identity or token in operation input, or silently use a default adapter.
+- **Reasoning:** identity is an execution/authority dimension distinct from operation semantics. Explicit routing preserves the shared DCR contract, makes incompatibility observable, and keeps credentials and identity configuration inside the Tool boundary without introducing a registry or persistence subsystem.
+
+## Decision 9: Use Built-in Fetch for the Narrow Bot API Slice
+
+- **Decision:** implement only Bot API `getMe` and `sendMessage` with Node.js built-in `fetch`; a send network failure after dispatch is `uncertain` and is never retried.
+- **Rejected alternative:** add a bot framework or retry ambiguous requests.
+- **Reasoning:** the vertical slice needs two simple JSON methods, and avoiding a framework limits dependency and duplicate-side-effect risk.

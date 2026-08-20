@@ -43,17 +43,17 @@ The request never selects, carries, reads, or exports a credential, bot token, A
 
 The current executable slice is deliberately narrower than the product model:
 
-- one personal Telegram **user** identity;
-- TDLib as its trusted adapter mechanism;
-- one restored TDLib session;
+- a TDLib-backed personal Telegram **user** binding;
+- a Bot API-backed **bot** binding supplied by trusted composition;
 - `telegram.account.getMe` and `telegram.message.send` only;
-- existing Test DC and Production acceptance boundaries.
+- explicit shared Tool Invocation with External Identity outside operation input;
+- existing Test DC, Bot API acceptance, and Production acceptance boundaries.
 
-`telegram.account.getMe` identifies that currently configured user identity for infrastructure and verification. `telegram.message.send` sends plain text to an explicit stable `chatId` through it. This does not mean the whole Tool has one permanent identity, that identity selection is forbidden in the target model, or that Bot API and multi-identity routing are implemented.
+`telegram.account.getMe` identifies the selected user or bot. `telegram.message.send` sends plain text to an explicit stable `chatId` through the selected identity. This does not define a canonical External Identity ID format or imply generic identity discovery/storage.
 
 ## Current Iteration Non-Goals
 
-- Bot adapter implementation, multi-identity configuration, and runtime identity routing.
+- Broader Bot API coverage, incoming bot updates, and persistent identity configuration/discovery.
 - Changes to DCR Runtime implementation, policy language, or transport.
 - Identity registry/storage, DTO/API schema, and credential-profile design.
 - Permission configuration or evaluation in this package.

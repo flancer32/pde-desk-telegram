@@ -1,0 +1,146 @@
+// @ts-check
+
+/**
+ * @namespace Alarisa_Dcr_Tool_Telegram_Adapter_BotApi
+ * @description Minimal Telegram Bot API adapter for identity-specific execution.
+ */
+
+/**
+ * @param {string} token
+ * @param {string} fallback
+ * @returns {Alarisa_Dcr_Tool_Telegram_ErrorData}
+ */
+function errorData(token, fallback) {
+    return {code: fallback, message: token ? fallback.replaceAll(token, '[REDACTED]') : fallback};
+}
+
+/**
+ * @param {unknown} value
+ * @returns {string|undefined}
+ */
+function idString(value) {
+    if (typeof value === 'string' && /^-?\d+$/.test(value)) return value;
+    if (typeof value === 'number' && Number.isSafeInteger(value)) return String(value);
+    return undefined;
+}
+
+/**
+ * @param {unknown} error
+ * @param {string} token
+ * @param {string} fallback
+ * @returns {Alarisa_Dcr_Tool_Telegram_ErrorData}
+ */
+function safeError(error, token, fallback) {
+    const message = error && typeof error === 'object' && typeof /** @type {{message?: unknown}} */ (error).message === 'string'
+        ? /** @type {{message: string}} */ (error).message
+        : fallback;
+    return errorData(token, message.includes(token) ? fallback : message);
+}
+
+/**
+ * @param {unknown} value
+ * @returns {value is Record<string, unknown>}
+ */
+function record(value) {
+    return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
+}
+
+/**
+ * @param {object} deps
+ * @param {string} deps.token
+ * @param {typeof fetch=} deps.fetch
+ * @returns {Alarisa_Dcr_Tool_Telegram_Adapter_BotApi}
+ */
+export default function BotApiAdapter({token, fetch}) {
+    const fetchImpl = fetch ?? globalThis.fetch;
+    /**
+     * @param {string} method
+     * @param {object} payload
+     * @param {boolean} uncertain
+     * @returns {Promise<object>}
+     */
+    const request = async function(method, payload, uncertain) {
+        if (typeof token !== 'string' || token.length === 0) {
+            return {status: 'failed', error: errorData(token ?? '', 'TELEGRAM_BOT_CREDENTIAL_MISSING')};
+        }
+        if (typeof fetchImpl !== 'function') {
+            return {status: 'failed', error: errorData(token, 'TELEGRAM_BOT_FETCH_UNAVAILABLE')};
+        }
+        let response;
+        try {
+            response = await fetchImpl(`https://api.telegram.org/bot${token}/${method}`, {
+                method: 'POST',
+                headers: {'content-type': 'application/json'},
+                body: JSON.stringify(payload),
+            });
+        } catch (error) {
+            return {
+                status: uncertain ? 'uncertain' : 'failed',
+                error: safeError(error, token, uncertain ? 'TELEGRAM_BOT_NETWORK_UNCERTAIN' : 'TELEGRAM_BOT_NETWORK_FAILED'),
+            };
+        }
+        let body;
+        try {
+            body = await response.json();
+        } catch (error) {
+            return {status: 'failed', error: safeError(error, token, 'TELEGRAM_BOT_INVALID_RESPONSE')};
+        }
+        if (!response.ok) {
+            return {status: 'failed', error: errorData(token, `TELEGRAM_BOT_HTTP_${Number.isInteger(response.status) ? response.status : 'ERROR'}`)};
+        }
+        if (!record(body) || body.ok !== true) {
+            const errorCode = record(body) && Number.isInteger(body.error_code) ? String(body.error_code) : 'ERROR';
+            return {status: 'failed', error: errorData(token, `TELEGRAM_BOT_API_${errorCode}`)};
+        }
+        if (!('result' in body)) return {status: 'failed', error: errorData(token, 'TELEGRAM_BOT_INVALID_RESPONSE')};
+        return {status: 'success', result: body.result};
+    };
+
+    /** @returns {Promise<Alarisa_Dcr_Tool_Telegram_Identity>} */
+    const getMe = async function() {
+        const outcome = await request('getMe', {}, false);
+        if (outcome.status !== 'success') {
+            const error = outcome.error ?? errorData(token ?? '', 'TELEGRAM_BOT_GET_ME_FAILED');
+            throw Object.assign(new Error(error.message), {code: error.code});
+        }
+        if (!record(outcome.result) || outcome.result.is_bot !== true) {
+            throw Object.assign(new Error('Telegram Bot API returned a non-bot identity.'), {code: 'TELEGRAM_BOT_INVALID_IDENTITY'});
+        }
+        const userId = idString(outcome.result.id);
+        if (!userId) throw Object.assign(new Error('Telegram Bot API returned an identity without a stable identifier.'), {code: 'TELEGRAM_BOT_INVALID_IDENTITY'});
+        return Object.freeze({
+            userId,
+            username: typeof outcome.result.username === 'string' ? outcome.result.username : undefined,
+            firstName: typeof outcome.result.first_name === 'string' ? outcome.result.first_name : undefined,
+            lastName: typeof outcome.result.last_name === 'string' ? outcome.result.last_name : undefined,
+            isBot: true,
+        });
+    };
+
+    /**
+     * @param {Alarisa_Dcr_Tool_Telegram_Message_Input} input
+     * @returns {Promise<object>}
+     */
+    const sendMessage = async function(input) {
+        const chatId = idString(input?.chatId);
+        const text = input?.text;
+        if (!chatId || typeof text !== 'string' || text.trim().length === 0) {
+            return {status: 'failed', error: errorData(token ?? '', 'INVALID_INPUT')};
+        }
+        const outcome = await request('sendMessage', {chat_id: chatId, text}, true);
+        if (outcome.status !== 'success') return outcome;
+        if (!record(outcome.result)) return {status: 'failed', error: errorData(token ?? '', 'TELEGRAM_BOT_INVALID_SEND_RESPONSE')};
+        const messageId = idString(outcome.result.message_id);
+        const responseChatId = idString(record(outcome.result.chat) ? outcome.result.chat.id : undefined);
+        const senderUserId = idString(record(outcome.result.from) ? outcome.result.from.id : undefined);
+        if (!messageId || responseChatId !== chatId || !senderUserId || outcome.result.text !== text) {
+            return {status: 'failed', error: errorData(token ?? '', 'TELEGRAM_BOT_INVALID_SEND_RESPONSE')};
+        }
+        return {
+            status: 'success',
+            result: Object.freeze({chatId: responseChatId, messageId, senderUserId, text}),
+        };
+    };
+
+    return Object.freeze({getMe, sendMessage});
+}

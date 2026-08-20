@@ -6,7 +6,7 @@
 ## Core Constraints
 
 - Preserve the product boundary of one Telegram DCR Tool with narrow responsibility: Telegram representation and execution, not Assistant reasoning, DCR authorization, or unrelated external systems.
-- Model capability availability per Telegram Identity and identity kind. TDLib is the current user-identity mechanism; Bot API is an allowed future mechanism for bot identities.
+- Model capability availability per Telegram Identity and identity kind. TDLib is the user-identity mechanism; Bot API is the narrow bot-identity mechanism for `getMe` and `sendMessage`.
 - Keep credentials and reusable sessions for every Telegram Identity inside the Telegram Tool trusted boundary.
 - Require an explicit stable `chatId` and final non-empty plain text before an external send.
 - Reject invalid input rather than guessing or substituting a recipient.
@@ -17,7 +17,7 @@
 - CLI command metadata is static under `teqfw.fw.cli.commands`; a lifecycle component is declared only through `teqfw.fw.cli.plugin` and implements only `onStartup()` and `onShutdown()`.
 - Commands and lifecycle plugins use ordinary DI dependencies only. They do not create/configure a Container, receive Bootstrap or Host internals, install signal handlers, or set `process.exitCode`; the TeqFW executable owns process lifecycle and status.
 - Depend only on `@flancer32/alarisa-dcr-contract` for DCR interoperability; do not depend on DCR Runtime implementation, MCP, HTTP, CLI, registry, policy, or another transport adapter.
-- Keep three test levels separate: deterministic fake-boundary unit tests, real TDLib Telegram Test DC integration tests, and explicit Production acceptance.
+- Keep deterministic fake-boundary unit tests, real TDLib Telegram Test DC integration tests, explicit Bot API acceptance, and explicit Production acceptance separate.
 - `npm test` must never create Telegram side effects, and ordinary integration tests must never use Production Telegram.
 - Production acceptance is manual and explicit, has an additional side-effect opt-in, and can send only to the current authenticated Principal's programmatically verified Saved Messages chat; no arbitrary, named, configured, CLI-provided, or externally saved destination is permitted.
 - Production acceptance must send through the public Tool boundary. Trusted harness/setup code may use internal TDLib mechanics to determine the verified self-chat without creating a new public Tool operation.
@@ -26,7 +26,7 @@
 
 ## Boundary Constraints
 
-Architecture must not redefine product roles, interpret natural-language intent, add DCR authorization or unrelated external systems to the Tool, expose raw TDLib or Bot API, or silently add human-name resolution, history reading, incoming processing, autonomous replies, broad discovery, media, editing, deletion, group/channel administration, identity registry/storage, multi-identity routing, or a DCR transport in this iteration. The Tool must never expand DCR authorization; Telegram technical incompatibility is Tool-owned failure, not DCR `DENY`.
+Architecture must not redefine product roles, interpret natural-language intent, add DCR authorization or unrelated external systems to the Tool, expose raw TDLib or Bot API, or silently add human-name resolution, history reading, incoming processing, autonomous replies, broad discovery, media, editing, deletion, group/channel administration, identity registry/storage, persistent identity discovery, or a DCR transport in this iteration. The minimal Tool-internal identity routing seam is explicit and non-persistent; it never substitutes identities. The Tool must never expand DCR authorization; Telegram technical incompatibility is Tool-owned failure, not DCR `DENY`.
 
 ## Change Constraints
 

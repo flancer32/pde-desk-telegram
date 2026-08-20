@@ -12,11 +12,11 @@ The project is a Node.js `>=20` native-ESM TeqFW package. It contributes a DI pl
 - `@teqfw/di@2.9.0` provides Object Container and namespace resolution.
 - `@teqfw/cfg@2.0.0` provides the host-loaded raw configuration snapshot.
 - `@teqfw/log@2.0.0` provides the source-bound logging contract.
-- `@flancer32/alarisa-dcr-contract` provides shared DCR↔Tool contracts; the current executable TDLib slice has not yet been adapted from its legacy facade to those interfaces.
+- `@flancer32/alarisa-dcr-contract` provides the shared DCR↔Tool descriptor and invocation contracts used by the executable Tool boundary.
 - `@teqfw/cli@2.2.0` provides the package-local `teq` executable, metadata-driven command selection, and lifecycle shutdown.
 - `tdl@8.1.0` provides Node.js bindings to TDLib JSON.
 - `prebuilt-tdlib@0.1008066.0` supplies TDLib 1.8.66 `libtdjson` binaries; `TDJSON_PATH` can select a manually built library.
-- The current TDLib user-identity slice requires a personal Telegram account and Telegram application credentials for real authorization. Future Telegram Identity kinds may require different Telegram Tool trusted-boundary mechanisms.
+- The TDLib user path requires a personal Telegram account and Telegram application credentials for real authorization. The Bot API path requires a BotFather token only in the explicit acceptance composition; future Telegram Identity kinds may require different trusted-boundary mechanisms.
 
 ## Configuration
 
@@ -27,8 +27,8 @@ The plugin reads the `ALARISA_DCR_TOOL_TELEGRAM` cfg namespace. Safe external ke
 - `DATABASE_DIRECTORY`, `FILES_DIRECTORY` — persistent TDLib state roots.
 - `USE_TEST_DC` — Test DC selection.
 - `SEND_TIMEOUT_MS` — terminal send confirmation timeout.
-- `TEST_BOT_TOKEN` — optional BotFather-issued secret credential for future live Bot API integration/acceptance tests; it is not an External Identity, bot ID, chat ID, or Operation ID.
-- `TEST_CHAT_ID` — target chat for future Bot API `sendMessage` integration tests; it is not a credential.
+- `TEST_BOT_TOKEN` — optional BotFather-issued secret credential used only by explicit Bot API acceptance composition; it is not an External Identity, bot ID, chat ID, or Operation ID.
+- `TEST_CHAT_ID` — target chat for the Bot API acceptance `sendMessage`; it is not a credential.
 - `PRODUCTION_ACCEPTANCE` — explicit acceptance opt-in; Production acceptance still determines Saved Messages internally.
 
 The CLI loads host-default cfg sources, the application-root dotenv file, and explicit process environment once; later sources take precedence. Use `--dotenv-file` only to choose a dotenv file relative to the application root. The plugin does not read `process.env` directly. `api_hash`, `TEST_BOT_TOKEN`, login codes, 2FA passwords, authorization keys, and TDLib session state must remain local and unlogged.
@@ -45,6 +45,6 @@ Test DC and Production use separate configuration values and physically separate
 
 - `npm test` and `npm run test:plugin` are local and side-effect free.
 - `npm run test:integration` may create a Test DC message and is never a Production test.
-- `npm run test:acceptance` may create one Production Saved Messages message only after explicit opt-in and a restored authorized session.
+- `npm run test:acceptance` may create exactly one configured Bot API test-chat message when both test variables exist, and one Production Saved Messages message only after explicit opt-in and a restored authorized session.
 - The TeqFW lifecycle plugin closes TDLib from `onShutdown()`; commands and plugins never call `process.exit()`, set `process.exitCode`, or install global signal handlers.
 - Deployment topology, secret storage, process supervision, and network policy remain host decisions.

@@ -28,6 +28,8 @@
 - `telegram.account.getMe` proves which current TDLib user identity the restored session represents; it does not prove a permanent one-identity product boundary.
 - Test DC integration restores a dedicated Test DC session with state directories separate from Production and proves a real terminal send result through the public Tool boundary.
 - `operations()` declares `telegram.account.getMe` and `telegram.message.send` with stable identifiers and input/result/error contracts; no raw TDLib operation is exposed.
+- Shared descriptors expose `operationId`, schemas, and handlers receiving `Tool Invocation.externalIdentity`; user and bot bindings use the same operation IDs.
+- Bot API acceptance obtains the bot ID from `getMe`, then performs exactly one configured-chat send without retry.
 - Standalone execution is limited to a trusted local test harness; authorization is absent from the package and belongs to DCR Runtime.
 - A real test message carries a unique marker, reaches correlated TDLib terminal send success, and returns final message identity that can be checked against the requested chat, text, and authenticated sender.
 - Unit coverage proves pending-send terminal success, terminal failure, correlated deletion/loss failure, and timeout uncertainty without a real Telegram account.

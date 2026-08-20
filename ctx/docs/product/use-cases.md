@@ -27,7 +27,7 @@ DCR Runtime rejects a request outside authority without invoking the Tool. If au
 
 ## Current Iteration: Send a Plain-Text Message
 
-The current executable slice performs `telegram.message.send` to an explicit stable `chatId` and exposes `telegram.account.getMe` for its single configured TDLib user identity. These operations currently accept neither an identity selector nor secrets because multi-identity routing is not implemented. This implementation fact does not prohibit target-model requests from selecting a Telegram Identity.
+The current executable slice performs `telegram.message.send` to an explicit stable `chatId` and exposes `telegram.account.getMe` through either a selected TDLib user binding or Bot API bot binding. The selected External Identity is supplied through Tool Invocation, never operation input or credential data.
 
 ## Use-Case Invariants
 

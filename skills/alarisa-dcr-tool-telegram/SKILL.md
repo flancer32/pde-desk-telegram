@@ -9,10 +9,9 @@ Use this skill for the installed package. Treat the consuming host's instruction
 architecture, policy, and installed package sources as authoritative for the
 current integration; this skill describes the package boundary, not DCR policy.
 
-The package provides a Telegram User API / MTProto capability surface through a
-public DI-resolved Tool facade. TDLib is its implementation adapter, not the
-public capability model; the Telegram Bot API and raw TDLib API are not Tool
-interfaces.
+The package provides a narrow identity-aware Telegram capability surface through
+a public DI-resolved Tool facade. TDLib is the user adapter and Bot API is the
+bot adapter; neither raw API is a Tool interface.
 
 ## Apply
 
@@ -21,8 +20,9 @@ interfaces.
    descriptor, configuration key, CLI command, or dependency range.
 2. Resolve only `Alarisa_Dcr_Tool_Telegram_Api_Tool$` through a TeqFW DI host
    that has discovered the package's `teqfw.fw.di.namespaces` metadata. Call
-   `operations()` before selecting an operation and call
-   `execute(operation, input)` only with an explicitly chosen declared input.
+   `operations()` before selecting an operation. Shared descriptors expose
+   `operationId`, schemas, and `handler(input, invocation)`; the invocation's
+   `externalIdentity` is separate from operation input.
 3. Keep Telegram credentials, login codes, 2FA values, authorization keys, and
    TDLib database/files state out of operation input, result values, logs,
    prompts, fixtures, and source control. Use separate TDLib state roots for
@@ -30,8 +30,8 @@ interfaces.
 4. Use `dcr:tool:telegram:authorize` only as trusted local session setup. It
    is not a Tool operation or Assistant-facing capability. Invoke it through
    the package-local TeqFW CLI and let the CLI own process status and shutdown.
-5. Preserve the send-outcome boundary: a timeout is `uncertain`, never evidence
-   to resend automatically.
+5. Preserve the send-outcome boundary: a timeout or Bot API network failure after
+   dispatch is `uncertain`, never evidence to resend automatically.
 
 ## Read by Task
 
