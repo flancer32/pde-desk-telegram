@@ -37,5 +37,5 @@ Does NOT define:
 
 - Preserve project-specific nested product subdirectories such as domain, roles, glossary, or use-case areas when they improve maintainability.
 - Keep capability availability, implementation coverage, and Principal-defined authority as distinct product concepts.
-- Treat the DCR / Tool Contour as binding one Principal, one Assistant, and one or more Principal-controlled Telegram identities. Capability Requests may select a non-secret Telegram Identity, but never a credential/session or authority-profile selector.
+- Treat caller authentication context, Assistant behavior, External Identity, and Principal authority as distinct DCR concerns. Capability Requests may select a non-secret External Identity specialized as a Telegram Identity, but never a credential/session or authority-profile selector.
 - Temporary implementation limitations, milestones, prototypes, and initial vertical slices must not redefine the intended product capability surface or permanent product boundaries.

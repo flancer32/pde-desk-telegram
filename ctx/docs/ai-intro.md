@@ -9,19 +9,19 @@ This repository is an experimental Node.js ESM package providing a Telegram-spec
 
 ## Product Role
 
-The Tool is a Telegram-specific capability provider for a Principal's controlled Telegram identities. An Assistant reasons from the Principal's context and selects an operation, identity, target/resources, and arguments. The DCR Center authorizes that complete choice; the Tool executes it without reasoning about intent or authority.
+The Tool is a Telegram-specific capability provider for a Principal's controlled Telegram identities. In DCR terms, that Principal is the DCR Owner: both names denote the same represented person for this Tool, not separate authority subjects. An Assistant selects an Operation ID, External Identity, target/resources, and arguments. DCR Runtime authorizes that complete choice; the Tool executes it without reasoning about intent or authority.
 
-A Telegram Identity is selectable, non-secret representation context and an explicit dimension of DCR authorization. Its credential/session is a trusted-side technical mechanism and never Assistant-visible or selectable. User accounts and bots are valid identity kinds; TDLib and Bot API are corresponding integration mechanisms, not alternative product definitions.
+`External Identity` and the generic invocation boundary are shared contracts owned by `@flancer32/alarisa-dcr-contract`. A Telegram Identity is their Telegram-specific specialization. It is distinct from Credential / Session, Authority / Grant, and Operation ID. User accounts and bots are valid identity kinds; TDLib and Bot API are corresponding integration mechanisms, not alternative product definitions.
 
 ## Current Executable Iteration
 
 Only the first user-identity slice is implemented: one personal user identity, one restored TDLib session, `telegram.account.getMe`, and `telegram.message.send`. TDLib is the current Ubuntu adapter for that user identity. Bot adapters, multi-identity configuration, and identity routing are not implemented.
 
-The package remains independently testable without a DCR Center. A trusted local harness invokes the current operations directly; future integrated execution is `Assistant -> DCR Center -> Telegram Tool -> Telegram`.
+The package remains independently testable. A trusted local harness invokes the current legacy operations directly; target integrated execution is `Assistant -> DCR Runtime -> Telegram Tool -> Telegram`. The Tool depends on `@flancer32/alarisa-dcr-contract` for interoperability, not on a DCR Runtime implementation or transport.
 
 ## Security Boundary
 
-Credentials, tokens, API secrets, TDLib database/files state, authorization keys, and equivalent material remain inside the trusted contour. The Tool must not expose raw adapters, choose or replace the Assistant's identity, or evaluate authority.
+Credentials, tokens, API secrets, TDLib database/files state, authorization keys, and equivalent material remain inside the Telegram Tool trusted boundary. The Tool must not expose raw adapters, choose or replace the Assistant's selected External Identity, or evaluate authority.
 
 ## Reading Angle
 

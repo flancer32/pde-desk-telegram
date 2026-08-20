@@ -5,7 +5,7 @@
 
 ## Current Code Boundary
 
-The package contains native ESM TeqFW components and CLI command products under `src/`, with separate Node.js tests under `test/`. `types.d.ts` is the package ambient map for public component and outcome contracts.
+The package contains native ESM TeqFW components and CLI command products under `src/`, with separate Node.js tests under `test/`. `types.d.ts` owns Telegram-specific public/component types only; shared DCR↔Tool types belong to `@flancer32/alarisa-dcr-contract`.
 
 ## Source Structure
 
@@ -22,7 +22,7 @@ All DI-managed source modules use explicit canonical `__deps__`, default factory
 
 ## Code Invariants
 
-- Public Tool input contains no credentials, session paths, tokens, or Principal selector. The current executable contract has no identity selector because it supports one TDLib user identity; a future identity selector must remain non-secret and DCR-authorized.
+- Public Tool input contains no credentials, session paths, tokens, or Principal selector. The current executable legacy contract has no identity selector because it supports one TDLib user identity. A shared-contract External Identity is non-secret and DCR-authorized; Telegram-specific identity mapping remains Tool-owned.
 - `telegram.message.send` accepts only a stable integer chat identifier and non-empty plain text.
 - JavaScript-safe lossless Telegram identifiers are normalized to strings.
 - Public success requires final message identity, target chat, sender user ID, and exact text from correlated TDLib evidence.
@@ -31,3 +31,4 @@ All DI-managed source modules use explicit canonical `__deps__`, default factory
 - CLI command descriptors live only in `package.json` metadata. The command product repeats its descriptor identity/input shape, uses the colon-separated `dcr:tool:telegram` namespace, has finite `async execute(context)`, and delegates process status and shutdown to TeqFW CLI.
 - Lifecycle cleanup is idempotent at the adapter boundary and is requested from `onShutdown()` only; command code does not close the adapter independently.
 - A CLI component that needs application-root, working-directory, argv, or dotenv facts depends on immutable `TeqFw_Cli_Config$`; it does not introduce duplicate cfg keys for those runtime facts.
+- `testBotToken` is an optional secret test credential read only through the typed configuration projection. It is neither an External Identity nor public Tool input, and no current source uses it for Bot API calls.

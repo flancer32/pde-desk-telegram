@@ -46,6 +46,8 @@ For a manually built Ubuntu TDLib, build `tdjson` according to the [official TDL
 
 Use physically separate directories for Test DC and Production. Change `USE_TEST_DC`, `DATABASE_DIRECTORY`, and `FILES_DIRECTORY` together when switching environments. Keep `.env` and all `var/` state local; neither belongs in Git.
 
+`ALARISA_DCR_TOOL_TELEGRAM__TEST_BOT_TOKEN` is an optional BotFather-issued secret for future live Bot API integration/acceptance tests. It is a test credential only, not a bot identity, chat ID, or Tool input. `ALARISA_DCR_TOOL_TELEGRAM__TEST_CHAT_ID` is separately reserved as the target chat for those future `sendMessage` tests. Bot API support is not implemented in this package yet.
+
 ## Verification commands
 
 | Command | Scope | External side effects |

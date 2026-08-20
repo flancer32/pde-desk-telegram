@@ -9,13 +9,13 @@ Defines product identity, scope, authority boundaries, and durable invariants. I
 
 ## Product Identity
 
-`alarisa-dcr-tool-telegram` is a permission-controlled Telegram-specific capability provider. It lets an Assistant act through explicitly selected Telegram identities controlled by a Principal, subject to authority defined by that Principal and enforced by the DCR Center.
+`alarisa-dcr-tool-telegram` is a Telegram-specific capability provider. It lets an Assistant act through an explicitly selected External Identity specialized as a Telegram Identity, subject to authority defined by the Principal and enforced by DCR Runtime. For this Tool, the Principal is the DCR Owner: both terms name the same represented person, not separate authority subjects.
 
-One Principal may control several Telegram identities at once, including user accounts and bots. A Telegram Identity is selectable, non-secret representation context and an explicit dimension of DCR authorization; it is not Authority / Grant. Its credential or session is hidden technical material. The Tool is neither an intelligent agent nor the DCR Runtime.
+One Principal may control several Telegram identities at once, including user accounts and bots. `External Identity` is a shared DCR contract owned by `@flancer32/alarisa-dcr-contract`; Telegram Identity adds Telegram-specific kinds and execution semantics. Neither is a Credential / Session, Authority / Grant, or Operation ID. The Tool is neither an intelligent agent nor DCR Runtime.
 
 ## Capability Direction
 
-Telegram determines identity-specific Available Capability Surfaces. The Tool determines which operations it implements for an identity kind or integration. The DCR Center determines whether an Assistant may use a selected identity for an operation in a request context.
+Telegram determines identity-specific Available Capability Surfaces. The Tool determines which operations a Telegram Identity can technically perform. DCR Runtime determines whether the selected External Identity is authorized for an operation in a request context.
 
 ```text
 Implemented Capability Surface for an identity kind
@@ -26,17 +26,16 @@ Telegram User API / MTProto and Telegram Bot API are valid capability sources fo
 
 ## Capability Request and Authority
 
-The Assistant reasons from Principal-representation context and selects operation, Telegram Identity, target/resources, and arguments. A Capability Request must identify the intended identity semantically, without prescribing a concrete DTO or policy syntax.
+The Assistant selects an Operation ID, External Identity, target/resources, and arguments. A shared protocol-neutral Operation Request must identify the intended identity without prescribing Telegram-specific DTOs or policy syntax. Caller authentication context is not External Identity and is not defined by this Tool.
 
 ```text
-Principal controls identities and defines authority
-Assistant selects operation + identity + target/resources + arguments
-DCR Center authorizes or rejects the complete request
-Telegram Tool resolves the selected identity inside the trusted boundary and executes
-Telegram determines technical capability and external outcome
+Assistant selects Operation ID + External Identity + target/resources + arguments
+DCR Runtime validates the generic request and evaluates the DCR Owner's policy
+ALLOW → Telegram Tool resolves Telegram Identity → credential/session → adapter
+Telegram Tool determines compatibility and executes
 ```
 
-If the Assistant selects the wrong identity, the DCR Center must be able to reject it before Telegram execution. The Tool must not silently substitute an identity, make authorization decisions, or reason about the Assistant's intent.
+If DCR Runtime authorizes an External Identity that cannot technically perform an operation, the Tool returns a Telegram capability/execution failure, not a DCR DENY. The Tool must not silently substitute a Telegram Identity, make authorization decisions, or reason about the Assistant's intent.
 
 The request never selects, carries, reads, or exports a credential, bot token, API secret, TDLib session/database/files directory, authorization key, credential profile, or equivalent secret.
 
@@ -55,20 +54,20 @@ The current executable slice is deliberately narrower than the product model:
 ## Current Iteration Non-Goals
 
 - Bot adapter implementation, multi-identity configuration, and runtime identity routing.
-- DCR server/runtime implementation, policy language, or remote DCR transport.
+- Changes to DCR Runtime implementation, policy language, or transport.
 - Identity registry/storage, DTO/API schema, and credential-profile design.
 - Permission configuration or evaluation in this package.
 - Natural-language interpretation, recipient resolution, and additional Telegram operations.
 
 ## Durable Invariants
 
-- **Implemented is not authorized.** The Tool declares implementation; the DCR Center separately decides permission.
-- Authority may constrain Assistant, operation, Telegram Identity, resource/target, arguments, constraints, and relevant context.
-- Identity selection belongs to Assistant reasoning; identity authorization belongs to DCR enforcement.
-- The Tool resolves an authorized selected identity only inside the trusted boundary, using the appropriate adapter and hidden credential/session mechanism.
+- **Implemented is not authorized.** The Tool declares implementation; DCR Runtime separately decides permission.
+- Generic DCR↔Tool contracts belong to `@flancer32/alarisa-dcr-contract`; the Tool neither duplicates them nor depends on DCR Runtime implementation, MCP, HTTP, CLI, or another DCR transport.
+- External Identity selection belongs to Assistant reasoning; External Identity authorization belongs to DCR enforcement.
+- The Telegram Tool trusted boundary resolves an authorized selected External Identity as a Telegram Identity, then uses the appropriate credential/session and adapter.
 - The Tool does not create, store, evaluate, or interpret authority; it does not expose raw TDLib or raw Bot API access.
-- The Principal configures authority through the DCR Center; an Assistant cannot manage, select, reinterpret, or bypass it through Tool operations.
-- Credentials and reusable session material remain trusted-side only and never become Assistant-visible material.
+- The Principal, as the DCR Owner for this Tool, configures authority through DCR; an Assistant cannot manage, select, reinterpret, or bypass it through Tool operations.
+- Credentials and reusable session material remain Tool-side only and never become Assistant-visible material.
 - The Tool must not silently create unintended duplicate external effects when retry semantics can be controlled.
 
 ## Documentation Map

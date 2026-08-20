@@ -9,7 +9,7 @@ Humans own architectural direction, guardrails, and unresolved decisions. Agents
 
 ## Human Responsibilities
 
-The human approves new architectural owners, persistent state, external integrations, major system boundaries, and future-runtime contracts. The human also decides unresolved ownership of session storage, recipient mapping, replay state, and audit data.
+The human approves new architectural owners, persistent state, external integrations, major system boundaries, and public integration contracts. The human also decides unresolved ownership of session storage, recipient mapping, replay state, and audit data.
 
 ## Agent Responsibilities
 

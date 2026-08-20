@@ -19,6 +19,7 @@ Real external commands are never part of `npm test`.
 
 Unit tests cover:
 
+- typed configuration projection of an optional test bot token and its absence without requiring a credential;
 - operation declaration and dispatch;
 - unknown operation, invalid identifier, empty text, extra-field, and invalid chat ID rejection;
 - normalized `getMe` success/unavailable outcomes;
@@ -39,7 +40,7 @@ CLI command unit tests use a fake adapter. They never perform interactive Telegr
 
 ## Real TDLib And Acceptance Truthfulness
 
-The Test DC and Production tests use the real adapter and do not replace it with mocks. If credentials, native runtime, distinct state directories, authorized session, or required chat are missing, the test is reported as `SKIP not executed` with the missing prerequisite. It is not reported as passing.
+The Test DC and Production tests use the real adapter and do not replace it with mocks. If credentials, native runtime, distinct state directories, authorized session, or required chat are missing, the test is reported as `SKIP not executed` with the missing prerequisite. It is not reported as passing. Future live Bot API tests must similarly skip with the parameter name `ALARISA_DCR_TOOL_TELEGRAM__TEST_BOT_TOKEN`, never its value.
 
 Production acceptance has an additional `PRODUCTION_ACCEPTANCE=true` opt-in, does not accept an arbitrary target, does not resend an uncertain request, and reports cleanup independently from proven send success.
 

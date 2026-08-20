@@ -6,8 +6,9 @@
 ## External Integrations
 
 - **Telegram** — the external identity-specific system. The current user-identity slice operates through TDLib.
-- **DCR Center** — a future trusted component that reads Tool declarations, evaluates Principal-defined authority, and dispatches authorized requests. It is not implemented here.
-- **Alarisa or another authorized agent** — the requester of granted capabilities, not a credential-bearing integration peer.
+- **`@flancer32/alarisa-dcr-contract`** — canonical shared DCR↔Tool contract package. It owns generic Operation ID, External Identity, protocol-neutral Operation Request, and shared Tool registration/invocation boundaries.
+- **`@flancer32/alarisa-dcr`** — existing generic DCR Runtime. It evaluates the DCR Owner's policy and orchestrates authorized execution; for this Tool, the DCR Owner is the represented Principal. This Tool must not depend on the runtime implementation.
+- **Assistant/caller** — selects an intended operation and External Identity. Caller authentication context is distinct from External Identity and is not defined here.
 
 ## Accepted Telegram Integration
 
@@ -17,12 +18,12 @@ The bridge is isolated in `src/Bridge/Tdl.mjs`; the Tool and capability services
 
 ## Internal Contracts
 
-The public DI-resolved component is `Alarisa_Dcr_Tool_Telegram_Api_Tool$` and provides `operations()` and `execute(operation, input)`. The authoritative current declarations are:
+The public DI-resolved component is `Alarisa_Dcr_Tool_Telegram_Api_Tool$` and currently provides `operations()` and `execute(operation, input)`. This is the executable legacy facade, not the target shared DCR↔Tool API. The authoritative current declarations are:
 
 - `telegram.account.getMe` — no ordinary input; returns normalized identity for the restored current TDLib user account.
 - `telegram.message.send` — requires a stable integer `chatId` and non-empty final plain-text `text`; returns success only after correlated terminal TDLib confirmation.
 
-The Tool rejects unknown operations, invalid fields, arbitrary raw adapter calls, credentials, and session selectors. The target product may carry a non-secret identity selection; the current slice has no multi-identity routing. It returns safe normalized failure or uncertainty outcomes.
+The Tool rejects unknown operations, invalid fields, arbitrary raw adapter calls, credentials, and session selectors. The target model uses shared contracts and a non-secret External Identity; the current slice has no multi-identity routing. DCR authorization does not decide Telegram `user`/`bot` compatibility: after `ALLOW`, that is Tool-owned capability/execution behavior.
 
 ## TeqFW CLI, Configuration, and Lifecycle
 

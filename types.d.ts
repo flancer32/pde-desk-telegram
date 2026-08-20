@@ -10,6 +10,7 @@ declare global {
     filesDirectory?: string,
     useTestDc: boolean,
     sendTimeoutMs: number,
+    testBotToken?: string,
     testChatId?: string,
     productionAcceptance?: boolean,
   }>;

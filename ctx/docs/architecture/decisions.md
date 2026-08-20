@@ -3,15 +3,15 @@
 - Path: `ctx/docs/architecture/decisions.md`
 - Changed: `20260820`
 
-## Decision 1: Develop the Telegram Tool Standalone First
+## Decision 1: Preserve Standalone History While Integrating Through Shared Contracts
 
-- **Decision:** prove the Telegram-specific capability independently before integrating with a common DCR Runtime.
-- **Rejected alternative:** invent the future DCR Runtime protocol or make temporary host scaffolding authoritative.
-- **Reasoning:** the runtime does not yet exist; the tool must remain independently testable and adaptable.
+- **Decision:** preserve the independently testable Telegram slice while treating `@flancer32/alarisa-dcr-contract` as the canonical DCR↔Tool boundary.
+- **Rejected alternative:** invent a Telegram-local DCR protocol or depend on `@flancer32/alarisa-dcr` implementation or transport.
+- **Reasoning:** the Tool initially evolved standalone before the shared runtime and contract package existed. `@flancer32/alarisa-dcr` now exists; interoperability belongs to the shared contract package.
 
-## Decision 2: Keep Credentials on the Trusted Side
+## Decision 2: Keep Credentials in the Telegram Tool Trusted Boundary
 
-- **Decision:** Telegram credentials and reusable user-session secrets remain outside Alarisa and model-visible context.
+- **Decision:** Telegram credentials and reusable user-session secrets remain inside the Telegram Tool trusted boundary, outside Alarisa and model-visible context.
 - **Rejected alternative:** let the agent invoke Telegram directly with account credentials.
 - **Reasoning:** delegated capability access must not become unrestricted account access.
 
@@ -27,11 +27,11 @@
 - **Rejected alternative:** implement MTProto directly for that first user-account slice.
 - **Reasoning:** TDLib supports user-account authorization and durable client state. This decision does not reject Bot API: Bot API is an allowed future integration mechanism for bot identities. Direct MTProto remains a future escape hatch when TDLib cannot expose a required user-identity capability.
 
-## Decision 5: Keep Authorization in the DCR Center
+## Decision 5: Keep Authorization in DCR Runtime
 
-- **Decision:** the DCR Center reads Tool operation declarations, evaluates Principal-defined authority, and authorizes or rejects requests before Tool invocation. The Telegram Tool does not implement grants, authorizers, policy storage, or permission evaluation.
+- **Decision:** DCR Runtime evaluates the DCR Owner's policy and authorizes or rejects requests before Tool invocation. For this Tool, the DCR Owner is the represented Principal. The Telegram Tool does not implement grants, authorizers, policy storage, or permission evaluation; it determines Telegram capability compatibility after authorization.
 - **Rejected alternative:** embed Principal authorization logic or an allow-all authorization abstraction in the Telegram Tool.
-- **Reasoning:** authorization is common DCR policy, while the Tool's stable responsibilities are operation declaration, input validation, credential isolation, Telegram execution, and factual outcomes. Standalone development therefore uses a trusted local harness with no package authorization layer.
+- **Reasoning:** authorization is common DCR policy, while the Tool's stable responsibilities are Telegram operation semantics, credential isolation, Telegram Identity-to-adapter resolution, compatibility, execution, and factual outcomes. Standalone development uses a trusted local harness with no package authorization layer.
 
 ## Decision 6: Separate Deterministic, Test DC, and Production Testing
 
@@ -43,4 +43,4 @@
 
 - **Decision:** publish `dcr:tool:telegram:authorize` in the `dcr:tool:telegram` namespace as a metadata-declared finite TeqFW CLI command and use the CLI lifecycle plugin contract for adapter cleanup. Use `:` between namespace parts because TeqFW CLI command ids are opaque strings and its established command convention is colon-separated.
 - **Rejected alternative:** keep a package-owned executable that manually constructs a Container and loads configuration, or expose Tool operations as local CLI commands.
-- **Reasoning:** the standard host loads configuration once, resolves only the selected command, owns signals and exit status, and performs deterministic lifecycle shutdown. Interactive authorization remains a narrow trusted setup action; exposing Tool operations through CLI would create a second execution route that bypasses the future DCR authorization boundary.
+- **Reasoning:** the standard host loads configuration once, resolves only the selected command, owns signals and exit status, and performs deterministic lifecycle shutdown. Interactive authorization remains a narrow trusted setup action; exposing Tool operations through CLI would create a second execution route that bypasses the DCR authorization boundary.

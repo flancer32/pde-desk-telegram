@@ -5,7 +5,7 @@
 
 ## Implemented Request Flow
 
-This is the current single-user-identity TDLib flow. It does not define the future multi-identity request path.
+This is the current single-user-identity TDLib flow. It is legacy executable state and does not define the shared-contract invocation path.
 
 1. A TeqFW host resolves `Alarisa_Dcr_Tool_Telegram_Api_Tool$` through namespace metadata and DI.
 2. `operations()` returns the machine-readable declarations for `telegram.account.getMe` and `telegram.message.send`.
@@ -28,6 +28,14 @@ This is the current single-user-identity TDLib flow. It does not define the futu
 5. The TeqFW host executes lifecycle shutdown once; `onShutdown()` closes the adapter regardless of command success or failure.
 
 This flow is setup-only. Normal Tool operations never accept interactive secrets, select a session directory, or become CLI commands.
+
+## Target Authorized Invocation Boundary
+
+1. The Assistant selects an Operation ID, External Identity, and arguments.
+2. DCR Runtime validates the shared protocol-neutral request and evaluates the DCR Owner's policy; for this Tool, that Owner is the represented Principal.
+3. On `ALLOW`, the Tool receives the authorized External Identity through `@flancer32/alarisa-dcr-contract`.
+4. The Telegram Tool trusted boundary determines the Telegram Identity kind's compatibility, resolves Telegram Identity → credential/session → adapter, and executes.
+5. A Telegram compatibility failure after authorization is a Tool capability/execution failure, never a DCR `DENY`.
 
 ## Failure And Recovery
 

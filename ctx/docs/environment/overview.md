@@ -5,17 +5,18 @@
 
 ## Runtime Model
 
-The project is a Node.js `>=20` native-ESM TeqFW package. It contributes a DI plugin and one trusted local command while the common DCR Runtime is unavailable. `@teqfw/cli` is the process host for that local command; a future DCR host still owns policy and authorized Tool execution.
+The project is a Node.js `>=20` native-ESM TeqFW package. It contributes a DI plugin and one trusted local command. `@teqfw/cli` is the process host for that local command; `@flancer32/alarisa-dcr` is the separate DCR Runtime that owns policy and authorized Tool execution. The Tool must not require that runtime implementation or its transport at runtime.
 
 ## External Dependencies
 
 - `@teqfw/di@2.9.0` provides Object Container and namespace resolution.
 - `@teqfw/cfg@2.0.0` provides the host-loaded raw configuration snapshot.
 - `@teqfw/log@2.0.0` provides the source-bound logging contract.
+- `@flancer32/alarisa-dcr-contract` provides shared DCR↔Tool contracts; the current executable TDLib slice has not yet been adapted from its legacy facade to those interfaces.
 - `@teqfw/cli@2.2.0` provides the package-local `teq` executable, metadata-driven command selection, and lifecycle shutdown.
 - `tdl@8.1.0` provides Node.js bindings to TDLib JSON.
 - `prebuilt-tdlib@0.1008066.0` supplies TDLib 1.8.66 `libtdjson` binaries; `TDJSON_PATH` can select a manually built library.
-- The current TDLib user-identity slice requires a personal Telegram account and Telegram application credentials for real authorization. Future identity kinds may require different trusted-side mechanisms.
+- The current TDLib user-identity slice requires a personal Telegram account and Telegram application credentials for real authorization. Future Telegram Identity kinds may require different Telegram Tool trusted-boundary mechanisms.
 
 ## Configuration
 
@@ -26,10 +27,11 @@ The plugin reads the `ALARISA_DCR_TOOL_TELEGRAM` cfg namespace. Safe external ke
 - `DATABASE_DIRECTORY`, `FILES_DIRECTORY` — persistent TDLib state roots.
 - `USE_TEST_DC` — Test DC selection.
 - `SEND_TIMEOUT_MS` — terminal send confirmation timeout.
-- `TEST_CHAT_ID` — Test DC integration destination only.
+- `TEST_BOT_TOKEN` — optional BotFather-issued secret credential for future live Bot API integration/acceptance tests; it is not an External Identity, bot ID, chat ID, or Operation ID.
+- `TEST_CHAT_ID` — target chat for future Bot API `sendMessage` integration tests; it is not a credential.
 - `PRODUCTION_ACCEPTANCE` — explicit acceptance opt-in; Production acceptance still determines Saved Messages internally.
 
-The CLI loads host-default cfg sources, the application-root dotenv file, and explicit process environment once; later sources take precedence. Use `--dotenv-file` only to choose a dotenv file relative to the application root. The plugin does not read `process.env` directly. `api_hash`, login codes, 2FA passwords, authorization keys, and TDLib session state must remain local and unlogged.
+The CLI loads host-default cfg sources, the application-root dotenv file, and explicit process environment once; later sources take precedence. Use `--dotenv-file` only to choose a dotenv file relative to the application root. The plugin does not read `process.env` directly. `api_hash`, `TEST_BOT_TOKEN`, login codes, 2FA passwords, authorization keys, and TDLib session state must remain local and unlogged.
 
 The current package does not require a Container configurator. If a future root host needs one, only that host may provide `bootstrap/di-config.mjs`; it may add low-precedence default cfg sources but must not create a Container or replace the CLI lifecycle. Tests that need hermetic configuration should use a dedicated test host/configuration fixture rather than production secrets or a developer's `.env`.
 

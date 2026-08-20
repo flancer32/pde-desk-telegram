@@ -52,6 +52,7 @@ export default function Config({reader}) {
         filesDirectory: optionalString(raw.FILES_DIRECTORY),
         useTestDc: booleanValue(raw.USE_TEST_DC, false),
         sendTimeoutMs,
+        testBotToken: optionalString(raw.TEST_BOT_TOKEN),
         testChatId: optionalString(raw.TEST_CHAT_ID),
         productionAcceptance: booleanValue(raw.PRODUCTION_ACCEPTANCE, false),
     });
