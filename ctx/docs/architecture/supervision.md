@@ -1,7 +1,7 @@
 # Architecture Supervision
 
 - Path: `ctx/docs/architecture/supervision.md`
-- Changed: `20260817`
+- Changed: `20260820`
 
 ## Human-Agent Supervision Principle
 
@@ -23,6 +23,7 @@ Approval is required for any new authority boundary, state owner, external syste
 
 - Credentials or session material appear in agent-visible outputs, logs, fixtures, or source control.
 - A tool component starts deciding natural-language intent or self-granting capabilities.
+- A tool component selects, substitutes, or silently corrects a Telegram Identity instead of executing the DCR-authorized selection.
 - A recipient is guessed, substituted, or resolved after the external send.
 - A retry can duplicate a confirmed successful message.
 - Code introduces an owner, protocol, database, or integration absent from architecture documentation.

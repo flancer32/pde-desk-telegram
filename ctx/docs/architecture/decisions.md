@@ -1,7 +1,7 @@
 # Architecture Decisions
 
 - Path: `ctx/docs/architecture/decisions.md`
-- Changed: `20260817`
+- Changed: `20260820`
 
 ## Decision 1: Develop the Telegram Tool Standalone First
 
@@ -21,11 +21,11 @@
 - **Rejected alternative:** use legacy namespace metadata or a TypeScript runtime/transpilation layer as the initial baseline.
 - **Reasoning:** the repository follows the current TeqFW ESM and DI package conventions.
 
-## Decision 4: Use TDLib for the First Personal-Account Integration
+## Decision 4: Use TDLib for the First User-Account Integration
 
-- **Decision:** use TDLib's JSON/native interface as the primary Ubuntu-compatible Telegram client mechanism.
-- **Rejected alternative:** model the product on the Bot API or implement MTProto directly for the first slice.
-- **Reasoning:** TDLib supports personal-account authorization and durable client state while keeping the conceptual capability source the Telegram User API / MTProto API. Direct MTProto remains a future escape hatch only when TDLib cannot expose a required User API capability.
+- **Decision:** use TDLib's JSON/native interface for the first Ubuntu-compatible Telegram user-account integration.
+- **Rejected alternative:** implement MTProto directly for that first user-account slice.
+- **Reasoning:** TDLib supports user-account authorization and durable client state. This decision does not reject Bot API: Bot API is an allowed future integration mechanism for bot identities. Direct MTProto remains a future escape hatch when TDLib cannot expose a required user-identity capability.
 
 ## Decision 5: Keep Authorization in the DCR Center
 

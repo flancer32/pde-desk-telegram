@@ -1,13 +1,13 @@
 # Architecture Constraints
 
 - Path: `ctx/docs/architecture/constraints.md`
-- Changed: `20260817`
+- Changed: `20260820`
 
 ## Core Constraints
 
 - Preserve the product boundary of one Telegram DCR Tool with narrow responsibility: Telegram representation and execution, not Assistant reasoning, DCR authorization, or unrelated external systems.
-- Model the capability source on the Telegram User API / MTProto API and use TDLib as the first implementation mechanism, never the Bot API.
-- Keep personal Telegram credentials and reusable user-session secrets on the trusted side.
+- Model capability availability per Telegram Identity and identity kind. TDLib is the current user-identity mechanism; Bot API is an allowed future mechanism for bot identities.
+- Keep credentials and reusable sessions for every Telegram Identity on the trusted side.
 - Require an explicit stable `chatId` and final non-empty plain text before an external send.
 - Reject invalid input rather than guessing or substituting a recipient.
 - Treat the immediate TDLib `sendMessage` response as pending, not success; resolve a send as success only after its correlated `updateMessageSendSucceeded` terminal update. Treat `updateMessageSendFailed` or correlated deletion/loss of the pending outgoing message as terminal failure; timeout without recognizable terminal evidence is uncertain.
@@ -26,7 +26,7 @@
 
 ## Boundary Constraints
 
-Architecture must not redefine product roles, interpret natural-language intent, add DCR authorization or unrelated external systems to the Tool, expose raw TDLib, or silently add human-name resolution, history reading, incoming processing, autonomous replies, broad discovery, media, editing, deletion, group/channel administration, multi-Principal operation, or a DCR transport in this iteration. These are current-iteration exclusions, not a permanent limit on Telegram User API coverage. Saved-Messages-only Production acceptance is a test safety boundary, not a product limitation on `telegram.message.send`.
+Architecture must not redefine product roles, interpret natural-language intent, add DCR authorization or unrelated external systems to the Tool, expose raw TDLib or Bot API, or silently add human-name resolution, history reading, incoming processing, autonomous replies, broad discovery, media, editing, deletion, group/channel administration, identity registry/storage, multi-identity routing, or a DCR transport in this iteration. These are current-iteration exclusions, not permanent limits on identity-specific Telegram capability coverage. Saved-Messages-only Production acceptance is a test safety boundary, not a product limitation on `telegram.message.send`.
 
 ## Change Constraints
 

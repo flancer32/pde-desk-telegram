@@ -1,9 +1,11 @@
 # Architecture Behavior
 
 - Path: `ctx/docs/architecture/behavior.md`
-- Changed: `20260817`
+- Changed: `20260820`
 
 ## Implemented Request Flow
+
+This is the current single-user-identity TDLib flow. It does not define the future multi-identity request path.
 
 1. A TeqFW host resolves `Alarisa_Dcr_Tool_Telegram_Api_Tool$` through namespace metadata and DI.
 2. `operations()` returns the machine-readable declarations for `telegram.account.getMe` and `telegram.message.send`.

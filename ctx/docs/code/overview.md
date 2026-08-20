@@ -1,7 +1,7 @@
 # Code Overview
 
 - Path: `ctx/docs/code/overview.md`
-- Changed: `20260817`
+- Changed: `20260820`
 
 ## Current Code Boundary
 
@@ -22,7 +22,7 @@ All DI-managed source modules use explicit canonical `__deps__`, default factory
 
 ## Code Invariants
 
-- Public Tool input contains no credentials, session paths, account selector, or Principal selector.
+- Public Tool input contains no credentials, session paths, tokens, or Principal selector. The current executable contract has no identity selector because it supports one TDLib user identity; a future identity selector must remain non-secret and DCR-authorized.
 - `telegram.message.send` accepts only a stable integer chat identifier and non-empty plain text.
 - JavaScript-safe lossless Telegram identifiers are normalized to strings.
 - Public success requires final message identity, target chat, sender user ID, and exact text from correlated TDLib evidence.

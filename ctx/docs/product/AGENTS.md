@@ -2,7 +2,7 @@
 
 - Path: `ctx/docs/product/AGENTS.md`
 - Template Version: `20260702`
-- Changed: `20260817`
+- Changed: `20260820`
 
 ## Purpose
 
@@ -37,5 +37,5 @@ Does NOT define:
 
 - Preserve project-specific nested product subdirectories such as domain, roles, glossary, or use-case areas when they improve maintainability.
 - Keep capability availability, implementation coverage, and Principal-defined authority as distinct product concepts.
-- Treat the DCR / Tool Contour as binding one Principal and one Assistant; do not introduce identity, credential, or authority-profile selectors into Assistant-facing Capability Requests.
+- Treat the DCR / Tool Contour as binding one Principal, one Assistant, and one or more Principal-controlled Telegram identities. Capability Requests may select a non-secret Telegram Identity, but never a credential/session or authority-profile selector.
 - Temporary implementation limitations, milestones, prototypes, and initial vertical slices must not redefine the intended product capability surface or permanent product boundaries.

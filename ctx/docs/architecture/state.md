@@ -1,11 +1,11 @@
 # Architecture State
 
 - Path: `ctx/docs/architecture/state.md`
-- Changed: `20260817`
+- Changed: `20260820`
 
 ## Current State
 
-The package has one trusted configuration/session boundary implemented through TDLib. It owns no audit database, replay store, recipient map, or message record. Telegram remains authoritative for account and message state.
+The current package has one trusted configuration/session boundary implemented through TDLib for one user identity. It owns no audit database, replay store, identity registry, recipient map, or message record. Telegram remains authoritative for account and message state.
 
 TDLib application credentials (`api_id`, `api_hash`) are normalized from `ALARISA_DCR_TOOL_TELEGRAM` and supplied only to the adapter. TDLib database/files directories persist personal authorization state and are configured separately for Test DC and Production. They are ignored runtime state, never operation input/output, and never shared across environments.
 
@@ -13,7 +13,7 @@ TDLib application credentials (`api_id`, `api_hash`) are normalized from `ALARIS
 
 - **Sensitive application configuration** — API credentials, optional TDJSON path, Test DC/Production selection, and separate database/files roots.
 - **Sensitive session state** — TDLib database and files state that restores the personal account, held only on the trusted side.
-- **Ordinary operation input** — operation name plus explicit `chatId` and text where required.
+- **Ordinary operation input** — the current slice uses operation name plus explicit `chatId` and text where required. The target request model additionally selects a non-secret Telegram Identity.
 - **Execution outcome** — safe account/message identity, normalized failure, or explicit uncertainty.
 - **Pending send correlation** — ephemeral chat/temporary-message mapping removed on success, failure, deletion/loss, timeout, or close.
 - **Acceptance evidence** — trusted harness identity, verified Saved Messages chat, unique marker, final message identity, and cleanup diagnostic.
@@ -21,7 +21,7 @@ TDLib application credentials (`api_id`, `api_hash`) are normalized from `ALARIS
 
 ## Ownership Boundaries
 
-The Principal owns account authority through the future DCR Center. The Telegram Tool owns trusted session use and operation execution. Telegram owns external account/message state. The acceptance harness may determine the safe self-chat but does not add it to the public capability surface.
+The Principal controls identities and defines authority through the future DCR Center. The Telegram Tool owns trusted credential/session use and operation execution. Telegram owns external account/message state. The acceptance harness may determine the safe self-chat for the current TDLib user slice but does not add it to the public capability surface.
 
 ## State Authority
 
@@ -29,4 +29,4 @@ TDLib is authoritative for authorization and Telegram message state. TeqFW CLI i
 
 ## Change Discipline
 
-Adding a database, durable request record, session store, recipient mapping, or audit store requires an architecture decision and human approval before implementation.
+Adding a database, durable request record, identity registry, session store, recipient mapping, or audit store requires an architecture decision and human approval before implementation.

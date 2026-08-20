@@ -1,7 +1,7 @@
 # Environment Overview
 
 - Path: `ctx/docs/environment/overview.md`
-- Changed: `20260817`
+- Changed: `20260820`
 
 ## Runtime Model
 
@@ -15,7 +15,7 @@ The project is a Node.js `>=20` native-ESM TeqFW package. It contributes a DI pl
 - `@teqfw/cli@2.2.0` provides the package-local `teq` executable, metadata-driven command selection, and lifecycle shutdown.
 - `tdl@8.1.0` provides Node.js bindings to TDLib JSON.
 - `prebuilt-tdlib@0.1008066.0` supplies TDLib 1.8.66 `libtdjson` binaries; `TDJSON_PATH` can select a manually built library.
-- A personal Telegram account and Telegram application credentials are required for real authorization.
+- The current TDLib user-identity slice requires a personal Telegram account and Telegram application credentials for real authorization. Future identity kinds may require different trusted-side mechanisms.
 
 ## Configuration
 
@@ -35,7 +35,7 @@ The current package does not require a Container configurator. If a future root 
 
 ## Authorization And State
 
-Run `npm exec -- teq dcr:tool:telegram:authorize` after configuring one environment. This command belongs to the `dcr:tool:telegram` namespace; TeqFW CLI uses `:` as the project convention between opaque command-id parts. TDLib handles the interactive phone/code/optional-2FA flow and persists ready authorization in the selected database/files roots. Normal Tool operations never perform interactive secret collection.
+Run `npm exec -- teq dcr:tool:telegram:authorize` after configuring the current TDLib user-identity environment. This command belongs to the `dcr:tool:telegram` namespace; TeqFW CLI uses `:` as the project convention between opaque command-id parts. TDLib handles the interactive phone/code/optional-2FA flow and persists ready authorization in the selected database/files roots. Normal Tool operations never perform interactive secret collection.
 
 Test DC and Production use separate configuration values and physically separate roots. The repository's `var/` directory and `.env` are ignored by Git. Do not copy a Test DC session into Production or the reverse.
 

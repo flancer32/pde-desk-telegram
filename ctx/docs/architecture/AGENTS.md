@@ -2,7 +2,7 @@
 
 - Path: `ctx/docs/architecture/AGENTS.md`
 - Template Version: `20260702`
-- Changed: `20260817`
+- Changed: `20260820`
 
 ## Purpose
 
@@ -46,3 +46,4 @@ Does NOT define:
 ## Local Rules
 
 - Preserve project-specific nested architecture subdirectories such as runtime, state, integration, or lifecycle areas when they improve maintainability.
+- Refine the product identity model without prescribing a future identity registry, policy syntax, transport, DTO, or adapter-routing implementation.

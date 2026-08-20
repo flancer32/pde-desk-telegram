@@ -1,7 +1,7 @@
 # Architecture Structure
 
 - Path: `ctx/docs/architecture/structure.md`
-- Changed: `20260817`
+- Changed: `20260820`
 
 ## Current Boundary
 
@@ -9,7 +9,7 @@ The first executable runtime slice implements the following responsibility bound
 
 ## First-Iteration Architectural Blocks
 
-- **Tool-operation boundary** — authoritatively declares machine-readable descriptors for implemented operations and accepts one declared operation plus validated operation-specific input. It has no transport requirement, is independently runnable without DCR, does not authorize callers, and is not a raw TDLib gateway.
+- **Tool-operation boundary** — authoritatively declares machine-readable descriptors for implemented operations and accepts one declared operation plus validated operation-specific input. The target model includes selected non-secret identity context; the current slice has one fixed TDLib user identity. It has no transport requirement, is independently runnable without DCR, does not authorize callers, and is not a raw adapter gateway.
 - **Telegram capability layer** — owns operation semantics: `telegram.account.getMe` and `telegram.message.send`, input validation, dispatch, and normalized outcomes. It does not authorize callers.
 - **TDLib adapter** — owns TDLib JSON commands and updates, client readiness, interactive authorization transitions, pending-message correlation with success, failure, deletion/loss, or timeout, and conversion between TDLib structures and capability-layer values.
 - **Trusted configuration/session boundary** — owns application credentials and TDLib's local database/files state; it is neither tool input nor a tool result.
@@ -20,7 +20,7 @@ The first executable runtime slice implements the following responsibility bound
 
 ## Responsibility Boundaries
 
-The Assistant selects an intended action; the DCR Center authorizes or rejects it before the Tool boundary in the integrated model. In standalone development, the trusted local harness invokes declared Tool operations directly because the package has no authorization layer. A local operator may explicitly invoke `dcr:tool:telegram:authorize` only to prepare the trusted session; it is not an alternate operation-dispatch route. The Telegram execution boundary performs the external action; Telegram remains the owner of external account and message state. No block may acquire authority merely by being introduced.
+The Assistant selects an intended action and Telegram Identity; the DCR Center authorizes or rejects the complete request before the Tool boundary in the integrated model. The Tool resolves but never chooses or substitutes that identity. In standalone development, the trusted local harness invokes declared Tool operations directly because the package has no authorization layer. A local operator may explicitly invoke `dcr:tool:telegram:authorize` only to prepare the current TDLib session; it is not an alternate operation-dispatch route. The Telegram execution boundary performs the external action; Telegram remains the owner of external account and message state. No block may acquire authority merely by being introduced.
 
 ## Remaining Non-Claims
 

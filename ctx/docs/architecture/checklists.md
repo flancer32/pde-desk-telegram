@@ -1,11 +1,11 @@
 # Architecture Checklists
 
 - Path: `ctx/docs/architecture/checklists.md`
-- Changed: `20260817`
+- Changed: `20260820`
 
 ## Drift Diagnosis Checklist
 
-- Does the proposed change introduce a new authority owner or external side effect?
+- Does the proposed change introduce a new authority owner, identity selection rule, or external side effect?
 - Are credentials and user-session secrets still confined to the trusted side?
 - Is the target explicit and unambiguous before any send?
 - Does the change interpret natural language or expand the current implementation scope without the required capability documentation?
@@ -24,7 +24,7 @@
 - A trusted interactive setup path can complete phone, code, and optional 2FA authorization and observes TDLib `authorizationStateReady`.
 - `dcr:tool:telegram:authorize` is declared in static TeqFW CLI metadata under the `dcr:tool:telegram` namespace, is discoverable through `teq help`, and resolves only when explicitly selected.
 - The lifecycle component is declared through `teqfw.fw.cli.plugin`, implements `onStartup()`/`onShutdown()`, and closes the adapter through the host shutdown path.
-- `telegram.account.getMe` proves which Principal account the restored session represents.
+- `telegram.account.getMe` proves which current TDLib user identity the restored session represents; it does not prove a permanent one-identity product boundary.
 - Test DC integration restores a dedicated Test DC session with state directories separate from Production and proves a real terminal send result through the public Tool boundary.
 - `operations()` declares `telegram.account.getMe` and `telegram.message.send` with stable identifiers and input/result/error contracts; no raw TDLib operation is exposed.
 - Standalone execution is limited to a trusted local test harness; authorization is absent from the package and belongs to the future DCR Center.
