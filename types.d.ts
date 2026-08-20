@@ -16,6 +16,8 @@ declare global {
   type Alarisa_Dcr_Tool_Telegram_Bridge_Tdl = Readonly<{
     load: (config: Alarisa_Dcr_Tool_Telegram_Config) => Promise<object>,
   }>;
+  type Alarisa_Dcr_Tool_Telegram_Bridge_Tdl_Client = {configure: (options: object) => void};
+  type Alarisa_Dcr_Tool_Telegram_Bridge_Tdl_Prebuild = {getTdjson: () => string};
   type Alarisa_Dcr_Tool_Telegram_Adapter_Tdlib = Readonly<{
     initialize: () => Promise<void>,
     authorizeInteractive: (loginDetails?: object) => Promise<Alarisa_Dcr_Tool_Telegram_Identity>,

@@ -32,6 +32,8 @@ test('real TeqFW namespace metadata resolves the public Tool service through DI'
         assert.deepEqual(identity.result, {userId: '42', firstName: 'Ada'});
         const sent = await tool.execute('telegram.message.send', {chatId: '123', text: 'plugin test'});
         assert.deepEqual(sent.result, {chatId: '123', messageId: '7', senderUserId: '42', text: 'plugin test'});
+        const bridge = await host.container.get('Alarisa_Dcr_Tool_Telegram_Bridge_Tdl$');
+        assert.equal(typeof bridge.load, 'function');
         const lifecycle = await host.container.get('Alarisa_Dcr_Tool_Telegram_Lifecycle$');
         assert.equal(typeof lifecycle.onStartup, 'function');
         assert.equal(typeof lifecycle.onShutdown, 'function');

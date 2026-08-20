@@ -25,7 +25,7 @@ The Tool service validates declared operations and inputs, isolates TDLib behind
 
 ## TDLib bridge
 
-The implementation uses `tdl@8.1.0` with `prebuilt-tdlib@0.1008066.0` (TDLib 1.8.66) on Ubuntu. `tdl` is loaded lazily and `prebuilt-tdlib` supplies `libtdjson`; set `ALARISA_DCR_TOOL_TELEGRAM__TDJSON_PATH` when using a locally built TDLib instead.
+The implementation uses DI-resolved `tdl@8.1.0` with `prebuilt-tdlib@0.1008066.0` (TDLib 1.8.66) on Ubuntu. `prebuilt-tdlib` supplies `libtdjson`; set `ALARISA_DCR_TOOL_TELEGRAM__TDJSON_PATH` when using a locally built TDLib instead.
 
 TDLib application credentials and its persistent database/files directories are trusted-side configuration. They never appear in Tool operation input/output or normal logs.
 
