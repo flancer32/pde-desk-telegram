@@ -1,38 +1,40 @@
 # Product Use Cases
 
 - Path: `ctx/docs/product/use-cases.md`
-- Changed: `20260820`
+- Changed: `20260821`
 
-## Purpose
+## Establish Owner-Controlled Telegram Representation
 
-Defines product goals and expected outcomes for programmable Telegram representation. It does not define API, storage, policy syntax, or implementation flows.
+The Owner configures one or more Telegram Resource connections through PDE Runtime administration.
+Expected outcome: connections are selectable as non-secret `External Identity` values while credentials/sessions remain only in Desk trusted boundary.
 
-## Establish a Principal-Controlled Telegram Representation
+## Authorize a Telegram Capability
 
-The Principal establishes delegated authority for one or more controlled Telegram identities. The expected outcome is that Telegram identities are known as selectable non-secret specializations of External Identity while their credentials/sessions remain only in the Telegram Desk trusted boundary.
-
-## Select and Authorize a Telegram Operation
-
-The Assistant uses Principal-representation context to select an Operation ID, External Identity, target/resources, and arguments. PDE Runtime authorizes or rejects that complete selection under the PDE Owner's policy; for this Desk, that Owner is the represented Principal. The Desk neither selects a Telegram Identity nor corrects one.
+A Client requests a Capability and Resource through Runtime.
+Runtime validates trusted Client access and active Owner Delegation/policy before invoking the Desk.
+The Desk neither selects a Telegram Resource connection nor changes the authorization decision.
 
 ## Execute an Authorized Telegram Operation
 
-- **Goal:** execute the exact authorized operation through the selected Telegram Identity when it is implemented and valid.
-- **Expected outcome:** the Desk resolves the authorized External Identity internally as a Telegram Identity, uses its appropriate adapter and hidden secret mechanism, and returns a factual machine-readable result.
-- **Boundary:** External Identity selection is not credential selection; the Desk does not expose or accept tokens, sessions, or other secret material.
+- **Goal:** execute exact authorized operation through selected Telegram Resource connection when implemented and technically compatible.
+- **Expected outcome:** Desk resolves `External Identity` internally, uses appropriate adapter/hidden credential material, and returns a factual result.
+- **Boundary:** Resource connection selection is not credential selection; Desk does not expose or accept tokens/sessions/secrets.
 
-## Reject Unauthorized, Unsupported, or Invalid Work
+## Reject Unsupported or Invalid Work
 
-PDE Runtime rejects a request outside authority without invoking the Desk. If authorization succeeds but the selected Telegram Identity is technically incompatible, the Desk returns a capability/execution failure rather than a PDE DENY. The Desk also returns explicit unsupported or invalid outcomes without Telegram execution when its declared operation or operation-specific input is invalid.
+Runtime rejects work outside active Delegation before Desk invocation.
+If authorization succeeds but Telegram connection is technically incompatible, Desk returns capability/execution failure rather than changing global policy.
+Desk rejects undeclared/invalid operation data without Telegram execution.
 
-## Current Iteration: Send a Plain-Text Message
+## Current Iteration: Send Plain Text
 
-The current executable slice performs `telegram.message.send` to an explicit stable `chatId` and exposes `telegram.account.getMe` through either a selected TDLib user binding or Bot API bot binding. The selected External Identity is supplied through Desk Invocation, never operation input or credential data.
+Current slice exposes `telegram.account.getMe` and `telegram.message.send` through selected TDLib user or Bot API bot connection.
+`External Identity` is passed through Desk Invocation, never as operation input or credential data.
 
 ## Use-Case Invariants
 
-- Implemented Desk operation and PDE permission remain distinct.
-- A Capability Request may select a Telegram Identity but never a credential/session/token or authority configuration.
-- A forwarded request does not itself authorize execution; PDE makes that decision before Desk invocation in the integrated model.
-- Credentials and equivalent secrets are never retrievable, inspectable, exportable, selectable, or usable outside the Telegram Desk trusted boundary.
-- Message sending resolves only after a correlated terminal TDLib send-state update; timeout is uncertain and does not trigger automatic resend.
+- Implemented operation and Runtime permission remain distinct.
+- A request can select Owner Resource connection but never credential/session/token or Delegation configuration.
+- Forwarded/direct local invocation does not prove deployed authorization.
+- Credentials remain inaccessible outside Desk trusted boundary.
+- Message sending waits for terminal TDLib evidence; timeout is uncertain and never automatically resent.

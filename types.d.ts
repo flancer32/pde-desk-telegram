@@ -36,8 +36,8 @@ declare global {
   type Pde_Desk_Telegram_Adapter_BotApi = Pde_Desk_Telegram_Adapter_Any;
   type Pde_Desk_Telegram_Identity = Readonly<{userId: string, username?: string, firstName?: string, lastName?: string, isBot?: boolean}>;
   type Pde_Desk_Telegram_Message_Input = Readonly<{chatId?: unknown, text?: unknown}>;
-  type Pde_Desk_Telegram_ToolResult = Readonly<{userId?: string, username?: string, firstName?: string, lastName?: string, chatId?: string, messageId?: string, senderUserId?: string, text?: string}>;
-  type Pde_Desk_Telegram_DeskOutcome = Readonly<{status: string, result?: Pde_Desk_Telegram_ToolResult, error?: Pde_Desk_Telegram_ErrorData}>;
+  type Pde_Desk_Telegram_OperationResult = Readonly<{userId?: string, username?: string, firstName?: string, lastName?: string, chatId?: string, messageId?: string, senderUserId?: string, text?: string}>;
+  type Pde_Desk_Telegram_DeskOutcome = Readonly<{status: string, result?: Pde_Desk_Telegram_OperationResult, error?: Pde_Desk_Telegram_ErrorData}>;
   type Pde_Desk_Telegram_Service_Telegram = Readonly<{
     getMe: () => Promise<Pde_Desk_Telegram_DeskOutcome>,
     send: (input: object, invocation?: Pde_Sdk_Desk_Invocation) => Promise<Pde_Desk_Telegram_DeskOutcome>,

@@ -1,41 +1,44 @@
 # Product Role Model
 
 - Path: `ctx/docs/product/roles.md`
-- Changed: `20260820`
+- Changed: `20260821`
 
 ## PDE / Desk Boundary
 
-The product participates in a PDE boundary where a request selects an External Identity specialized as a Telegram Identity, but not a Principal, authority profile, or secret mechanism. Caller authentication and Assistant topology are PDE concerns, not Desk-defined policy dimensions.
+PDE Runtime owns the complete access decision.
+The Desk receives only a Runtime-authorized invocation and does not define Owner authentication, Client identity, OAuth, Delegation, or policy dimensions.
 
 ## Participants
 
-### Principal
+### Owner
 
-For this Desk, the Principal is the PDE Owner: both terms identify the same represented person. That person controls one or more Telegram identities, including user accounts and bots, and defines delegated authority through PDE.
+The Owner is the one human represented by PDE.
+Through an Owner Session, the Owner controls Telegram Resource connections and approves/revokes Delegations in Runtime.
 
-### Assistant
+### Client
 
-The Assistant reasons about the Principal's intent and representation context. It selects an Operation ID, External Identity, target/resources, and arguments. It cannot select or access credentials, sessions, tokens, or authority configuration.
+Client is external software, for example an MCP client or custom application.
+It may use a Telegram Capability only after Runtime establishes trusted access and active Owner Delegation/policy permits the requested Resource/Capability.
 
 ### PDE Runtime
 
-PDE Runtime validates the generic request and authorizes or rejects it under the PDE Owner's policy before Desk invocation. It neither resolves Telegram credentials nor delegates enforcement to Desk reasoning; it does not decide Telegram capability compatibility.
+Runtime establishes Owner Session, manages trusted Client/OAuth access, validates tokens, evaluates Delegation/policy, and invokes the Desk only on allow.
+It does not resolve Telegram credentials or decide Telegram API compatibility.
 
-### Telegram PDE Desk
+### Telegram Desk
 
-The Desk declares Telegram operations, validates operation-specific input, resolves the PDE-authorized External Identity as a Telegram Identity inside the trusted boundary, selects the appropriate integration, determines compatibility, executes, and returns factual outcomes. It must not choose a more suitable Telegram Identity, correct the Assistant, expand authorization, or evaluate grants.
+The Desk declares operations, validates operation-specific input, resolves authorized `External Identity` as Telegram Identity inside trusted boundary, selects appropriate integration, determines compatibility, executes, and returns factual outcome.
+It must not choose a different Resource connection, expand authorization, or evaluate Delegation.
 
 ### Telegram
 
-Telegram provides identity-specific technical capabilities and determines the external result. User identities may use User API / MTProto integrations; bot identities may use Bot API integrations.
-
-## Telegram Desk Trusted Boundary
-
-The Telegram Desk trusted boundary maps a PDE-authorized External Identity to a Telegram Identity, its configuration, credential/session material, and an appropriate adapter. The Assistant cannot retrieve, inspect, export, select, or use this material outside the Desk interface. PDE authorizes External Identity usage but is not a credential-bearing subsystem for Telegram.
+Telegram supplies identity-specific technical Capabilities and determines external results.
+User connections use User API/MTProto via TDLib; bot connections use Bot API.
 
 ## Role Invariants
 
-- The Principal/PDE Owner remains the authority source while PDE Runtime enforces that person's policy.
-- The Assistant chooses External Identity; PDE Runtime authorizes its use; the Desk determines Telegram compatibility and executes without authority reasoning.
-- Telegram availability and Desk implementation never themselves grant permission.
-- The current TDLib user-identity slice does not limit the durable role model.
+- Owner is the only modeled human principal.
+- Client is software, not a third-party user.
+- Runtime authorization precedes deployed Desk execution.
+- Telegram availability and Desk implementation never themselves authorize access.
+- Current TDLib user slice does not limit durable Owner Resource model.

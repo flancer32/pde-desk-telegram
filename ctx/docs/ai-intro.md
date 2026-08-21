@@ -1,30 +1,40 @@
 # AI Introduction
 
 - Path: `ctx/docs/ai-intro.md`
-- Changed: `20260820`
+- Changed: `20260821`
 
 ## Project Type
 
-This repository is an experimental Node.js ESM package providing a Telegram-specific Delegated Capability Runtime (PDE) Desk for Personal Digital Embassy.
+This repository is a native-ESM TeqFW package providing the Telegram Desk for Personal Digital Embassy.
+The Desk represents Owner Telegram Resources and exposes related Capabilities.
+It is not a delegated-capability runtime, AI assistant, authorization service, or MCP tool.
 
-## Product Role
+## PDE Boundary
 
-The Desk is a Telegram-specific capability provider for a Principal's controlled Telegram identities. In PDE terms, that Principal is the PDE Owner: both names denote the same represented person for this Desk, not separate authority subjects. An Assistant selects an Operation ID, External Identity, target/resources, and arguments. PDE Runtime authorizes that complete choice; the Desk executes it without reasoning about intent or authority.
+PDE represents exactly one human Owner.
+The Owner authenticates directly to Runtime and receives an Owner Session for control activity.
+External Clients are software; there are no external human users or Actor identities.
+Runtime owns trusted Client access, OAuth, Owner-controlled Delegation/policy, and audit.
 
-`External Identity` and the generic invocation boundary are shared contracts owned by `@flancer32/pde-sdk`. A Telegram Identity is their Telegram-specific specialization. It is distinct from Credential / Session, Authority / Grant, and Operation ID. User accounts and bots are valid identity kinds; TDLib and Bot API are corresponding integration mechanisms, not alternative product definitions.
+The Telegram Desk receives an already authorized invocation in deployed Runtime integration.
+`External Identity` is a shared non-secret Owner Resource-connection selector specialized internally as a Telegram Identity.
+It is not Client identity, access token, Delegation, Credential, or Session.
 
 ## Current Executable Iteration
 
-The first identity-aware executable slice is implemented: the two shared operations `telegram.account.getMe` and `telegram.message.send` can route through a TDLib-backed user binding or a Bot API-backed bot binding. The package keeps bindings Desk-internal and in-memory; generic identity discovery, persistence, and a canonical ID format are not implemented.
+The package implements `telegram.account.getMe` and `telegram.message.send` through explicit TDLib user or Bot API bot bindings.
+Bindings are Desk-internal and in-memory; generic Resource discovery, persistence, and canonical selector format are not implemented.
 
-The package remains independently testable. A trusted local harness may invoke the transitional legacy facade, while the target execution is `Assistant -> PDE Runtime -> Telegram Desk -> Telegram` through shared descriptors and Desk Invocation. The Desk depends on `@flancer32/pde-sdk` for interoperability, not on a PDE Runtime implementation or transport.
+A trusted local harness can call the transitional facade directly for setup/tests.
+That direct path does not define deployed Runtime authorization or external Client access.
+The package depends on `@flancer32/pde-sdk`, not on Runtime implementation or transport.
 
 ## Security Boundary
 
-Credentials, tokens, API secrets, TDLib database/files state, authorization keys, and equivalent material remain inside the Telegram Desk trusted boundary. The Desk must not expose raw adapters, choose or replace the Assistant's selected External Identity, or evaluate authority.
+Credentials, tokens, API secrets, TDLib database/files state, and authorization keys remain in the trusted Desk boundary.
+The Desk does not choose/replace the selected Resource connection, expose raw adapters, or decide PDE authorization.
 
 ## Reading Angle
 
-1. Read [`product/overview.md`](product/overview.md) for durable product semantics.
-2. Read product domain, roles, and use cases for terminology and boundaries.
-3. Read architecture, environment, then code documents for the current TDLib implementation slice.
+1. Read `product/overview.md`, then product domain, roles, and use cases.
+2. Read architecture, environment, then code documents for the current TDLib implementation.

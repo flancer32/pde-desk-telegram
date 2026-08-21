@@ -7,7 +7,7 @@ import DeskService from '../../src/Service/Desk.mjs';
 const USER_IDENTITY = 'test-fixture-user-identity';
 const BOT_IDENTITY = 'test-fixture-bot-identity';
 
-function makeTool() {
+function makeDesk() {
     const calls = [];
     const user = {
         async getMe() { calls.push(['user', 'getMe']); return {userId: '10', firstName: 'User'}; },
@@ -25,7 +25,7 @@ function makeTool() {
 }
 
 test('shared operation IDs route through the explicitly selected user or bot identity', async () => {
-    const {desk, calls} = makeTool();
+    const {desk, calls} = makeDesk();
     const getMe = desk.operations().find((item) => item.operationId === 'telegram.account.getMe');
     assert.equal(typeof getMe.handler, 'function');
     assert.equal(getMe.inputSchema.type, 'object');
@@ -38,7 +38,7 @@ test('shared operation IDs route through the explicitly selected user or bot ide
 });
 
 test('invocation identity is separate from operation input and no identity fallback occurs', async () => {
-    const {desk, calls} = makeTool();
+    const {desk, calls} = makeDesk();
     const result = await desk.execute('telegram.message.send', {chatId: 7, text: 'bot only'}, {externalIdentity: BOT_IDENTITY});
     assert.equal(result.result.senderUserId, '20');
     assert.deepEqual(calls[0], ['bot', 'sendMessage', {chatId: '7', text: 'bot only'}]);

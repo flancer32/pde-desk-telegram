@@ -1,70 +1,41 @@
 # Product Domain Model
 
 - Path: `ctx/docs/product/domain.md`
-- Changed: `20260820`
-
-## Purpose
-
-Defines the product-world concepts for permission-controlled Telegram representation. It does not define records, DTOs, API routes, policy syntax, identity registry storage, or source modules.
+- Changed: `20260821`
 
 ## Core Concepts
 
-- **Principal / PDE Owner** — the same person in this Desk's PDE terms: the person who controls one or more Telegram identities and is the source of delegated authority. The names do not introduce separate authority subjects.
-- **Assistant** — actor that reasons from the Principal's context and selects an Operation ID, External Identity, target/resources, and arguments. It cannot self-authorize and owns no secrets.
-- **External Identity** — shared non-secret PDE identity contract selected for an operation; owned by `@flancer32/pde-sdk`.
-- **Telegram Identity** — Telegram-specific specialization of External Identity, controlled by a Principal and suitable for a set of Telegram capabilities. Its use is subject to PDE authorization; it is not Credential / Session, Authority / Grant, or Operation ID.
-- **Identity kind** — the form of a Telegram Identity, such as `user` or `bot`. Other Telegram-supported forms may be added without redefining the product model.
-- **Credential / Session** — secret Telegram Desk trusted-boundary material used to control a Telegram Identity, such as a bot token, TDLib session/database, authorization key, or application secret. It is not an External Identity and is never selectable by the Assistant.
-- **PDE Runtime** — generic delegated-capability runtime that validates generic requests and evaluates the PDE Owner's policy before Desk invocation. For this Desk, that Owner is the represented Principal. It does not know Telegram identity kinds, TDLib, or Bot API.
-- **Available Capability** — Telegram operation technically possible through one stated Telegram Identity and its identity-specific Telegram integration.
-- **Implemented Capability** — an Available Capability the Desk exposes for a stated identity kind or integration.
-- **Authority / Grant** — explicit Principal-originated permission evaluated by PDE Runtime. It is not a Desk capability or Desk execution concern.
-- **Capability Request** — protocol-neutral shared request for one Operation ID through one explicit External Identity, with target/resources and arguments where relevant. Telegram semantics specialize it only after Desk invocation.
-- **Execution Outcome** — factual, machine-readable result reporting execution, rejection, failure, or uncertainty.
+- **Owner** — the one human represented by PDE and controller of Telegram Resources through Runtime Owner Session administration.
+- **Client** — external software that may request a Telegram Capability through Runtime after Owner-controlled Delegation; it is not a human identity and this Desk does not define it.
+- **PDE Runtime** — executable core that owns Owner Sessions, trusted Client/OAuth access, Delegation/policy, and authorization before Desk invocation.
+- **Telegram Desk** — Resource/Capability module that validates operation input, resolves selected Telegram Resource connection, executes, and reports factual outcomes after Runtime authorization.
+- **Owner Resource connection / External Identity** — shared opaque non-secret selector passed through Desk Invocation, specialized internally as Telegram Identity.
+- **Telegram Identity** — Desk-internal representation of the selected Owner Telegram account/bot connection and its technical Capability compatibility.
+- **Credential / Session** — secret technical material used to operate Telegram Identity, such as bot token, TDLib session/database, authorization key, or API secret.
+- **Resource** — Owner-controlled Telegram account, chat, channel, or other Telegram entity that an operation concerns.
+- **Capability** — action/access kind such as `telegram.account.getMe` or `telegram.message.send`, independent of Client permission.
+- **Operation** — concrete technical realization of a Capability, with operation-specific input/output.
+- **Delegation** — Owner-controlled Runtime authorization for a Client to use a Capability over a Resource; this Desk neither stores nor evaluates it.
+- **Execution outcome** — factual machine-readable success, failure, rejection, or uncertainty result.
 
-## Capability, Implementation, and Authority
-
-```text
-Telegram Identity + identity-specific integration
-    → Available Capability Surface
-        ↓ Desk implementation coverage
-Implemented Capability Surface
-        ↓ PDE authorization for selected External Identity + request context
-Permitted execution
-```
-
-Capability availability, Desk implementation, and authority are distinct. A user identity can have a Telegram User API / MTProto surface, while a bot identity can have a Telegram Bot API surface. The Desk may implement different subsets for each identity kind.
-
-The current two-operation implementation covers a TDLib-backed user binding and a Bot API-backed bot binding. It remains a narrow milestone, not a claim that generic identity discovery, persistence, or broader Telegram capability surfaces exist.
-
-## Request Evaluation
+## Relations
 
 ```text
-Assistant selects Operation ID + External Identity + target/resources + arguments
-    → PDE Runtime authorizes or rejects the complete request
-    → Telegram Desk resolves the authorized External Identity as a Telegram Identity inside its trusted boundary
-    → declared operation and valid input?
-    → appropriate adapter executes or returns a factual outcome
+Owner Session → Runtime configures Telegram Resource connection
+Client → Runtime OAuth/Delegation/policy authorization
+       → Desk Invocation.externalIdentity
+       → Telegram Identity → private credential/session → adapter → Telegram
 ```
 
-PDE Runtime evaluates the PDE Owner's authority using its external policy model. The Desk does not define caller-authentication or Owner Policy dimensions, does not evaluate authority, and must not replace or correct the Assistant's External Identity selection.
-
-## Ownership and Boundaries
-
-- The Principal, who is the PDE Owner for this Desk, controls Telegram identities and defines delegated authority through PDE.
-- The Assistant selects the Operation ID and External Identity but never a credential, session, token, database/files directory, authorization key, or authority configuration.
-- PDE Runtime authorizes the complete selected request before Desk invocation in the integrated model.
-- The Desk declares operations, validates operation-specific input, resolves the selected External Identity only within its trusted boundary, selects the fitting technical adapter, executes, and returns factual outcomes.
-- Telegram determines identity-specific technical capability and external outcome.
+Runtime provides already authorized invocation in deployed integration.
+The Desk checks operation/input and Telegram compatibility, but never turns capability support into PDE permission.
+A Telegram compatibility failure after Runtime authorization is execution failure, not a second global authorization decision.
 
 ## Domain Invariants
 
-- A selectable Telegram Identity is distinct from hidden Credential / Session material.
-- One Principal may control multiple Telegram identities simultaneously, including user accounts and bots.
-- The Assistant must have sufficient Principal-representation context to choose an appropriate identity; delivering that context is outside this package.
-- The Desk exposes only declared operations and never provides arbitrary raw adapter access.
-- The Desk does not infer intent, select a Telegram Identity, broaden authority, or reinterpret a request.
-- Authorization is deterministic PDE Runtime work and does not rely on LLM reasoning.
-- Requests and outcomes are operation-specific; message-specific concepts belong only to message operations.
-- Requests never carry credentials or reusable session secrets into Assistant-visible context.
-- A message-send timeout after TDLib dispatch is uncertain and must not trigger an automatic duplicate send.
+- One PDE Owner can control multiple Telegram Resource connections, including user and bot connections.
+- `External Identity` is distinct from Client identity and every secret technical material.
+- The Desk exposes only declared operations and never raw adapter access.
+- The Desk does not infer intent, choose Resource connection, broaden Delegation, or reinterpret authorization.
+- Authorization is deterministic Runtime work, not LLM reasoning or Desk policy.
+- Requests/outcomes are operation-specific; message concepts belong only to message operations.

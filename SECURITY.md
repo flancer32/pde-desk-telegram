@@ -5,5 +5,5 @@ Security issues involving credentials, session material, authentication or autho
 Until a dedicated disclosure channel is published, contact the repository owner privately through GitHub.
 
 The core package invariant is that Telegram credentials and reusable Telegram session secrets remain in the trusted Desk/host boundary.
-They must never be exposed to external Actors, Clients, AI assistants, model-visible context, or public operation contracts.
+They must never be exposed to Clients, AI-visible context, or public operation contracts.
 The Desk must also not provide a bypass around the consuming PDE Runtime's central authorization boundary.

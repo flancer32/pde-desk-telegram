@@ -389,7 +389,7 @@ export default function TdlibAdapter({bridge, config, logger}) {
         const chatType = chat?.type;
         const selfUserId = chatType?._ === 'chatTypePrivate' ? idString(chatType.user_id) : undefined;
         if (chat?._ !== 'chat' || !chatId || selfUserId !== me.userId) {
-            throw makeError('TELEGRAM_SELF_CHAT_UNAVAILABLE', "Telegram did not return the authenticated Principal's Saved Messages chat.");
+            throw makeError('TELEGRAM_SELF_CHAT_UNAVAILABLE', "Telegram did not return the authenticated Owner's Saved Messages chat.");
         }
         return chatId;
     };

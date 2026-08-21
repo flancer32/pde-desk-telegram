@@ -3,7 +3,7 @@ import {randomUUID} from 'node:crypto';
 import {test} from 'node:test';
 import {createHost} from '../support/host.mjs';
 
-test('production acceptance starts at TeqFW host and sends only to Principal Saved Messages', async (t) => {
+test('production acceptance starts at TeqFW host and sends only to Owner Saved Messages', async (t) => {
     const host = await createHost({loadEnvironment: true});
     t.after(async function() {
         await host.close();

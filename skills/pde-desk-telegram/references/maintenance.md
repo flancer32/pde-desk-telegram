@@ -2,32 +2,24 @@
 
 ## Preserve the Boundary
 
-Before adding or changing a Telegram capability, define its inputs, resource scope, external side effects, failure modes, idempotency expectations, and verification in approved product/architecture documentation.
-Do not use this package to invent PDE authentication, OAuth, Actor/Client identities, Grants, or global policy.
+Before adding/changing Telegram Capability, define inputs, Resource scope, external side effects, failure modes, idempotency expectations, and verification in approved documentation.
+Do not use this package to invent PDE Owner authentication/Session, Client registration, OAuth, Delegation, or global policy.
+Runtime owns those boundaries; this Desk executes only the Resource-specific behavior after Runtime authorization.
 
-Keep the public Desk facade DI-resolved through `Pde_Desk_Telegram_Api_Desk$`.
-Keep raw TDLib behind the adapter and do not make it a public Desk operation.
-The consuming Runtime must place client-facing calls behind central authorization; a direct package facade exists for trusted composition and tests only.
+Keep `External Identity` as an opaque Owner Resource-connection selector.
+Do not promote it to Client identity, a token, Delegation, or credential profile.
+Do not add an authentication/authorization bypass for MCP, CLI, tests, or direct host invocation.
 
-Keep CLI descriptors static in `package.json#teqfw.fw.cli.commands`.
-The existing authorization command is trusted local Telegram-session setup, not a PDE Owner or external-access login flow.
+## TeqFW and Contract Discipline
 
-## Tests
+Verify package metadata and installed sources before changing TeqFW DI tokens, CLI IDs, lifecycle behavior, dependencies, or cfg semantics.
+Use `teqfw.fw.di.namespaces` metadata for discovery and `Pde_Desk_Telegram_Api_Desk$` for public Desk access.
+Keep shared generic PDE types in `@flancer32/pde-sdk`; do not import Runtime internals or duplicate its contracts.
 
-Add deterministic unit coverage using a fake TDLib boundary for normal changes.
-Preserve the separation between unit/plugin tests, real Test DC integration, and explicit Production acceptance.
-Tests and fixtures must not expose credentials, authorization data, or reusable session material.
+## Security and Tests
 
-For a message-changing capability, model terminal evidence precisely.
-An uncertain external completion must never trigger an automatic duplicate send.
-
-## Skill and Publication
+Keep Telegram API credentials, TDLib state, login codes, 2FA values, authorization keys, and test tokens out of requests, outputs, logs, prompts, fixtures, and Git.
+Preserve deterministic send outcomes: after uncertain dispatch, do not retry automatically.
+Run relevant deterministic checks before real Telegram integration/acceptance; report a skipped real test as unexecuted.
 
 Keep this skill version-matched to its package: update it when public tokens, operation contracts, configuration, CLI behavior, security boundaries, or verification guidance change.
-Keep linked skill files inside `skills/pde-desk-telegram/`; do not link to an external host path.
-
-The package `files` allowlist includes `skills`.
-Before publishing, inspect the artifact with `npm pack --dry-run` and confirm this directory is present.
-Do not add a postinstall hook or auto-mount the skill in a consuming host.
-
-A host may mount the installed skill under its own `.agents/skills` directory when it wants version-aligned guidance.

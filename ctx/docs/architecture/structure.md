@@ -1,29 +1,28 @@
 # Architecture Structure
 
 - Path: `ctx/docs/architecture/structure.md`
-- Changed: `20260820`
+- Changed: `20260821`
 
-## Current Boundary
+## Current Blocks
 
-The first executable runtime slice implements the following responsibility boundaries. The names below describe responsibilities and public contracts; they are not a promise that every boundary maps to one source module.
-
-## First-Iteration Architectural Blocks
-
-- **Shared Desk-operation boundary** — the public facade declares shared `Operation Descriptor` values with `operationId`, schemas, and handlers receiving `Desk Invocation`. A two-argument `execute(operation, input)` path remains explicitly transitional for the local harness.
-- **Telegram capability layer** — owns operation semantics: `telegram.account.getMe` and `telegram.message.send`, input validation, dispatch, and normalized outcomes. It does not authorize callers.
-- **TDLib adapter** — owns TDLib JSON commands and updates, client readiness, interactive authorization transitions, pending-message correlation with success, failure, deletion/loss, or timeout, and conversion between TDLib structures and capability-layer values.
-- **Bot API adapter** — owns Bot API request/response handling for `getMe` and `sendMessage`, credential redaction, normalization, and uncertain network-send outcomes.
-- **Identity routing seam** — owns only ephemeral explicit bindings from opaque External Identity to user/bot adapter and capability checks; it performs no discovery, persistence, default selection, or fallback.
-- **Telegram Desk trusted configuration/session boundary** — owns application credentials and TDLib's local database/files state; it is neither Desk input nor a Desk result.
-- **Trusted local CLI boundary** — contributes metadata-discovered `pde:desk:telegram:authorize` in the `pde:desk:telegram` namespace and resolves its command product only after explicit operator selection. It may collect phone, login-code, and 2FA values through TDLib's local interactive flow, but those values never enter a Desk request, a command argument, configuration, logs, or agent-visible output.
-- **CLI lifecycle plugin** — participates in the TeqFW host lifecycle through `onStartup()` and `onShutdown()`. It owns no process status, signal handler, Container, or additional authority; shutdown closes the adapter and settles its pending work.
-- **Test harness boundary** — keeps deterministic tests behind fake TDLib/Bot API boundaries; runs real integration against Test DC with dedicated state; and runs explicit Bot API acceptance against configured test chat or Production acceptance against internally verified Saved Messages. It is not a PDE transport and does not turn target discovery into a public Desk capability.
-- **Shared PDE contract boundary** — supplies generic Operation ID, External Identity, protocol-neutral request, and Desk invocation contracts from `@flancer32/pde-sdk`. The Desk must not define parallel versions or depend on `@flancer32/pde-runtime`, MCP, HTTP, CLI, or another transport implementation.
+- **Shared Desk-operation boundary** — public facade declares `Operation Descriptor` values with operation ID, schemas, and handlers receiving Desk Invocation. Two-argument `execute(operation, input)` is transitional local compatibility.
+- **Telegram Capability layer** — owns `telegram.account.getMe` / `telegram.message.send`, input validation, dispatch, and normalized outcomes. It does not authorize Clients.
+- **TDLib adapter** — owns TDLib commands/updates, readiness, local interactive Telegram setup, pending-message correlation, and conversion of TDLib structures.
+- **Bot API adapter** — owns Bot API `getMe`/`sendMessage`, credential redaction, normalization, and uncertain network-send outcomes.
+- **Identity routing seam** — ephemeral explicit `External Identity` mapping to user/bot adapter with no discovery, default, fallback, or policy decision.
+- **Trusted configuration/session boundary** — application credentials and TDLib database/files state, never Desk input/result.
+- **Trusted local CLI boundary** — metadata-discovered `pde:desk:telegram:authorize`; local Telegram session setup only.
+- **CLI lifecycle plugin** — TeqFW `onStartup()`/`onShutdown()` participation and adapter cleanup.
+- **Test harness boundary** — fakes, Test DC, and explicit Production acceptance; not PDE transport.
+- **Shared PDE contract boundary** — generic types from `@flancer32/pde-sdk`; package does not depend on Runtime, MCP, HTTP, or transport implementation.
 
 ## Responsibility Boundaries
 
-The Assistant selects an Operation ID and External Identity; PDE Runtime authorizes or rejects the complete request under the PDE Owner's policy before the Desk boundary. For this Desk, the PDE Owner is the represented Principal. The Telegram Desk trusted boundary resolves that External Identity as a Telegram Identity but never chooses or substitutes it. After authorization, it determines Telegram-specific compatibility and maps Telegram Identity → credential/session → adapter. In standalone development, the trusted local harness invokes the legacy facade directly; this does not define an authorization or integration protocol. A local operator may explicitly invoke `pde:desk:telegram:authorize` only to prepare the current TDLib session; it is not an alternate operation-dispatch route.
+In deployed model, Runtime authorizes complete Client request under Owner-controlled Delegation/policy before Desk boundary.
+Desk accepts only already authorized operation/Resource connection, resolves Telegram Identity → credential/session → adapter, determines technical compatibility, and executes.
+Standalone local harness invokes legacy facade directly only for setup/tests and does not define external authorization protocol.
+`pde:desk:telegram:authorize` prepares TDLib session only; it is not an operation-dispatch or Owner-access route.
 
 ## Remaining Non-Claims
 
-The implementation fixes the shared descriptor/handler boundary and DI component graph for this executable slice, but this document does not prescribe identity IDs, policy syntax, persistent identity storage, or deployment topology.
+Current implementation does not prescribe Client IDs, OAuth metadata, policy syntax, persistent Resource registry, Runtime storage, or deployment topology.

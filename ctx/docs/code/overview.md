@@ -7,6 +7,9 @@
 
 The package contains native ESM TeqFW components and CLI command products under `src/`, with separate Node.js tests under `test/`. `types.d.ts` owns Telegram-specific public/component types only; shared PDE↔Desk types belong to `@flancer32/pde-sdk`.
 
+The source package does not implement PDE Owner authentication/Session, trusted Client access, OAuth, Delegation/policy, or audit.
+In deployed integration Runtime must make that decision before calling the Desk; direct local facade use is trusted setup/test scaffolding only.
+
 ## Source Structure
 
 - `src/Api/Desk.mjs` — public DI-resolved Desk facade.
@@ -24,7 +27,7 @@ All DI-managed source modules use explicit canonical `__deps__`, default factory
 
 ## Code Invariants
 
-- Canonical Desk Invocation contains the selected non-secret External Identity separately from public operation input; neither contains credentials, session paths, or tokens. The two-argument legacy facade is transitional only.
+- Canonical Desk Invocation contains the selected non-secret Owner Resource connection (`External Identity`) separately from public operation input; it is not Client identity, an access token, Delegation, credential, or session. The two-argument legacy facade is transitional only.
 - `telegram.message.send` accepts only a stable integer chat identifier and non-empty plain text.
 - JavaScript-safe lossless Telegram identifiers are normalized to strings.
 - Public success requires final message identity, target chat, sender user ID, and exact text from correlated TDLib evidence.
