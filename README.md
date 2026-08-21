@@ -6,11 +6,11 @@ It is not an MCP tool, AI assistant, PDE Runtime, OAuth Authorization Server, or
 
 ## PDE boundary
 
-In the target PDE architecture, Runtime authenticates the Owner for an Owner Session and handles the delegated-access boundary.
+PDE Runtime authenticates the Owner for an Owner Session and handles the delegated-access boundary.
 For each protected request, Runtime validates the access token, establishes trusted Client/security context, evaluates the current Owner-controlled Delegation, and invokes a Desk only on allow.
 An access token is not a Delegation; a current Delegation can change or be revoked independently of token lifetime.
 
-Trusted Client identity is required where Runtime security decisions use it, but Runtime is not limited to one local Client-registration workflow.
+Trusted Client identity is established by Runtime from a validated access token; Runtime is not limited to one local Client-registration workflow.
 This package currently does not implement Owner authentication/Session, Client identity, OAuth, token validation, Delegation/revocation, audit, or central PDE authorization.
 Its public DI facade can be called directly by a trusted host, local setup command, or tests; that is a package fact, not proof that an untrusted Client has passed Runtime authorization.
 A consuming Runtime must put external capability requests behind its protected-resource authorization boundary.
@@ -35,13 +35,23 @@ A trusted TeqFW host can resolve `Pde_Desk_Telegram_Api_Desk$`:
 ```js
 const desk = await container.get('Pde_Desk_Telegram_Api_Desk$');
 const operations = desk.operations();
+// `authorization` below is created by Runtime only after it validates the
+// access token and current Owner Delegation. It is never client input.
 const outcome = await desk.execute('telegram.message.send', {
     chatId: '-1001234567890',
     text: 'plain text',
-}, {resourceConnection: 'opaque-test-fixture'});
+}, {
+    resourceConnection: 'opaque-test-fixture',
+    authorization: {
+        clientId: 'https://trusted-client.example/metadata.json',
+        capabilityId: 'telegram.message.send',
+        resource: 'telegram:chat:-1001234567890',
+        delegationId: 'runtime-decision-id',
+    },
+});
 ```
 
-Each descriptor declares a Desk operation, not permission to use it.
+Each descriptor declares a Desk operation plus the Capability/Resource it needs, not permission to use it.
 Runtime may project an operation as an MCP tool, but an MCP tool list never authorizes it.
 The Desk validates operation input, routes the selected Owner Resource Connection to TDLib or Bot API, and does not expose raw adapters or session material.
 `execute(operation, input)` without invocation remains a transitional local-harness compatibility path.
@@ -78,7 +88,8 @@ Keep `.env` and all `var/` state local and out of Git.
 | `teqfw-esm-validator src` | TeqFW ESM structure | none |
 
 Skipped real Telegram tests are not successful Telegram verification.
-No current Desk test proves PDE Owner authentication/Session, Client identity, OAuth, Delegation, or central authorization; those belong to Runtime integration.
+Desk tests prove its Resource-specific contract only.
+Runtime integration tests cover Owner authentication/Session, OAuth, token validation, Delegation, revocation, and central authorization.
 
 ## Security boundary
 

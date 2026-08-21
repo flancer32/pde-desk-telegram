@@ -7,6 +7,26 @@ import DeskService from '../../src/Service/Desk.mjs';
 const USER_RESOURCE_CONNECTION = 'test-fixture-user-resource-connection';
 const BOT_RESOURCE_CONNECTION = 'test-fixture-bot-resource-connection';
 
+/**
+ * Test-only representation of the safe result that a Runtime Authorizer
+ * creates. Desk tests never use a raw token or Client-provided authority.
+ *
+ * @param {string|undefined} resourceConnection
+ * @param {string} capabilityId
+ * @returns {Pde_Sdk_Desk_Invocation}
+ */
+function authorizedInvocation(resourceConnection, capabilityId) {
+    return {
+        resourceConnection,
+        authorization: {
+            clientId: 'https://runtime-test-client.example/metadata.json',
+            capabilityId,
+            resource: capabilityId === 'telegram.account.getMe' ? 'telegram:account' : 'telegram:chat:7',
+            delegationId: 'runtime-test-delegation',
+        },
+    };
+}
+
 function makeDesk() {
     const calls = [];
     const user = {
@@ -30,8 +50,8 @@ test('shared operation IDs route through the explicitly selected user or bot Res
     assert.equal(typeof getMe.handler, 'function');
     assert.equal(getMe.inputSchema.type, 'object');
     assert.equal(getMe.outputSchema.type, 'object');
-    const user = /** @type {Pde_Desk_Telegram_DeskOutcome} */ (await getMe.handler({}, {resourceConnection: USER_RESOURCE_CONNECTION, context: {source: 'unit'}}));
-    const bot = await desk.invoke('telegram.account.getMe', {}, {resourceConnection: BOT_RESOURCE_CONNECTION});
+    const user = /** @type {Pde_Desk_Telegram_DeskOutcome} */ (await getMe.handler({}, authorizedInvocation(USER_RESOURCE_CONNECTION, 'telegram.account.getMe')));
+    const bot = await desk.invoke('telegram.account.getMe', {}, authorizedInvocation(BOT_RESOURCE_CONNECTION, 'telegram.account.getMe'));
     assert.equal(user.result.userId, '10');
     assert.equal(bot.result.userId, '20');
     assert.deepEqual(calls, [['user', 'getMe'], ['bot', 'getMe']]);
@@ -39,16 +59,16 @@ test('shared operation IDs route through the explicitly selected user or bot Res
 
 test('Resource Connection is separate from operation input and no fallback occurs', async () => {
     const {desk, calls} = makeDesk();
-    const result = await desk.execute('telegram.message.send', {chatId: 7, text: 'bot only'}, {resourceConnection: BOT_RESOURCE_CONNECTION});
+    const result = await desk.execute('telegram.message.send', {chatId: 7, text: 'bot only'}, authorizedInvocation(BOT_RESOURCE_CONNECTION, 'telegram.message.send'));
     assert.equal(result.result.senderUserId, '20');
     assert.deepEqual(calls[0], ['bot', 'sendMessage', {chatId: '7', text: 'bot only'}]);
 
-    const unknown = await desk.invoke('telegram.account.getMe', {}, {resourceConnection: 'unknown-fixture-resource-connection'});
+    const unknown = await desk.invoke('telegram.account.getMe', {}, authorizedInvocation('unknown-fixture-resource-connection', 'telegram.account.getMe'));
     assert.equal(unknown.status, 'unavailable');
     assert.equal(unknown.error.code, 'TELEGRAM_RESOURCE_CONNECTION_NOT_CONFIGURED');
     assert.equal(calls.length, 1);
 
-    const missing = await desk.invoke('telegram.account.getMe', {}, {});
+    const missing = await desk.invoke('telegram.account.getMe', {}, authorizedInvocation(undefined, 'telegram.account.getMe'));
     assert.equal(missing.status, 'unavailable');
     assert.equal(missing.error.code, 'TELEGRAM_RESOURCE_CONNECTION_REQUIRED');
     assert.equal(calls.length, 1);
@@ -59,7 +79,7 @@ test('Resource Connection without operation capability returns a capability fail
     router.bind('get-me-only-fixture-resource-connection', {kind: 'user', adapter: {async getMe() { return {userId: '30'}; }}});
     const telegram = TelegramService({router, adapter: /** @type {Pde_Desk_Telegram_Adapter_Any} */ (/** @type {unknown} */ ({async getMe() { return {userId: '99'}; }}))});
     const desk = DeskService({telegram});
-    const result = await desk.invoke('telegram.message.send', {chatId: '7', text: 'unsupported'}, {resourceConnection: 'get-me-only-fixture-resource-connection'});
+    const result = await desk.invoke('telegram.message.send', {chatId: '7', text: 'unsupported'}, authorizedInvocation('get-me-only-fixture-resource-connection', 'telegram.message.send'));
     assert.equal(result.status, 'unavailable');
     assert.equal(result.error.code, 'TELEGRAM_CAPABILITY_UNSUPPORTED');
 });

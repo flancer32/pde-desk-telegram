@@ -27,7 +27,8 @@ All DI-managed source modules use explicit canonical `__deps__`, default factory
 
 ## Code Invariants
 
-- Canonical Desk Invocation contains selected non-secret Owner Resource Connection (`resourceConnection`) separately from public operation input; it is not Client identity, an access token, Delegation, credential, or session. The two-argument legacy facade is transitional only.
+- Canonical Desk Invocation contains selected non-secret Owner Resource Connection (`resourceConnection`) and Runtime-created safe authorization result separately from public operation input. Neither is a raw access token, credential, Owner Session, or Client-supplied Delegation. The two-argument legacy facade is transitional only.
+- Every descriptor supplies stable Capability/Resource metadata: account identity maps to `telegram:account`; a send maps to the exact normalized `telegram:chat:<chatId>` Resource. Runtime evaluates that metadata before calling the handler.
 - `telegram.message.send` accepts only a stable integer chat identifier and non-empty plain text.
 - JavaScript-safe lossless Telegram identifiers are normalized to strings.
 - Public success requires final message identity, target chat, sender user ID, and exact text from correlated TDLib evidence.

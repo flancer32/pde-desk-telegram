@@ -24,6 +24,11 @@ test('Desk declares and dispatches the two implemented operations', async () => 
     };
     const desk = makeDesk(telegram);
     assert.deepEqual(desk.operations().map((item) => item.operationId), ['telegram.account.getMe', 'telegram.message.send']);
+    const account = desk.operations()[0];
+    const send = desk.operations()[1];
+    assert.equal(account.authorization.capabilityId, 'telegram.account.getMe');
+    assert.equal(account.authorization.resource({}), 'telegram:account');
+    assert.equal(send.authorization.resource({chatId: '-100123'}), 'telegram:chat:-100123');
     assert.equal((await desk.execute('telegram.account.getMe')).status, 'success');
     const result = await desk.execute('telegram.message.send', {chatId: 123, text: 'hello'});
     assert.equal(result.status, 'success');

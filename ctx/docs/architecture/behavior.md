@@ -10,7 +10,7 @@ Canonical package path is shared descriptor handler flow:
 
 1. TeqFW host resolves `Pde_Desk_Telegram_Api_Desk$` through namespace metadata/DI.
 2. `operations()` returns descriptors for `telegram.account.getMe` and `telegram.message.send`.
-3. In deployed integration, Runtime supplies already authorized operation input and `Desk Invocation.resourceConnection` separately.
+3. In deployed integration, Runtime supplies already authorized operation input plus `Desk Invocation.resourceConnection` and its safe authorization result separately.
 4. Desk rejects undeclared operation/invalid input, resolves exact Resource Connection binding, and checks selected adapter compatibility.
 5. `telegram.account.getMe` calls TDLib or Bot API and returns normalized account identity.
 6. `telegram.message.send` calls selected adapter. TDLib result is pending evidence; Bot API response is terminal evidence.
@@ -30,11 +30,11 @@ Canonical package path is shared descriptor handler flow:
 This is setup-only.
 It does not create PDE Owner Session, authenticate an external Client, perform OAuth, or authorize a Desk operation.
 
-## Target Authorized Invocation Boundary
+## Authorized Invocation Boundary
 
 1. Client requests Telegram Capability over Owner Resource through Runtime.
 2. Runtime validates access token, establishes trusted Client context, and evaluates active Owner Delegation.
-3. On allow, Desk receives authorized `resourceConnection` through `@flancer32/pde-sdk`.
+3. On allow, Desk receives authorized `resourceConnection` and a safe authorization result through `@flancer32/pde-sdk`.
 4. Desk resolves Telegram Resource Connection → credential/session → adapter, checks technical compatibility, and executes.
 5. Technical incompatibility remains Desk execution failure, not Runtime authorization denial.
 

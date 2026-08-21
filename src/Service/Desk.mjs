@@ -96,6 +96,14 @@ function validateInput(operationId, input) {
  * @returns {Pde_Sdk_Operation_Descriptor}
  */
 function descriptor(operationId, schema, outputSchema, title, description, telegram) {
+    const authorization = Object.freeze({
+        capabilityId: operationId,
+        resource: (input) => {
+            if (operationId === ACCOUNT_OPERATION) return 'telegram:account';
+            const stableChatId = chatId(input.chatId);
+            return stableChatId ? `telegram:chat:${stableChatId}` : 'telegram:invalid-chat';
+        },
+    });
     /**
      * @param {Record<string, unknown>} input
      * @param {Pde_Sdk_Desk_Invocation} invocation
@@ -113,6 +121,10 @@ function descriptor(operationId, schema, outputSchema, title, description, teleg
         inputSchema: schema,
         outputSchema,
         annotations: Object.freeze({resourceConnectionAware: true}),
+        // This metadata identifies the bounded Owner Resource. Runtime owns
+        // the actual decision and only passes a safe authorization result to
+        // the handler after its current Delegation check succeeds.
+        authorization,
         handler,
     });
 }
