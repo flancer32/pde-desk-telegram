@@ -3,10 +3,10 @@
 ## Preserve the Boundary
 
 Before adding/changing Telegram Capability, define inputs, Resource scope, external side effects, failure modes, idempotency expectations, and verification in approved documentation.
-Do not use this package to invent PDE Owner authentication/Session, Client registration, OAuth, Delegation, or global policy.
+Do not use this package to invent PDE Owner authentication/Session, trusted Client identity, OAuth, Delegation, or global authorization.
 Runtime owns those boundaries; this Desk executes only the Resource-specific behavior after Runtime authorization.
 
-Keep `External Identity` as an opaque Owner Resource-connection selector.
+Keep `resourceConnection` as an opaque Owner Resource Connection selector.
 Do not promote it to Client identity, a token, Delegation, or credential profile.
 Do not add an authentication/authorization bypass for MCP, CLI, tests, or direct host invocation.
 

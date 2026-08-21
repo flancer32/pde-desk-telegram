@@ -3,8 +3,8 @@ import {test} from 'node:test';
 import BotApiAdapter from '../../src/Adapter/BotApi.mjs';
 import {createHost} from '../support/host.mjs';
 
-const ROUTER_TOKEN = 'Pde_Desk_Telegram_Service_IdentityRouter$';
-const TEST_EXTERNAL_IDENTITY = 'acceptance-bot-fixture-identity';
+const ROUTER_TOKEN = 'Pde_Desk_Telegram_Service_ResourceConnectionRouter$';
+const TEST_RESOURCE_CONNECTION = 'acceptance-bot-fixture-resource-connection';
 
 test('Bot API acceptance gets the bot identity and sends exactly one test message', async (t) => {
     const host = await createHost({loadEnvironment: true});
@@ -26,10 +26,10 @@ test('Bot API acceptance gets the bot identity and sends exactly one test messag
     assert.match(botIdentity.userId, /^\d+$/);
 
     const router = await host.container.get(ROUTER_TOKEN);
-    router.bind(TEST_EXTERNAL_IDENTITY, {kind: 'bot', adapter});
+    router.bind(TEST_RESOURCE_CONNECTION, {kind: 'bot', adapter});
     const desk = await host.container.get(host.deskToken);
     const text = `Personal Digital Embassy PDE Telegram Desk bot acceptance test ${new Date().toISOString()}`;
-    const sent = await desk.execute('telegram.message.send', {chatId: config.testChatId, text}, {externalIdentity: TEST_EXTERNAL_IDENTITY});
+    const sent = await desk.execute('telegram.message.send', {chatId: config.testChatId, text}, {resourceConnection: TEST_RESOURCE_CONNECTION});
     assert.equal(sent.status, 'success');
     assert.equal(sent.result.chatId, config.testChatId);
     assert.match(sent.result.messageId, /^-?\d+$/);
@@ -53,11 +53,11 @@ test('Bot API acceptance sends exactly one test message to the configured channe
     const adapter = BotApiAdapter({token: config.testBotToken});
     await adapter.getMe();
     const router = await host.container.get(ROUTER_TOKEN);
-    const identity = `${TEST_EXTERNAL_IDENTITY}-channel`;
-    router.bind(identity, {kind: 'bot', adapter});
+    const resourceConnection = `${TEST_RESOURCE_CONNECTION}-channel`;
+    router.bind(resourceConnection, {kind: 'bot', adapter});
     const desk = await host.container.get(host.deskToken);
     const text = `Personal Digital Embassy PDE Telegram Desk bot channel acceptance test ${new Date().toISOString()}`;
-    const sent = await desk.execute('telegram.message.send', {chatId: config.testChannelId, text}, {externalIdentity: identity});
+    const sent = await desk.execute('telegram.message.send', {chatId: config.testChannelId, text}, {resourceConnection});
     assert.equal(sent.status, 'success');
     assert.equal(sent.result.chatId, config.testChannelId);
     assert.match(sent.result.messageId, /^-?\d+$/);

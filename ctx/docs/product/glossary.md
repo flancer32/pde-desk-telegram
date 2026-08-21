@@ -5,15 +5,16 @@
 
 ## Core Terms
 
-- **Owner** — the one human represented by the containing PDE instance and authority controlling Telegram Resource connections through Runtime.
+- **Owner** — the one human represented by the containing PDE instance and authority controlling Telegram Resource Connections through Runtime.
 - **Owner Session** — Runtime-owned authenticated state for Owner administration; this Desk does not establish it.
 - **Client** — external software using Runtime-managed Delegation; this Desk does not authenticate or identify Clients.
-- **Delegation** — Owner-approved Runtime authority for a Client to use Capability over Resource. It is not a Desk operation or credential.
-- **PDE Runtime** — central Runtime responsible for Owner authentication/Session, trusted Client access, OAuth, Delegation/policy, and authorization before Desk execution.
-- **Telegram Desk / Desk** — module declaring Telegram operations, validating input, resolving authorized Owner Resource connection, executing through an adapter, and returning factual outcome.
-- **External Identity** — shared non-secret Owner Resource-connection selector supplied in Desk Invocation, not Client identity, token, Delegation, credential, or session.
-- **Telegram Identity** — Desk-internal specialization of selected External Identity for Telegram user/bot technical handling.
-- **Credential / Session** — trusted Desk-side secret material for a Telegram Identity.
+- **Delegation** — Owner-approved Runtime authority for a Client to use Capability over Resource. It is not a Desk operation, credential, or access token.
+- **Access Token** — credential accepted by PDE Protected Resource at the delegated-access boundary. It establishes trusted Client/security context but does not replace current Delegation evaluation.
+- **PDE Runtime** — central Runtime responsible for Owner authentication/Session, trusted Client access, OAuth, current Delegation evaluation, and authorization before Desk execution.
+- **Telegram Desk / Desk** — module declaring Telegram operations, validating input, resolving authorized Owner Resource Connection, executing through an adapter, and returning factual outcome.
+- **Resource Connection** — shared non-secret Owner Resource Connection selector supplied in Desk Invocation, not Client identity, token, Delegation, credential, or session.
+- **Telegram Resource Connection** — Desk-internal specialization of selected Resource Connection for Telegram user/bot technical handling.
+- **Credential / Session** — trusted Desk-side secret material for a Telegram Resource Connection.
 - **Resource** — Owner-controlled Telegram account/chat/channel or other Telegram target.
 - **Capability** — available kind of Telegram access/action, independent of authorization.
 - **Operation ID** — stable technical identifier of a declared Desk operation.
@@ -24,7 +25,7 @@
 
 - Never describe this package as the PDE Runtime.
 - Do not introduce Actor, external-user, or Principal roles.
-- Never equate Resource connection with Client identity, credential, or Delegation.
+- Never equate Resource Connection with Client identity, credential, or Delegation.
 - Supported/implemented Capability is not permitted Capability.
 - A Client never receives Telegram credentials because it invokes an operation.
 - `pde:desk:telegram:authorize` is Telegram setup, not Owner authentication or OAuth.

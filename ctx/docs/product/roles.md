@@ -6,33 +6,34 @@
 ## PDE / Desk Boundary
 
 PDE Runtime owns the complete access decision.
-The Desk receives only a Runtime-authorized invocation and does not define Owner authentication, Client identity, OAuth, Delegation, or policy dimensions.
+The Desk receives only a Runtime-authorized invocation and does not define Owner authentication, Client identity, OAuth, Delegation, or global authorization dimensions.
 
 ## Participants
 
 ### Owner
 
 The Owner is the one human represented by PDE.
-Through an Owner Session, the Owner controls Telegram Resource connections and approves/revokes Delegations in Runtime.
+Through an Owner Session, the Owner controls Telegram Resource Connections and approves/revokes Delegations in Runtime.
 
 ### Client
 
 Client is external software, for example an MCP client or custom application.
-It may use a Telegram Capability only after Runtime establishes trusted access and active Owner Delegation/policy permits the requested Resource/Capability.
+It may use a Telegram Capability only after Runtime establishes trusted Client context and current Owner Delegation permits the requested Resource/Capability.
+The Desk does not require or define one Client-registration mechanism.
 
 ### PDE Runtime
 
-Runtime establishes Owner Session, manages trusted Client/OAuth access, validates tokens, evaluates Delegation/policy, and invokes the Desk only on allow.
+Runtime establishes Owner Session, establishes trusted Client identity where required, validates tokens, evaluates current Delegation, and invokes the Desk only on allow.
 It does not resolve Telegram credentials or decide Telegram API compatibility.
 
 ### Telegram Desk
 
-The Desk declares operations, validates operation-specific input, resolves authorized `External Identity` as Telegram Identity inside trusted boundary, selects appropriate integration, determines compatibility, executes, and returns factual outcome.
-It must not choose a different Resource connection, expand authorization, or evaluate Delegation.
+The Desk declares operations, validates operation-specific input, resolves authorized `resourceConnection` as a Telegram Resource Connection inside trusted boundary, selects appropriate integration, determines compatibility, executes, and returns factual outcome.
+It must not choose a different Resource Connection, expand authorization, or evaluate Delegation.
 
 ### Telegram
 
-Telegram supplies identity-specific technical Capabilities and determines external results.
+Telegram supplies Resource Connection-specific technical Capabilities and determines external results.
 User connections use User API/MTProto via TDLib; bot connections use Bot API.
 
 ## Role Invariants

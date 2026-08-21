@@ -44,14 +44,14 @@ declare global {
     execute: (operation: Pde_Sdk_Operation_Id, input: object, invocation: Pde_Sdk_Desk_Invocation) => Promise<Pde_Desk_Telegram_DeskOutcome>,
     executeLegacy: (operation: Pde_Sdk_Operation_Id, input: object) => Promise<Pde_Desk_Telegram_DeskOutcome>,
   }>;
-  type Pde_Desk_Telegram_Identity_Router_Binding = Readonly<{
+  type Pde_Desk_Telegram_Resource_Connection_Router_Binding = Readonly<{
     kind: 'user'|'bot',
     adapter: Partial<Pde_Desk_Telegram_Adapter_Any>,
   }>;
-  type Pde_Desk_Telegram_Service_IdentityRouter = Readonly<{
-    bind: (externalIdentity: Pde_Sdk_External_Identity, binding: Pde_Desk_Telegram_Identity_Router_Binding) => void,
-    resolve: (externalIdentity: Pde_Sdk_External_Identity|undefined, operationId: Pde_Sdk_Operation_Id) => Pde_Desk_Telegram_Adapter_Any,
-    unbind: (externalIdentity: Pde_Sdk_External_Identity) => void,
+  type Pde_Desk_Telegram_Service_ResourceConnectionRouter = Readonly<{
+    bind: (resourceConnection: Pde_Sdk_Resource_Connection, binding: Pde_Desk_Telegram_Resource_Connection_Router_Binding) => void,
+    resolve: (resourceConnection: Pde_Sdk_Resource_Connection|undefined, operationId: Pde_Sdk_Operation_Id) => Pde_Desk_Telegram_Adapter_Any,
+    unbind: (resourceConnection: Pde_Sdk_Resource_Connection) => void,
   }>;
   type Pde_Desk_Telegram_Service_Desk = Readonly<{
     operations: () => ReadonlyArray<Pde_Sdk_Operation_Descriptor>,

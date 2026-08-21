@@ -5,7 +5,7 @@
 
 ## Runtime Model
 
-The project is a Node.js `>=20` native-ESM TeqFW package. It contributes a DI plugin and one trusted local command. `@teqfw/cli` is the process host for that local command; `@flancer32/pde-runtime` is the separate PDE Runtime that owns policy and authorized Desk execution. The Desk must not require that runtime implementation or its transport at runtime.
+The project is a Node.js `>=20` native-ESM TeqFW package. It contributes a DI plugin and one trusted local command. `@teqfw/cli` is the process host for that local command; `@flancer32/pde-runtime` is the separate PDE Runtime that owns central authorization and authorized Desk execution. The Desk must not require that runtime implementation or its transport at runtime.
 
 ## External Dependencies
 
@@ -16,7 +16,7 @@ The project is a Node.js `>=20` native-ESM TeqFW package. It contributes a DI pl
 - `@teqfw/cli@2.2.0` provides the package-local `teq` executable, metadata-driven command selection, and lifecycle shutdown.
 - `tdl@8.1.0` provides Node.js bindings to TDLib JSON.
 - `prebuilt-tdlib@0.1008066.0` supplies TDLib 1.8.66 `libtdjson` binaries; `TDJSON_PATH` can select a manually built library.
-- The TDLib user path requires a personal Telegram account and Telegram application credentials for real authorization. The Bot API path requires a BotFather token only in the explicit acceptance composition; future Telegram Identity kinds may require different trusted-boundary mechanisms.
+- The TDLib user path requires a personal Telegram account and Telegram application credentials for real authorization. The Bot API path requires a BotFather token only in the explicit acceptance composition; future Telegram Resource Connection kinds may require different trusted-boundary mechanisms.
 
 ## Configuration
 
@@ -27,7 +27,7 @@ The plugin reads the `PDE_DESK_TELEGRAM` cfg namespace. Safe external keys are:
 - `DATABASE_DIRECTORY`, `FILES_DIRECTORY` — persistent TDLib state roots.
 - `USE_TEST_DC` — Test DC selection.
 - `SEND_TIMEOUT_MS` — terminal send confirmation timeout.
-- `TEST_BOT_TOKEN` — optional BotFather-issued secret credential used only by explicit Bot API acceptance composition; it is not an External Identity, bot ID, chat ID, or Operation ID.
+- `TEST_BOT_TOKEN` — optional BotFather-issued secret credential used only by explicit Bot API acceptance composition; it is not a Resource Connection, bot ID, chat ID, or Operation ID.
 - `TEST_CHAT_ID` — target chat for the Bot API acceptance `sendMessage`; it is not a credential.
 - `TEST_CHANNEL_ID` — optional target channel for separate Bot API channel acceptance; it is not a credential.
 - `PRODUCTION_ACCEPTANCE` — explicit acceptance opt-in; Production acceptance still determines Saved Messages internally.

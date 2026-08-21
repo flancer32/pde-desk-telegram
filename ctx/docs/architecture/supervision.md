@@ -10,16 +10,17 @@ Agents may refine documents/implementation inside accepted boundaries but must s
 
 ## Mandatory Approval Cases
 
-Approval is required for new authority boundary, persistent state, external integration, public contract, Capability expansion, or any attempt to move Owner Session, OAuth, Client access, Delegation/policy, or audit into this Desk.
+Approval is required for new authority boundary, persistent state, external integration, public contract, Capability expansion, or any attempt to move Owner Session, OAuth, Client access, Delegation, or audit into this Desk.
 
 ## Drift Signals
 
 - Desk is described as Runtime, OAuth server, authorization service, AI assistant, or MCP tool.
 - Documentation introduces Actor, external-human-user, or Principal model.
 - Direct facade, CLI, MCP projection, or adapter is treated as Runtime authorization bypass.
-- `External Identity` becomes Client identity, a token, Delegation, credential, or implicit default.
+- `resourceConnection` becomes Client identity, a token, Delegation, credential, or implicit default.
+- A token is treated as current Delegation or as authorization to call this Desk without Runtime evaluation.
 - Credentials/session material appears in AI-visible outputs, logs, fixtures, or source control.
-- Desk selects/substitutes Resource connection/recipient or retries an uncertain send automatically.
+- Desk selects/substitutes Resource Connection/recipient or retries an uncertain send automatically.
 - Code introduces state/integration absent from product/architecture docs.
 
 ## Pre-Code Check Order
@@ -30,5 +31,3 @@ product
   → environment
   → code
 ```
-
-Read product overview/invariants first, then affected architecture boundary, environment constraints, and source-level documents.

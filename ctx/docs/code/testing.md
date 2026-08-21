@@ -30,7 +30,7 @@ Unit tests cover:
 - unrelated updates and concurrent sends; and
 - malformed adapter success data cannot produce false public success;
 - Bot API success, API rejection, malformed response, network failure, token redaction, and uncertain send semantics;
-- shared descriptor shape and explicit identity routing with no fallback;
+- shared descriptor shape and explicit Resource Connection routing with no fallback;
 - the finite `pde:desk:telegram:authorize` command delegates to a fake adapter, returns safe completion data, and does not own process status or adapter shutdown; and
 - lifecycle startup/shutdown uses only `onStartup()` and `onShutdown()`, with adapter cleanup reached through the host lifecycle.
 
@@ -42,7 +42,7 @@ CLI command unit tests use a fake adapter. They never perform interactive Telegr
 
 ## Real TDLib And Acceptance Truthfulness
 
-The Test DC, Bot API, and Production tests use their real adapters and do not replace them with mocks. If credentials, native runtime, distinct state directories, authorized session, or required chat are missing, the test is reported as `SKIP not executed` with the missing prerequisite. Bot chat and channel acceptance call `getMe`, bind one test-only opaque identity, and perform exactly one send without retry. Channel acceptance uses `TEST_CHANNEL_ID` and validates the Bot API `sender_chat` response shape. Secret values are never included in skip/error output.
+The Test DC, Bot API, and Production tests use their real adapters and do not replace them with mocks. If credentials, native runtime, distinct state directories, authorized session, or required chat are missing, the test is reported as `SKIP not executed` with the missing prerequisite. Bot chat and channel acceptance call `getMe`, bind one test-only opaque Resource Connection, and perform exactly one send without retry. Channel acceptance uses `TEST_CHANNEL_ID` and validates the Bot API `sender_chat` response shape. Secret values are never included in skip/error output.
 
 Production acceptance has an additional `PRODUCTION_ACCEPTANCE=true` opt-in, does not accept an arbitrary target, does not resend an uncertain request, and reports cleanup independently from proven send success.
 

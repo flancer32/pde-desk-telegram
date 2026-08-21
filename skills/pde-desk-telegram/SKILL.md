@@ -7,15 +7,15 @@ description: Use when integrating, configuring, testing, reviewing, or extending
 
 Use this skill for this package only.
 The consuming PDE Runtime's documentation, installed package source, metadata, and tests decide current integration.
-This skill describes a Telegram Desk boundary; it does not define PDE Owner authentication/Session, Client registration, OAuth, Delegation, or policy.
+This skill describes a Telegram Desk boundary; it does not define PDE Owner authentication/Session, trusted Client identity, OAuth, Delegation, or central authorization.
 
 ## Package Boundary
 
 The package exposes a Telegram Desk, not an MCP tool or authorization service.
-In deployed PDE integration, Runtime validates trusted Client access and makes the Owner-controlled Delegation/policy decision before calling a Desk operation.
-The public DI facade is usable by trusted hosts and tests; direct local invocation is not policy-enforced external protocol access.
+In deployed PDE integration, Runtime validates access token, establishes trusted Client context, and evaluates current Owner-controlled Delegation before calling a Desk operation.
+The public DI facade is usable by trusted hosts and tests; direct local invocation is not Runtime-enforced external protocol access.
 
-`externalIdentity` is the current non-secret Owner Resource-connection selector.
+`resourceConnection` is the current non-secret Owner Resource Connection selector.
 It is not Client identity, an OAuth token, Delegation, or secret credential.
 
 ## Apply

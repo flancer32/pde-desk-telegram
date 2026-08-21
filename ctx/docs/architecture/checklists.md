@@ -7,16 +7,17 @@
 
 - Is Owner consistently the only human principal?
 - Is Client consistently external software, not a human/user/Actor?
-- Does Runtime own Owner Session, OAuth, Client identity, Delegation/policy, and audit?
+- Does Runtime own Owner Session, OAuth, trusted Client identity, current Delegation evaluation, and audit?
 - Does the Desk receive only Runtime-authorized deployment invocation?
-- Is `External Identity` only Owner Resource connection, distinct from Client identity/token/Delegation/credential?
+- Is `resourceConnection` only an Owner Resource Connection, distinct from Client identity/token/Delegation/credential?
 - Does no Desk, CLI, MCP projection, or local harness path become a Client-facing authorization bypass?
 - Is implemented Telegram Capability distinguished from Runtime permission?
+- Is an access token kept distinct from Delegation, with current Delegation evaluated by Runtime?
 
 ## Technical Drift Diagnosis
 
 - Are credentials/session secrets confined to Desk trusted boundary?
-- Is target explicit before any send and are Resource connections never substituted?
+- Is target explicit before any send and are Resource Connections never substituted?
 - Does timeout/lost response remain uncertain without duplicate send?
 - Does change add persistent state, integration, or external side effect requiring approval?
 - Does package avoid Runtime implementation/transport dependency and preserve shared SDK contract boundary?

@@ -112,7 +112,7 @@ function descriptor(operationId, schema, outputSchema, title, description, teleg
         description,
         inputSchema: schema,
         outputSchema,
-        annotations: Object.freeze({identityAware: true}),
+        annotations: Object.freeze({resourceConnectionAware: true}),
         handler,
     });
 }
@@ -124,8 +124,8 @@ function descriptor(operationId, schema, outputSchema, title, description, teleg
  */
 export default function DeskService({telegram}) {
     const descriptors = Object.freeze([
-        descriptor(ACCOUNT_OPERATION, ACCOUNT_INPUT_SCHEMA, ACCOUNT_OUTPUT_SCHEMA, 'Get Telegram account identity', 'Get the identity represented by the selected Telegram External Identity.', telegram),
-        descriptor(SEND_OPERATION, SEND_INPUT_SCHEMA, SEND_OUTPUT_SCHEMA, 'Send a Telegram text message', 'Send plain text through the selected Telegram External Identity.', telegram),
+        descriptor(ACCOUNT_OPERATION, ACCOUNT_INPUT_SCHEMA, ACCOUNT_OUTPUT_SCHEMA, 'Get Telegram account identity', 'Get the account identity through the selected Telegram Resource Connection.', telegram),
+        descriptor(SEND_OPERATION, SEND_INPUT_SCHEMA, SEND_OUTPUT_SCHEMA, 'Send a Telegram text message', 'Send plain text through the selected Telegram Resource Connection.', telegram),
     ]);
     const byId = new Map(descriptors.map((item) => [item.operationId, item]));
 

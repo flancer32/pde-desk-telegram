@@ -3,7 +3,7 @@ import {test} from 'node:test';
 import {createHost} from '../support/host.mjs';
 
 const ADAPTER_TOKEN = 'Pde_Desk_Telegram_Adapter_Tdlib$';
-const ROUTER_TOKEN = 'Pde_Desk_Telegram_Service_IdentityRouter$';
+const ROUTER_TOKEN = 'Pde_Desk_Telegram_Service_ResourceConnectionRouter$';
 
 function fakeAdapter() {
     const state = {closeCalls: 0};
@@ -40,8 +40,8 @@ test('real TeqFW namespace metadata resolves the public Desk service through DI'
         const sent = await desk.execute('telegram.message.send', {chatId: '123', text: 'plugin test'});
         assert.deepEqual(sent.result, {chatId: '123', messageId: '7', senderUserId: '42', text: 'plugin test'});
         const router = await host.container.get(ROUTER_TOKEN);
-        router.bind('plugin-test-fixture-identity', {kind: 'user', adapter});
-        const canonical = await desk.execute('telegram.account.getMe', {}, {externalIdentity: 'plugin-test-fixture-identity'});
+        router.bind('plugin-test-fixture-resource-connection', {kind: 'user', adapter});
+        const canonical = await desk.execute('telegram.account.getMe', {}, {resourceConnection: 'plugin-test-fixture-resource-connection'});
         assert.deepEqual(canonical.result, {userId: '42', firstName: 'Ada'});
         const bridge = await host.container.get('Pde_Desk_Telegram_Bridge_Tdl$');
         assert.equal(typeof bridge.load, 'function');

@@ -2,7 +2,7 @@
 
 /**
  * @namespace Pde_Desk_Telegram_Service_Telegram
- * @description Telegram capability normalization over identity-specific adapters.
+ * @description Telegram capability normalization over Resource Connection-specific adapters.
  */
 
 const ACCOUNT_OPERATION = 'telegram.account.getMe';
@@ -46,7 +46,7 @@ function safeError(error, fallbackCode) {
  * @returns {boolean}
  */
 function configurationFailure(code) {
-    return code.startsWith('TELEGRAM_EXTERNAL_IDENTITY_') || code === 'TELEGRAM_CAPABILITY_UNSUPPORTED'
+    return code.startsWith('TELEGRAM_RESOURCE_CONNECTION_') || code === 'TELEGRAM_CAPABILITY_UNSUPPORTED'
         || code === 'TELEGRAM_NOT_READY' || code === 'TELEGRAM_CONFIGURATION_MISSING';
 }
 
@@ -81,7 +81,7 @@ async function executeWithAdapter(adapter, operation, input) {
 
 /**
  * @param {object} deps
- * @param {Pde_Desk_Telegram_Service_IdentityRouter=} deps.router
+ * @param {Pde_Desk_Telegram_Service_ResourceConnectionRouter=} deps.router
  * @param {Pde_Desk_Telegram_Adapter_Any} deps.adapter
  * @returns {Pde_Desk_Telegram_Service_Telegram}
  */
@@ -94,8 +94,8 @@ export default function TelegramService({router, adapter}) {
      */
     const execute = async function(operation, input, invocation) {
         try {
-            if (!router) throw makeError('TELEGRAM_EXTERNAL_IDENTITY_NOT_CONFIGURED', 'The Telegram identity router is not configured.');
-            const selected = router.resolve(invocation?.externalIdentity, operation);
+            if (!router) throw makeError('TELEGRAM_RESOURCE_CONNECTION_NOT_CONFIGURED', 'The Telegram Resource Connection router is not configured.');
+            const selected = router.resolve(invocation?.resourceConnection, operation);
             return await executeWithAdapter(selected, operation, input);
         } catch (error) {
             const normalized = safeError(error, operation === ACCOUNT_OPERATION ? 'TELEGRAM_GET_ME_FAILED' : 'TELEGRAM_SEND_FAILED');
@@ -106,7 +106,7 @@ export default function TelegramService({router, adapter}) {
         }
     };
 
-    // Transitional local harness path. It has no External Identity and is not the PDE-facing contract.
+    // Transitional local harness path. It has no Resource Connection and is not the PDE-facing contract.
     /**
      * @param {string} operation
      * @param {object} input
@@ -146,7 +146,7 @@ export default function TelegramService({router, adapter}) {
 
 export const __deps__ = Object.freeze({
     default: Object.freeze({
-        router: 'Pde_Desk_Telegram_Service_IdentityRouter$',
+        router: 'Pde_Desk_Telegram_Service_ResourceConnectionRouter$',
         adapter: 'Pde_Desk_Telegram_Adapter_Tdlib$',
     }),
 });

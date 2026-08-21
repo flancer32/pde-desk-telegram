@@ -5,13 +5,13 @@
 
 ## Authority and Security
 
-- Preserve narrow responsibility: Telegram Resource representation/execution, not PDE Owner Session, Client authentication, OAuth, Delegation, policy, or audit.
+- Preserve narrow responsibility: Telegram Resource representation/execution, not PDE Owner Session, Client authentication, OAuth, Delegation, or audit.
 - Treat Owner as the only human principal; do not add external-user, Actor, or Principal model.
 - Require deployed Desk execution to follow Runtime authorization.
 - Never provide an alternate Client-facing access/control route through Desk facade, CLI, MCP projection, or adapter.
-- Preserve `External Identity` as non-secret Owner Resource selector distinct from Client identity, token, Delegation, credential, and session.
+- Preserve `resourceConnection` as non-secret Owner Resource Connection selector distinct from Client identity, token, Delegation, credential, and session.
 - Do not expose Telegram credentials, login codes, 2FA values, authorization keys, TDLib state, or secret configuration in operation data/results/logs/prompts/fixtures.
-- Never substitute Resource connection, recipient, credential, or adapter to make denied/invalid work execute.
+- Never substitute Resource Connection, recipient, credential, or adapter to make denied/invalid work execute.
 
 ## Execution and Lifecycle
 
@@ -22,5 +22,5 @@
 
 ## Current-Implementation Constraint
 
-No documentation may claim this package implements Owner authentication/Session, Client registration, OAuth, token validation, Delegation/revocation, audit, or central Runtime authorization.
+No documentation may claim this package implements Owner authentication/Session, trusted Client identity, OAuth, token validation, Delegation/revocation, audit, or central Runtime authorization.
 Direct local invocation remains trusted testing/setup support only.

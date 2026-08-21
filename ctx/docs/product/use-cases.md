@@ -5,36 +5,36 @@
 
 ## Establish Owner-Controlled Telegram Representation
 
-The Owner configures one or more Telegram Resource connections through PDE Runtime administration.
-Expected outcome: connections are selectable as non-secret `External Identity` values while credentials/sessions remain only in Desk trusted boundary.
+The Owner configures one or more Telegram Resource Connections through PDE Runtime administration.
+Expected outcome: connections are selectable as non-secret `resourceConnection` values while credentials/sessions remain only in Desk trusted boundary.
 
 ## Authorize a Telegram Capability
 
 A Client requests a Capability and Resource through Runtime.
-Runtime validates trusted Client access and active Owner Delegation/policy before invoking the Desk.
-The Desk neither selects a Telegram Resource connection nor changes the authorization decision.
+Runtime validates the access token, establishes trusted Client context, and evaluates active Owner Delegation before invoking the Desk.
+The Desk neither selects a Telegram Resource Connection nor changes the authorization decision.
 
 ## Execute an Authorized Telegram Operation
 
-- **Goal:** execute exact authorized operation through selected Telegram Resource connection when implemented and technically compatible.
-- **Expected outcome:** Desk resolves `External Identity` internally, uses appropriate adapter/hidden credential material, and returns a factual result.
-- **Boundary:** Resource connection selection is not credential selection; Desk does not expose or accept tokens/sessions/secrets.
+- **Goal:** execute exact authorized operation through selected Telegram Resource Connection when implemented and technically compatible.
+- **Expected outcome:** Desk resolves `resourceConnection` internally, uses appropriate adapter/hidden credential material, and returns a factual result.
+- **Boundary:** Resource Connection selection is not credential selection; Desk does not expose or accept tokens/sessions/secrets.
 
 ## Reject Unsupported or Invalid Work
 
 Runtime rejects work outside active Delegation before Desk invocation.
-If authorization succeeds but Telegram connection is technically incompatible, Desk returns capability/execution failure rather than changing global policy.
+If authorization succeeds but Telegram connection is technically incompatible, Desk returns capability/execution failure rather than changing global authorization.
 Desk rejects undeclared/invalid operation data without Telegram execution.
 
 ## Current Iteration: Send Plain Text
 
 Current slice exposes `telegram.account.getMe` and `telegram.message.send` through selected TDLib user or Bot API bot connection.
-`External Identity` is passed through Desk Invocation, never as operation input or credential data.
+`resourceConnection` is passed through Desk Invocation, never as operation input or credential data.
 
 ## Use-Case Invariants
 
 - Implemented operation and Runtime permission remain distinct.
-- A request can select Owner Resource connection but never credential/session/token or Delegation configuration.
+- A request can select Owner Resource Connection but never credential/session/token or Delegation configuration.
 - Forwarded/direct local invocation does not prove deployed authorization.
 - Credentials remain inaccessible outside Desk trusted boundary.
 - Message sending waits for terminal TDLib evidence; timeout is uncertain and never automatically resent.

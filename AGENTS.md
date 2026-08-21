@@ -13,7 +13,7 @@ A Desk represents a category of Owner Resources and exposes related Capabilities
 
 ## PDE Boundary
 
-The consuming PDE Runtime owns Owner authentication and Owner Sessions, trusted Client registration/authentication, OAuth authorization/token handling, Delegation/revocation, audit, and central protected-resource authorization.
+The consuming PDE Runtime owns Owner authentication and Owner Sessions, trusted Client identity, OAuth authorization/token handling, Delegation/revocation, audit, and central protected-resource authorization.
 This Desk must not introduce a competing access model or Client-facing bypass.
 Direct local invocation is valid for trusted setup and tests only; it does not prove Runtime authorization exists or is bypass-safe in deployment.
 

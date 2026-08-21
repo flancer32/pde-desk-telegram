@@ -14,10 +14,14 @@ It is not a delegated-capability runtime, AI assistant, authorization service, o
 PDE represents exactly one human Owner.
 The Owner authenticates directly to Runtime and receives an Owner Session for control activity.
 External Clients are software; there are no external human users or Actor identities.
-Runtime owns trusted Client access, OAuth, Owner-controlled Delegation/policy, and audit.
+Runtime owns trusted Client identity, OAuth, Owner-controlled Delegation, and audit.
+
+For a protected request, Runtime validates access token, establishes trusted Client/security context, and evaluates current Delegation before invoking this Desk.
+The token is not Delegation.
+A trusted Client identity may come from a selected OAuth/client mechanism rather than one mandatory local registration workflow.
 
 The Telegram Desk receives an already authorized invocation in deployed Runtime integration.
-`External Identity` is a shared non-secret Owner Resource-connection selector specialized internally as a Telegram Identity.
+`resourceConnection` is a shared non-secret Owner Resource Connection selector specialized internally as a Telegram Resource Connection.
 It is not Client identity, access token, Delegation, Credential, or Session.
 
 ## Current Executable Iteration
@@ -32,7 +36,7 @@ The package depends on `@flancer32/pde-sdk`, not on Runtime implementation or tr
 ## Security Boundary
 
 Credentials, tokens, API secrets, TDLib database/files state, and authorization keys remain in the trusted Desk boundary.
-The Desk does not choose/replace the selected Resource connection, expose raw adapters, or decide PDE authorization.
+The Desk does not choose/replace the selected Resource Connection, expose raw adapters, or decide PDE authorization.
 
 ## Reading Angle
 

@@ -9,7 +9,7 @@
 - **Telegram Capability layer** — owns `telegram.account.getMe` / `telegram.message.send`, input validation, dispatch, and normalized outcomes. It does not authorize Clients.
 - **TDLib adapter** — owns TDLib commands/updates, readiness, local interactive Telegram setup, pending-message correlation, and conversion of TDLib structures.
 - **Bot API adapter** — owns Bot API `getMe`/`sendMessage`, credential redaction, normalization, and uncertain network-send outcomes.
-- **Identity routing seam** — ephemeral explicit `External Identity` mapping to user/bot adapter with no discovery, default, fallback, or policy decision.
+- **Resource Connection routing seam** — ephemeral explicit `resourceConnection` mapping to user/bot adapter with no discovery, default, fallback, or authorization decision.
 - **Trusted configuration/session boundary** — application credentials and TDLib database/files state, never Desk input/result.
 - **Trusted local CLI boundary** — metadata-discovered `pde:desk:telegram:authorize`; local Telegram session setup only.
 - **CLI lifecycle plugin** — TeqFW `onStartup()`/`onShutdown()` participation and adapter cleanup.
@@ -18,11 +18,11 @@
 
 ## Responsibility Boundaries
 
-In deployed model, Runtime authorizes complete Client request under Owner-controlled Delegation/policy before Desk boundary.
-Desk accepts only already authorized operation/Resource connection, resolves Telegram Identity → credential/session → adapter, determines technical compatibility, and executes.
+In deployed model, Runtime validates token, establishes trusted Client context, and evaluates the Owner-controlled current Delegation before Desk boundary.
+Desk accepts only already authorized operation/Resource Connection, resolves Telegram Resource Connection → credential/session → adapter, determines technical compatibility, and executes.
 Standalone local harness invokes legacy facade directly only for setup/tests and does not define external authorization protocol.
 `pde:desk:telegram:authorize` prepares TDLib session only; it is not an operation-dispatch or Owner-access route.
 
 ## Remaining Non-Claims
 
-Current implementation does not prescribe Client IDs, OAuth metadata, policy syntax, persistent Resource registry, Runtime storage, or deployment topology.
+Current implementation does not prescribe Client IDs, OAuth metadata, persistent Resource registry, Runtime storage, or deployment topology.

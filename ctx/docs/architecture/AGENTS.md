@@ -46,4 +46,4 @@ Does NOT define:
 ## Local Rules
 
 - Preserve project-specific nested architecture subdirectories such as runtime, state, integration, or lifecycle areas when they improve maintainability.
-- Refine the product identity model without prescribing an identity registry, policy syntax, transport, DTO, or adapter-routing implementation. Treat `@flancer32/pde-sdk` as the owner of shared PDE↔Desk contracts.
+- Refine the product identity model without prescribing a Client-identity registry, authorization evaluator internals, transport, DTO, or adapter-routing implementation. Treat `@flancer32/pde-sdk` as the owner of shared PDE↔Desk contracts.

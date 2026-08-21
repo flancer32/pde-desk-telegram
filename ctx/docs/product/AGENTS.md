@@ -19,11 +19,11 @@ Defines product identity, intended Capability surface, roles, Resource boundarie
 ## Level Boundary
 
 Defines product meaning and authority boundaries.
-Does not define transport, DTOs, policy syntax, persistence, source layout, or test infrastructure.
+Does not define transport, DTOs, authorization evaluator internals, persistence, source layout, or test infrastructure.
 
 ## Local Rules
 
 - Keep Capability availability, implementation coverage, and Owner-controlled permission distinct.
-- Treat Owner Session, trusted Client/OAuth access, Delegation/policy, Owner Resource connection, and Telegram credential/session as distinct concerns.
-- A current `External Identity` selects an Owner Resource connection; it is not Client identity, OAuth token, Delegation, or credential.
+- Treat Owner Session, trusted Client/OAuth access, Delegation, Owner Resource Connection, and Telegram credential/session as distinct concerns.
+- A current `resourceConnection` selects an Owner Resource Connection; it is not Client identity, OAuth token, Delegation, or credential.
 - Temporary local harness behavior must not redefine deployed PDE access architecture.

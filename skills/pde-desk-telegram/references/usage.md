@@ -13,12 +13,12 @@ const descriptor = operations.find((item) => item.operationId === 'telegram.mess
 const outcome = await descriptor.handler({
     chatId: '-1001234567890',
     text: 'Plain text',
-}, {externalIdentity: 'opaque-test-fixture'});
+}, {resourceConnection: 'opaque-test-fixture'});
 ```
 
 `operations()` is the current machine-readable declaration of Desk operations.
 Each descriptor has `operationId`, `inputSchema`, `outputSchema`, and a handler.
-Current `External Identity` is supplied through Desk Invocation, never operation input, and denotes an Owner Resource connection—not Client identity, OAuth token, Delegation, or credential.
+Current `resourceConnection` is supplied through Desk Invocation, never operation input, and denotes an Owner Resource Connection—not Client identity, OAuth token, Delegation, or credential.
 The old `execute(operation, input)` form is transitional local-harness compatibility.
 
 At the documented package version, `telegram.account.getMe` takes no input and `telegram.message.send` requires exactly `chatId` and non-empty plain `text`.
@@ -26,9 +26,9 @@ Verify those facts in the installed version before coupling a host to them.
 
 ## PDE Access Rule
 
-A host exposing Desk operations to external Clients must validate trusted Client access and obtain central Runtime Delegation/policy approval before Desk invocation.
+A host exposing Desk operations to external Clients must validate the access token, establish trusted Client context, and obtain current Runtime Delegation approval before Desk invocation.
 This package does not perform that check.
-MCP tool discovery, possession of a Client credential, and `externalIdentity` never independently authorize a Telegram action.
+MCP tool discovery, possession of a Client credential, and `resourceConnection` never independently authorize a Telegram action.
 
 Never pass Telegram credentials, login details, TDLib session paths, raw TDLib requests, or secrets as Desk operation data.
 
