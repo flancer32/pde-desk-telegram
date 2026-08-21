@@ -1,76 +1,88 @@
 # Personal Digital Embassy — Telegram Desk
 
-`@flancer32/pde-desk-telegram` is a TeqFW plugin that exposes a narrow, credential-isolated Telegram Desk for explicitly selected Telegram External Identities.
+`@flancer32/pde-desk-telegram` is a TeqFW **Telegram Desk** for Personal Digital Embassy.
+A Desk represents a class of the Owner's digital resources and can expose several related operations.
+It is not an MCP tool, an AI assistant, a PDE Runtime, or a global authorization service.
 
-This executable slice implements the same two operations for the supported identity-specific mechanisms:
+## PDE Boundary
+
+In the target PDE architecture, Runtime centrally authenticates the Owner for administration, authenticates external Actors/Clients, applies OAuth-style external access where appropriate, and evaluates Owner-controlled Grants/Policy before a Desk executes.
+The Desk must not create an alternative client-facing execution or authorization path.
+
+This package currently does not implement Owner authentication, external Actor/Client authentication, OAuth, Grants, revocation, audit, or central PDE authorization.
+Its public DI facade can be called directly by a trusted host, local setup command, or tests; that is a package fact, not proof that an untrusted Client has passed PDE policy.
+A consuming Runtime must place client-facing capability requests behind its central authorization boundary.
+
+The current `externalIdentity` invocation value is a non-secret Owner resource-connection selector, such as which configured Telegram identity is used for execution.
+It is not a PDE Actor, Client, Grant, OAuth identity, or Telegram credential.
+
+## Current Operations
+
+This executable slice implements the same two operations for supported identity-specific mechanisms:
 
 - `telegram.account.getMe`
 - `telegram.message.send`
 
-The package does not implement the PDE Runtime, authorization policy, a transport server, or assistant reasoning.
+The package is a milestone toward broader Telegram resource representation, not a permanent limit on Telegram capabilities.
 
-## TeqFW integration
+## TeqFW Integration
 
-The plugin publishes the `Pde_Desk_Telegram_` DI namespace. A TeqFW host can resolve `Pde_Desk_Telegram_Api_Desk$` and call:
+The plugin publishes DI namespace `Pde_Desk_Telegram_`.
+A trusted TeqFW host can resolve `Pde_Desk_Telegram_Api_Desk$`:
 
 ```js
 const desk = await container.get('Pde_Desk_Telegram_Api_Desk$');
-const operations = desk.operations(); // shared Operation Descriptors
+const operations = desk.operations();
 const outcome = await desk.execute('telegram.message.send', {
     chatId: '-1001234567890',
     text: 'plain text',
 }, {externalIdentity: 'opaque-test-fixture'});
 ```
 
-The Desk service validates shared-contract descriptors and inputs, routes the selected External Identity to either the TDLib user adapter or Bot API adapter, and never exposes raw adapters or session material. `execute(operation, input)` without an invocation remains a transitional local-harness compatibility path. A CLI lifecycle participant closes the native client when a TeqFW CLI host shuts down.
+Each descriptor is a Desk operation declaration, not a Grant.
+The Runtime may project an operation as an MCP tool, but an MCP tool list does not authorize it.
+The Desk validates its operation input, routes the selected Owner resource connection to TDLib or Bot API, and does not expose raw adapters or session material.
+`execute(operation, input)` without invocation remains a transitional local-harness compatibility path.
 
-## TDLib bridge
+## Trusted Telegram Setup
 
-The implementation uses DI-resolved `tdl@8.1.0` with `prebuilt-tdlib@0.1008066.0` (TDLib 1.8.66) on Ubuntu. `prebuilt-tdlib` supplies `libtdjson`; set `PDE_DESK_TELEGRAM__TDJSON_PATH` when using a locally built TDLib instead.
-
-TDLib application credentials and its persistent database/files directories are trusted-side configuration. They never appear in Desk operation input/output or normal logs.
-
-## Local Ubuntu setup
-
-Prerequisites are Node.js `>=20`, npm, a Telegram application `api_id`/`api_hash` from `my.telegram.org`, and the repository's native dependencies.
+The package uses DI-resolved `tdl@8.1.0` and `prebuilt-tdlib@0.1008066.0` on Ubuntu.
+TDLib application credentials and persistent database/files directories are trusted-side configuration.
+They never appear in Desk operation input/output or normal logs.
 
 ```sh
 npm install
 cp .env.example .env
-# edit .env with API_ID, API_HASH, and separate state directories
 npm exec -- teq pde:desk:telegram:authorize
 ```
 
-`pde:desk:telegram:authorize` is a trusted local setup command in the `pde:desk:telegram` CLI namespace. TeqFW CLI treats the command id as an opaque value; the namespace parts use `:` by convention. The command may interactively request the phone number, Telegram login code, and 2FA password through `tdl`, then persists authorization in the configured TDLib database/files directories. It does not expose those values to the Desk.
+`pde:desk:telegram:authorize` is a trusted local command for establishing a Telegram session with TDLib.
+It may request a phone number, Telegram login code, and 2FA password locally.
+This is authentication to Telegram for an Owner resource connection; it is not PDE Owner authentication and does not authenticate an external PDE Actor or Client.
 
-For a manually built Ubuntu TDLib, build `tdjson` according to the [official TDLib build instructions](https://tdlib.github.io/td/build.html), then set `TDJSON_PATH` to the resulting `libtdjson.so`. The prebuilt package is the default runtime for the pinned x86_64/arm64 supported platforms.
+Use separate Test DC and Production database/files directories.
+Keep `.env` and all `var/` state local and out of Git.
+`PDE_DESK_TELEGRAM__TEST_BOT_TOKEN`, test chat IDs, and TDLib state are secrets/configuration, never Actor identities or operation inputs.
 
-Use physically separate directories for Test DC and Production. Change `USE_TEST_DC`, `DATABASE_DIRECTORY`, and `FILES_DIRECTORY` together when switching environments. Keep `.env` and all `var/` state local; neither belongs in Git.
-
-`PDE_DESK_TELEGRAM__TEST_BOT_TOKEN` is an optional BotFather-issued secret used only by the explicit Bot API acceptance composition. `PDE_DESK_TELEGRAM__TEST_CHAT_ID` is its configured target. The token is never an External Identity, operation input, result, log, or error. The test binds one opaque fixture identity for the run; this does not define a canonical External Identity format.
-
-`PDE_DESK_TELEGRAM__TEST_CHANNEL_ID` is an optional separate target for Bot API channel acceptance. The bot must be an administrator with permission to post in the channel. Channel acceptance handles Telegram's `sender_chat` response shape and sends one message without retry.
-
-## Verification commands
+## Verification
 
 | Command | Scope | External side effects |
 | --- | --- | --- |
 | `npm test` | deterministic unit tests with fake TDLib | none |
-| `npm run test:plugin` | actual TeqFW namespace registry and DI resolution | none |
+| `npm run test:plugin` | TeqFW namespace registry and DI resolution | none |
 | `npm run test:integration` | real TDLib and Telegram Test DC, when configured | Test DC message |
-| `npm run test:acceptance` | explicit Bot API acceptance and Production host → plugin → Desk smoke test | one configured Bot API test-chat message; optional Production Saved Messages message |
+| `npm run test:acceptance` | explicit Bot API and Production host → plugin → Desk smoke tests | configured test message |
 | `npm run typecheck` | JavaScript/JSDoc checks | none |
 | `teqfw-esm-validator src` | TeqFW ESM structure | none |
 
-The real integration and acceptance tests skip as `not executed` when their required environment is unavailable. A skipped test is not a passing Telegram verification. Chat acceptance requires the bot token and `TEST_CHAT_ID`; channel acceptance requires the bot token and `TEST_CHANNEL_ID`. Each calls `getMe`, then sends exactly one timestamped message through the shared Desk handler path. It never retries an uncertain send. Production acceptance requires `PRODUCTION_ACCEPTANCE=true`, `USE_TEST_DC=false`, separate Production state, and a restored authorized session. It determines and verifies the authenticated Principal's Saved Messages chat internally.
+Skipped real Telegram tests are not successful Telegram verification.
+No current Desk test proves PDE Owner authentication, external authentication, OAuth, Grants, or central policy enforcement; those belong to the Runtime integration.
 
-## Security boundary
+## Security Boundary
 
-Telegram application credentials, login codes, 2FA passwords, authorization keys, and reusable TDLib session state remain on the trusted side. The Desk accepts only explicit operation data (`chatId` and plain `text` for sending). Authorization belongs to the host Runtime; implemented capability is not permission.
-
-## Product direction
-
-This repository is an experimental private MVP and a reusable Telegram Desk. The two-operation slice is a delivery milestone toward a broader programmable personal Telegram representation, not a permanent restriction to message sending.
+Telegram application credentials, login codes, 2FA passwords, authorization keys, and reusable TDLib session state remain inside the trusted Desk/host side.
+The Desk accepts explicit operation data only (`chatId` and plain `text` for sending).
+AI assistants and external Clients must never receive these secrets merely because they invoke a PDE capability.
 
 ## License
 
