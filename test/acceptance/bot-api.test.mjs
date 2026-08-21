@@ -3,7 +3,7 @@ import {test} from 'node:test';
 import BotApiAdapter from '../../src/Adapter/BotApi.mjs';
 import {createHost} from '../support/host.mjs';
 
-const ROUTER_TOKEN = 'Alarisa_Dcr_Tool_Telegram_Service_IdentityRouter$';
+const ROUTER_TOKEN = 'Pde_Desk_Telegram_Service_IdentityRouter$';
 const TEST_EXTERNAL_IDENTITY = 'acceptance-bot-fixture-identity';
 
 test('Bot API acceptance gets the bot identity and sends exactly one test message', async (t) => {
@@ -13,8 +13,8 @@ test('Bot API acceptance gets the bot identity and sends exactly one test messag
     });
     const config = await host.container.get(host.configToken);
     const missing = [];
-    if (!config.testBotToken) missing.push('ALARISA_DCR_TOOL_TELEGRAM__TEST_BOT_TOKEN');
-    if (!config.testChatId) missing.push('ALARISA_DCR_TOOL_TELEGRAM__TEST_CHAT_ID');
+    if (!config.testBotToken) missing.push('PDE_DESK_TELEGRAM__TEST_BOT_TOKEN');
+    if (!config.testChatId) missing.push('PDE_DESK_TELEGRAM__TEST_CHAT_ID');
     if (missing.length > 0) {
         t.skip(`not executed: missing Bot API acceptance prerequisite(s): ${missing.join(', ')}`);
         return;
@@ -27,9 +27,9 @@ test('Bot API acceptance gets the bot identity and sends exactly one test messag
 
     const router = await host.container.get(ROUTER_TOKEN);
     router.bind(TEST_EXTERNAL_IDENTITY, {kind: 'bot', adapter});
-    const tool = await host.container.get(host.toolToken);
-    const text = `Alarisa DCR Telegram Tool bot acceptance test ${new Date().toISOString()}`;
-    const sent = await tool.execute('telegram.message.send', {chatId: config.testChatId, text}, {externalIdentity: TEST_EXTERNAL_IDENTITY});
+    const desk = await host.container.get(host.deskToken);
+    const text = `Personal Digital Embassy PDE Telegram Desk bot acceptance test ${new Date().toISOString()}`;
+    const sent = await desk.execute('telegram.message.send', {chatId: config.testChatId, text}, {externalIdentity: TEST_EXTERNAL_IDENTITY});
     assert.equal(sent.status, 'success');
     assert.equal(sent.result.chatId, config.testChatId);
     assert.match(sent.result.messageId, /^-?\d+$/);
@@ -44,8 +44,8 @@ test('Bot API acceptance sends exactly one test message to the configured channe
     });
     const config = await host.container.get(host.configToken);
     const missing = [];
-    if (!config.testBotToken) missing.push('ALARISA_DCR_TOOL_TELEGRAM__TEST_BOT_TOKEN');
-    if (!config.testChannelId) missing.push('ALARISA_DCR_TOOL_TELEGRAM__TEST_CHANNEL_ID');
+    if (!config.testBotToken) missing.push('PDE_DESK_TELEGRAM__TEST_BOT_TOKEN');
+    if (!config.testChannelId) missing.push('PDE_DESK_TELEGRAM__TEST_CHANNEL_ID');
     if (missing.length > 0) {
         t.skip(`not executed: missing Bot API channel acceptance prerequisite(s): ${missing.join(', ')}`);
         return;
@@ -55,9 +55,9 @@ test('Bot API acceptance sends exactly one test message to the configured channe
     const router = await host.container.get(ROUTER_TOKEN);
     const identity = `${TEST_EXTERNAL_IDENTITY}-channel`;
     router.bind(identity, {kind: 'bot', adapter});
-    const tool = await host.container.get(host.toolToken);
-    const text = `Alarisa DCR Telegram Tool bot channel acceptance test ${new Date().toISOString()}`;
-    const sent = await tool.execute('telegram.message.send', {chatId: config.testChannelId, text}, {externalIdentity: identity});
+    const desk = await host.container.get(host.deskToken);
+    const text = `Personal Digital Embassy PDE Telegram Desk bot channel acceptance test ${new Date().toISOString()}`;
+    const sent = await desk.execute('telegram.message.send', {chatId: config.testChannelId, text}, {externalIdentity: identity});
     assert.equal(sent.status, 'success');
     assert.equal(sent.result.chatId, config.testChannelId);
     assert.match(sent.result.messageId, /^-?\d+$/);

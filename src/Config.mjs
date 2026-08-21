@@ -1,11 +1,11 @@
 // @ts-check
 
 /**
- * @namespace Alarisa_Dcr_Tool_Telegram_Config
+ * @namespace Pde_Desk_Telegram_Config
  * @description Normalized trusted configuration for the Telegram plugin.
  */
 
-const CONFIG_NAMESPACE = 'ALARISA_DCR_TOOL_TELEGRAM';
+const CONFIG_NAMESPACE = 'PDE_DESK_TELEGRAM';
 const DEFAULT_SEND_TIMEOUT_MS = 30000;
 
 /**
@@ -39,7 +39,7 @@ function booleanValue(value, fallback) {
 /**
  * @param {object} deps
  * @param {TeqFw_Cfg_Reader} deps.reader
- * @returns {Alarisa_Dcr_Tool_Telegram_Config}
+ * @returns {Pde_Desk_Telegram_Config}
  */
 export default function Config({reader}) {
     const raw = reader.get(CONFIG_NAMESPACE);

@@ -17,7 +17,7 @@ Use this branch for project knowledge and keep detailed ADSM methodology outside
 
 ## Level Map
 
-- `agent/` — project-local agent and tool materials outside the reusable ADSM baseline.
+- `agent/` — project-local agent and desk materials outside the reusable ADSM baseline.
 - `assets/` — visual, generated, rendered, or auxiliary artifacts that support documentation without defining authoritative meaning.
 - `docs/` — project-facing documentation and constraints.
 - `AGENTS.md` — level definition for `ctx/`.

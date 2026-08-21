@@ -1,13 +1,13 @@
 // @ts-check
 
 /**
- * @namespace Alarisa_Dcr_Tool_Telegram_Lifecycle
+ * @namespace Pde_Desk_Telegram_Lifecycle
  * @description TeqFW CLI lifecycle participant that closes TDLib resources.
  */
 
 /**
  * @param {object} deps
- * @param {Alarisa_Dcr_Tool_Telegram_Adapter_Tdlib} deps.adapter
+ * @param {Pde_Desk_Telegram_Adapter_Tdlib} deps.adapter
  * @returns {TeqFw_Cli_Api_Plugin}
  */
 export default function Lifecycle({adapter}) {
@@ -20,5 +20,5 @@ export default function Lifecycle({adapter}) {
 }
 
 export const __deps__ = Object.freeze({
-    default: Object.freeze({adapter: 'Alarisa_Dcr_Tool_Telegram_Adapter_Tdlib$'}),
+    default: Object.freeze({adapter: 'Pde_Desk_Telegram_Adapter_Tdlib$'}),
 });

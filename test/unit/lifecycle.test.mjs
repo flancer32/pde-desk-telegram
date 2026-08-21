@@ -4,7 +4,7 @@ import Lifecycle from '../../src/Lifecycle.mjs';
 
 test('CLI lifecycle keeps startup lazy and closes the adapter during shutdown', async () => {
     let closeCalls = 0;
-    const adapter = /** @type {Alarisa_Dcr_Tool_Telegram_Adapter_Tdlib} */ (/** @type {unknown} */ ({
+    const adapter = /** @type {Pde_Desk_Telegram_Adapter_Tdlib} */ (/** @type {unknown} */ ({
         async close() { closeCalls += 1; },
     }));
     const lifecycle = Lifecycle({

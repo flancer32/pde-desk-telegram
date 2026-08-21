@@ -1,7 +1,7 @@
 // @ts-check
 
 /**
- * @namespace Alarisa_Dcr_Tool_Telegram_Adapter_Tdlib
+ * @namespace Pde_Desk_Telegram_Adapter_Tdlib
  * @description TDLib client lifecycle, authorization, and message correlation adapter.
  */
 
@@ -39,7 +39,7 @@ function idString(value) {
 /**
  * @param {unknown} error
  * @param {string} fallbackCode
- * @returns {Alarisa_Dcr_Tool_Telegram_ErrorData}
+ * @returns {Pde_Desk_Telegram_ErrorData}
  */
 function safeError(error, fallbackCode) {
     if (error && typeof error === 'object') {
@@ -98,13 +98,13 @@ function normalizeSentMessage(message, expectedChatId, expectedText) {
 
 /**
  * @param {object} deps
- * @param {Alarisa_Dcr_Tool_Telegram_Bridge_Tdl} deps.bridge
- * @param {Alarisa_Dcr_Tool_Telegram_Config} deps.config
+ * @param {Pde_Desk_Telegram_Bridge_Tdl} deps.bridge
+ * @param {Pde_Desk_Telegram_Config} deps.config
  * @param {TeqFw_Log_Provider} deps.logger
- * @returns {Alarisa_Dcr_Tool_Telegram_Adapter_Tdlib}
+ * @returns {Pde_Desk_Telegram_Adapter_Tdlib}
  */
 export default function TdlibAdapter({bridge, config, logger}) {
-    const log = logger.forSource('Alarisa_Dcr_Tool_Telegram_Adapter_Tdlib');
+    const log = logger.forSource('Pde_Desk_Telegram_Adapter_Tdlib');
     let client;
     let initPromise;
     let authState;
@@ -434,8 +434,8 @@ export default function TdlibAdapter({bridge, config, logger}) {
 
 export const __deps__ = Object.freeze({
     default: Object.freeze({
-        bridge: 'Alarisa_Dcr_Tool_Telegram_Bridge_Tdl$',
-        config: 'Alarisa_Dcr_Tool_Telegram_Config$',
+        bridge: 'Pde_Desk_Telegram_Bridge_Tdl$',
+        config: 'Pde_Desk_Telegram_Config$',
         logger: 'TeqFw_Log_Provider$',
     }),
 });

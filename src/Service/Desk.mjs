@@ -1,8 +1,8 @@
 // @ts-check
 
 /**
- * @namespace Alarisa_Dcr_Tool_Telegram_Service_Tool
- * @description Shared DCR operation descriptors and transitional local dispatch.
+ * @namespace Pde_Desk_Telegram_Service_Desk
+ * @description Shared PDE operation descriptors and transitional local dispatch.
  */
 
 const ACCOUNT_OPERATION = 'telegram.account.getMe';
@@ -88,17 +88,17 @@ function validateInput(operationId, input) {
 
 /**
  * @param {string} operationId
- * @param {Alarisa_Dcr_Contract_Operation_Schema} schema
- * @param {Alarisa_Dcr_Contract_Operation_Schema} outputSchema
+ * @param {Pde_Sdk_Operation_Schema} schema
+ * @param {Pde_Sdk_Operation_Schema} outputSchema
  * @param {string} title
  * @param {string} description
- * @param {Alarisa_Dcr_Tool_Telegram_Service_Telegram} telegram
- * @returns {Alarisa_Dcr_Contract_Operation_Descriptor}
+ * @param {Pde_Desk_Telegram_Service_Telegram} telegram
+ * @returns {Pde_Sdk_Operation_Descriptor}
  */
 function descriptor(operationId, schema, outputSchema, title, description, telegram) {
     /**
      * @param {Record<string, unknown>} input
-     * @param {Alarisa_Dcr_Contract_Tool_Invocation} invocation
+     * @param {Pde_Sdk_Desk_Invocation} invocation
      * @returns {Promise<object>}
      */
     const handler = async function(input, invocation) {
@@ -119,17 +119,17 @@ function descriptor(operationId, schema, outputSchema, title, description, teleg
 
 /**
  * @param {object} deps
- * @param {Alarisa_Dcr_Tool_Telegram_Service_Telegram} deps.telegram
- * @returns {Alarisa_Dcr_Tool_Telegram_Service_Tool}
+ * @param {Pde_Desk_Telegram_Service_Telegram} deps.telegram
+ * @returns {Pde_Desk_Telegram_Service_Desk}
  */
-export default function ToolService({telegram}) {
+export default function DeskService({telegram}) {
     const descriptors = Object.freeze([
         descriptor(ACCOUNT_OPERATION, ACCOUNT_INPUT_SCHEMA, ACCOUNT_OUTPUT_SCHEMA, 'Get Telegram account identity', 'Get the identity represented by the selected Telegram External Identity.', telegram),
         descriptor(SEND_OPERATION, SEND_INPUT_SCHEMA, SEND_OUTPUT_SCHEMA, 'Send a Telegram text message', 'Send plain text through the selected Telegram External Identity.', telegram),
     ]);
     const byId = new Map(descriptors.map((item) => [item.operationId, item]));
 
-    /** @returns {ReadonlyArray<Alarisa_Dcr_Contract_Operation_Descriptor>} */
+    /** @returns {ReadonlyArray<Pde_Sdk_Operation_Descriptor>} */
     const operations = function() {
         return descriptors;
     };
@@ -137,28 +137,28 @@ export default function ToolService({telegram}) {
     /**
      * @param {string} operationId
      * @param {Record<string, unknown>} input
-     * @param {Alarisa_Dcr_Contract_Tool_Invocation} invocation
-     * @returns {Promise<Alarisa_Dcr_Tool_Telegram_ToolOutcome>}
+     * @param {Pde_Sdk_Desk_Invocation} invocation
+     * @returns {Promise<Pde_Desk_Telegram_DeskOutcome>}
      */
     const invoke = async function(operationId, input, invocation) {
         if (typeof operationId !== 'string') throw makeError('UNKNOWN_OPERATION', 'Operation identifier must be a string.');
         const item = byId.get(operationId);
-        if (!item) throw makeError('UNKNOWN_OPERATION', `Unknown Tool operation: ${operationId}.`);
-        if (!invocation || typeof invocation !== 'object') throw makeError('INVALID_INVOCATION', 'Tool Invocation is required.');
-        return /** @type {Promise<Alarisa_Dcr_Tool_Telegram_ToolOutcome>} */ (item.handler(validateInput(operationId, input), invocation));
+        if (!item) throw makeError('UNKNOWN_OPERATION', `Unknown Desk operation: ${operationId}.`);
+        if (!invocation || typeof invocation !== 'object') throw makeError('INVALID_INVOCATION', 'Desk Invocation is required.');
+        return /** @type {Promise<Pde_Desk_Telegram_DeskOutcome>} */ (item.handler(validateInput(operationId, input), invocation));
     };
 
     // Explicit compatibility facade for the pre-shared-contract local harness.
     /**
      * @param {string} operationId
      * @param {object=} input
-     * @param {Alarisa_Dcr_Contract_Tool_Invocation=} invocation
-     * @returns {Promise<Alarisa_Dcr_Tool_Telegram_ToolOutcome>}
+     * @param {Pde_Sdk_Desk_Invocation=} invocation
+     * @returns {Promise<Pde_Desk_Telegram_DeskOutcome>}
      */
     const execute = async function(operationId, input, invocation) {
         if (invocation !== undefined) return invoke(operationId, input, invocation);
         if (typeof operationId !== 'string') throw makeError('UNKNOWN_OPERATION', 'Operation identifier must be a string.');
-        if (!byId.has(operationId)) throw makeError('UNKNOWN_OPERATION', `Unknown Tool operation: ${operationId}.`);
+        if (!byId.has(operationId)) throw makeError('UNKNOWN_OPERATION', `Unknown Desk operation: ${operationId}.`);
         const normalized = validateInput(operationId, input);
         const legacyTelegram = /** @type {{executeLegacy?: (operation: string, value: object) => Promise<object>, getMe?: () => Promise<object>, send?: (value: object) => Promise<object>}} */ (telegram);
         const result = legacyTelegram.executeLegacy
@@ -173,5 +173,5 @@ export default function ToolService({telegram}) {
 }
 
 export const __deps__ = Object.freeze({
-    default: Object.freeze({telegram: 'Alarisa_Dcr_Tool_Telegram_Service_Telegram$'}),
+    default: Object.freeze({telegram: 'Pde_Desk_Telegram_Service_Telegram$'}),
 });

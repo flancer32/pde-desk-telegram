@@ -5,9 +5,9 @@ import Container from '@teqfw/di';
 import NamespaceRegistry from '@teqfw/di/node/registry/namespace';
 
 const projectRoot = path.resolve(fileURLToPath(new URL('../..', import.meta.url)));
-const TOOL_TOKEN = 'Alarisa_Dcr_Tool_Telegram_Api_Tool$';
-const ADAPTER_TOKEN = 'Alarisa_Dcr_Tool_Telegram_Adapter_Tdlib$';
-const CONFIG_TOKEN = 'Alarisa_Dcr_Tool_Telegram_Config$';
+const DESK_TOKEN = 'Pde_Desk_Telegram_Api_Desk$';
+const ADAPTER_TOKEN = 'Pde_Desk_Telegram_Adapter_Tdlib$';
+const CONFIG_TOKEN = 'Pde_Desk_Telegram_Config$';
 
 export async function createHost({mocks = {}, loadConfig = true, loadEnvironment = false, config = {}} = {}) {
     const container = new Container();
@@ -36,11 +36,11 @@ export async function createHost({mocks = {}, loadConfig = true, loadEnvironment
     return Object.freeze({
         container,
         namespaces,
-        toolToken: TOOL_TOKEN,
+        deskToken: DESK_TOKEN,
         adapterToken: ADAPTER_TOKEN,
         configToken: CONFIG_TOKEN,
         async close() {
-            const lifecycle = await container.get('Alarisa_Dcr_Tool_Telegram_Lifecycle$');
+            const lifecycle = await container.get('Pde_Desk_Telegram_Lifecycle$');
             await lifecycle.onShutdown();
         },
     });

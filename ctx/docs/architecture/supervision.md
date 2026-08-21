@@ -17,13 +17,13 @@ Agents may clarify existing boundaries, implement approved TeqFW components, and
 
 ## Mandatory Approval Cases
 
-Approval is required for any new authority boundary, state owner, external system, public contract, or capability expansion beyond the intentionally small current implementation milestone. Such expansion may grow Telegram coverage but must preserve the Tool's narrow responsibility.
+Approval is required for any new authority boundary, state owner, external system, public contract, or capability expansion beyond the intentionally small current implementation milestone. Such expansion may grow Telegram coverage but must preserve the Desk's narrow responsibility.
 
 ## Drift Signals
 
 - Credentials or session material appear in agent-visible outputs, logs, fixtures, or source control.
-- A tool component starts deciding natural-language intent or self-granting capabilities.
-- A tool component selects, substitutes, or silently corrects a Telegram Identity instead of executing the DCR-authorized selection.
+- A desk component starts deciding natural-language intent or self-granting capabilities.
+- A desk component selects, substitutes, or silently corrects a Telegram Identity instead of executing the PDE-authorized selection.
 - A recipient is guessed, substituted, or resolved after the external send.
 - A retry can duplicate a confirmed successful message.
 - Code introduces an owner, protocol, database, or integration absent from architecture documentation.

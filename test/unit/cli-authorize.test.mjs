@@ -14,10 +14,10 @@ function createLogger(records) {
     }))
 }
 
-test('dcr:tool:telegram:authorize delegates local authorization and reports only safe identity', async () => {
+test('pde:desk:telegram:authorize delegates local authorization and reports only safe identity', async () => {
     const records = [];
     let calls = 0;
-    const adapter = /** @type {Alarisa_Dcr_Tool_Telegram_Adapter_Tdlib} */ (/** @type {unknown} */ ({
+    const adapter = /** @type {Pde_Desk_Telegram_Adapter_Tdlib} */ (/** @type {unknown} */ ({
             async authorizeInteractive() {
                 calls += 1;
                 return {userId: '42', firstName: 'Ada'};
@@ -28,19 +28,19 @@ test('dcr:tool:telegram:authorize delegates local authorization and reports only
         logger: createLogger(records),
     });
 
-    assert.equal(command.id, 'dcr:tool:telegram:authorize');
+    assert.equal(command.id, 'pde:desk:telegram:authorize');
     assert.equal(command.lifetime, 'finite');
     assert.deepEqual(await command.execute({}), {userId: '42'});
     assert.equal(calls, 1);
     assert.deepEqual(records, [{
-        source: 'Alarisa_Dcr_Tool_Telegram_Cli_Command_Telegram_Authorize',
+        source: 'Pde_Desk_Telegram_Cli_Command_Telegram_Authorize',
         message: 'Telegram authorization is ready.',
         data: {userId: '42'},
     }]);
 });
 
-test('dcr:tool:telegram:authorize rejects an invalid authorization identity', async () => {
-    const adapter = /** @type {Alarisa_Dcr_Tool_Telegram_Adapter_Tdlib} */ (/** @type {unknown} */ ({
+test('pde:desk:telegram:authorize rejects an invalid authorization identity', async () => {
+    const adapter = /** @type {Pde_Desk_Telegram_Adapter_Tdlib} */ (/** @type {unknown} */ ({
         async authorizeInteractive() { return {}; },
     }));
     const command = Authorize({

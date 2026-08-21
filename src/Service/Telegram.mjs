@@ -1,7 +1,7 @@
 // @ts-check
 
 /**
- * @namespace Alarisa_Dcr_Tool_Telegram_Service_Telegram
+ * @namespace Pde_Desk_Telegram_Service_Telegram
  * @description Telegram capability normalization over identity-specific adapters.
  */
 
@@ -28,7 +28,7 @@ function stableId(value) {
 /**
  * @param {unknown} error
  * @param {string} fallbackCode
- * @returns {Alarisa_Dcr_Tool_Telegram_ErrorData}
+ * @returns {Pde_Desk_Telegram_ErrorData}
  */
 function safeError(error, fallbackCode) {
     if (error && typeof error === 'object') {
@@ -81,15 +81,15 @@ async function executeWithAdapter(adapter, operation, input) {
 
 /**
  * @param {object} deps
- * @param {Alarisa_Dcr_Tool_Telegram_Service_IdentityRouter=} deps.router
- * @param {Alarisa_Dcr_Tool_Telegram_Adapter_Any} deps.adapter
- * @returns {Alarisa_Dcr_Tool_Telegram_Service_Telegram}
+ * @param {Pde_Desk_Telegram_Service_IdentityRouter=} deps.router
+ * @param {Pde_Desk_Telegram_Adapter_Any} deps.adapter
+ * @returns {Pde_Desk_Telegram_Service_Telegram}
  */
 export default function TelegramService({router, adapter}) {
     /**
      * @param {string} operation
      * @param {object} input
-     * @param {Alarisa_Dcr_Contract_Tool_Invocation} invocation
+     * @param {Pde_Sdk_Desk_Invocation} invocation
      * @returns {Promise<object>}
      */
     const execute = async function(operation, input, invocation) {
@@ -106,7 +106,7 @@ export default function TelegramService({router, adapter}) {
         }
     };
 
-    // Transitional local harness path. It has no External Identity and is not the DCR-facing contract.
+    // Transitional local harness path. It has no External Identity and is not the PDE-facing contract.
     /**
      * @param {string} operation
      * @param {object} input
@@ -125,7 +125,7 @@ export default function TelegramService({router, adapter}) {
     };
 
     /**
-     * @param {Alarisa_Dcr_Contract_Tool_Invocation=} invocation
+     * @param {Pde_Sdk_Desk_Invocation=} invocation
      * @returns {Promise<object>}
      */
     const getMe = function(invocation) {
@@ -134,7 +134,7 @@ export default function TelegramService({router, adapter}) {
 
     /**
      * @param {object} input
-     * @param {Alarisa_Dcr_Contract_Tool_Invocation=} invocation
+     * @param {Pde_Sdk_Desk_Invocation=} invocation
      * @returns {Promise<object>}
      */
     const send = function(input, invocation) {
@@ -146,7 +146,7 @@ export default function TelegramService({router, adapter}) {
 
 export const __deps__ = Object.freeze({
     default: Object.freeze({
-        router: 'Alarisa_Dcr_Tool_Telegram_Service_IdentityRouter$',
-        adapter: 'Alarisa_Dcr_Tool_Telegram_Adapter_Tdlib$',
+        router: 'Pde_Desk_Telegram_Service_IdentityRouter$',
+        adapter: 'Pde_Desk_Telegram_Adapter_Tdlib$',
     }),
 });

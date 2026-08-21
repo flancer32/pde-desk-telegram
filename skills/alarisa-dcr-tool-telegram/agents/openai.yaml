@@ -1,4 +1,0 @@
-interface:
-  display_name: "Alarisa Telegram DCR Tool"
-  short_description: "Use the Telegram DCR Tool package safely"
-  default_prompt: "Use $alarisa-dcr-tool-telegram for the Telegram Tool; apply $alarisa-dcr-runtime for shared DCR boundaries."

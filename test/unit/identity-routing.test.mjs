@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import IdentityRouter from '../../src/Service/IdentityRouter.mjs';
 import TelegramService from '../../src/Service/Telegram.mjs';
-import ToolService from '../../src/Service/Tool.mjs';
+import DeskService from '../../src/Service/Desk.mjs';
 
 const USER_IDENTITY = 'test-fixture-user-identity';
 const BOT_IDENTITY = 'test-fixture-bot-identity';
@@ -21,34 +21,34 @@ function makeTool() {
     router.bind(USER_IDENTITY, {kind: 'user', adapter: user});
     router.bind(BOT_IDENTITY, {kind: 'bot', adapter: bot});
     const telegram = TelegramService({router, adapter: user});
-    return {tool: ToolService({telegram}), calls};
+    return {desk: DeskService({telegram}), calls};
 }
 
 test('shared operation IDs route through the explicitly selected user or bot identity', async () => {
-    const {tool, calls} = makeTool();
-    const getMe = tool.operations().find((item) => item.operationId === 'telegram.account.getMe');
+    const {desk, calls} = makeTool();
+    const getMe = desk.operations().find((item) => item.operationId === 'telegram.account.getMe');
     assert.equal(typeof getMe.handler, 'function');
     assert.equal(getMe.inputSchema.type, 'object');
     assert.equal(getMe.outputSchema.type, 'object');
-    const user = /** @type {Alarisa_Dcr_Tool_Telegram_ToolOutcome} */ (await getMe.handler({}, {externalIdentity: USER_IDENTITY, context: {source: 'unit'}}));
-    const bot = await tool.invoke('telegram.account.getMe', {}, {externalIdentity: BOT_IDENTITY});
+    const user = /** @type {Pde_Desk_Telegram_DeskOutcome} */ (await getMe.handler({}, {externalIdentity: USER_IDENTITY, context: {source: 'unit'}}));
+    const bot = await desk.invoke('telegram.account.getMe', {}, {externalIdentity: BOT_IDENTITY});
     assert.equal(user.result.userId, '10');
     assert.equal(bot.result.userId, '20');
     assert.deepEqual(calls, [['user', 'getMe'], ['bot', 'getMe']]);
 });
 
 test('invocation identity is separate from operation input and no identity fallback occurs', async () => {
-    const {tool, calls} = makeTool();
-    const result = await tool.execute('telegram.message.send', {chatId: 7, text: 'bot only'}, {externalIdentity: BOT_IDENTITY});
+    const {desk, calls} = makeTool();
+    const result = await desk.execute('telegram.message.send', {chatId: 7, text: 'bot only'}, {externalIdentity: BOT_IDENTITY});
     assert.equal(result.result.senderUserId, '20');
     assert.deepEqual(calls[0], ['bot', 'sendMessage', {chatId: '7', text: 'bot only'}]);
 
-    const unknown = await tool.invoke('telegram.account.getMe', {}, {externalIdentity: 'unknown-fixture-identity'});
+    const unknown = await desk.invoke('telegram.account.getMe', {}, {externalIdentity: 'unknown-fixture-identity'});
     assert.equal(unknown.status, 'unavailable');
     assert.equal(unknown.error.code, 'TELEGRAM_EXTERNAL_IDENTITY_NOT_CONFIGURED');
     assert.equal(calls.length, 1);
 
-    const missing = await tool.invoke('telegram.account.getMe', {}, {});
+    const missing = await desk.invoke('telegram.account.getMe', {}, {});
     assert.equal(missing.status, 'unavailable');
     assert.equal(missing.error.code, 'TELEGRAM_EXTERNAL_IDENTITY_REQUIRED');
     assert.equal(calls.length, 1);
@@ -57,9 +57,9 @@ test('invocation identity is separate from operation input and no identity fallb
 test('identity without operation capability returns a capability failure', async () => {
     const router = IdentityRouter();
     router.bind('get-me-only-fixture', {kind: 'user', adapter: {async getMe() { return {userId: '30'}; }}});
-    const telegram = TelegramService({router, adapter: /** @type {Alarisa_Dcr_Tool_Telegram_Adapter_Any} */ (/** @type {unknown} */ ({async getMe() { return {userId: '99'}; }}))});
-    const tool = ToolService({telegram});
-    const result = await tool.invoke('telegram.message.send', {chatId: '7', text: 'unsupported'}, {externalIdentity: 'get-me-only-fixture'});
+    const telegram = TelegramService({router, adapter: /** @type {Pde_Desk_Telegram_Adapter_Any} */ (/** @type {unknown} */ ({async getMe() { return {userId: '99'}; }}))});
+    const desk = DeskService({telegram});
+    const result = await desk.invoke('telegram.message.send', {chatId: '7', text: 'unsupported'}, {externalIdentity: 'get-me-only-fixture'});
     assert.equal(result.status, 'unavailable');
     assert.equal(result.error.code, 'TELEGRAM_CAPABILITY_UNSUPPORTED');
 });

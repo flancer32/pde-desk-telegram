@@ -1,17 +1,17 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import TelegramService from '../../src/Service/Telegram.mjs';
-import ToolService from '../../src/Service/Tool.mjs';
+import DeskService from '../../src/Service/Desk.mjs';
 
 function makeService(adapter) {
     return TelegramService({adapter});
 }
 
 function makeTool(telegram) {
-    return ToolService({telegram});
+    return DeskService({telegram});
 }
 
-test('Tool declares and dispatches the two implemented operations', async () => {
+test('Desk declares and dispatches the two implemented operations', async () => {
     let received;
     const telegram = {
         getMe: async function() {
@@ -22,20 +22,20 @@ test('Tool declares and dispatches the two implemented operations', async () => 
             return {status: 'success', result: {chatId: input.chatId, messageId: '9', senderUserId: '42', text: input.text}};
         },
     };
-    const tool = makeTool(telegram);
-    assert.deepEqual(tool.operations().map((item) => item.operationId), ['telegram.account.getMe', 'telegram.message.send']);
-    assert.equal((await tool.execute('telegram.account.getMe')).status, 'success');
-    const result = await tool.execute('telegram.message.send', {chatId: 123, text: 'hello'});
+    const desk = makeTool(telegram);
+    assert.deepEqual(desk.operations().map((item) => item.operationId), ['telegram.account.getMe', 'telegram.message.send']);
+    assert.equal((await desk.execute('telegram.account.getMe')).status, 'success');
+    const result = await desk.execute('telegram.message.send', {chatId: 123, text: 'hello'});
     assert.equal(result.status, 'success');
     assert.deepEqual(received, {chatId: '123', text: 'hello'});
 });
 
-test('Tool rejects unknown operations and invalid inputs deterministically', async () => {
-    const tool = makeTool({getMe: async function() { return {status: 'unavailable'}; }, send: async function() { return {status: 'success'}; }});
-    await assert.rejects(tool.execute('telegram.unknown'), {code: 'UNKNOWN_OPERATION'});
-    await assert.rejects(tool.execute('telegram.message.send', {chatId: 'not-an-id', text: 'x'}), {code: 'INVALID_INPUT'});
-    await assert.rejects(tool.execute('telegram.message.send', {chatId: '1', text: '   '}), {code: 'INVALID_INPUT'});
-    await assert.rejects(tool.execute('telegram.message.send', {chatId: '1', text: 'x', extra: true}), {code: 'INVALID_INPUT'});
+test('Desk rejects unknown operations and invalid inputs deterministically', async () => {
+    const desk = makeTool({getMe: async function() { return {status: 'unavailable'}; }, send: async function() { return {status: 'success'}; }});
+    await assert.rejects(desk.execute('telegram.unknown'), {code: 'UNKNOWN_OPERATION'});
+    await assert.rejects(desk.execute('telegram.message.send', {chatId: 'not-an-id', text: 'x'}), {code: 'INVALID_INPUT'});
+    await assert.rejects(desk.execute('telegram.message.send', {chatId: '1', text: '   '}), {code: 'INVALID_INPUT'});
+    await assert.rejects(desk.execute('telegram.message.send', {chatId: '1', text: 'x', extra: true}), {code: 'INVALID_INPUT'});
 });
 
 test('Telegram service normalizes identity and unavailable state', async () => {

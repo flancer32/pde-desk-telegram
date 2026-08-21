@@ -1,14 +1,14 @@
 // @ts-check
 
 /**
- * @namespace Alarisa_Dcr_Tool_Telegram_Adapter_BotApi
+ * @namespace Pde_Desk_Telegram_Adapter_BotApi
  * @description Minimal Telegram Bot API adapter for identity-specific execution.
  */
 
 /**
  * @param {string} token
  * @param {string} fallback
- * @returns {Alarisa_Dcr_Tool_Telegram_ErrorData}
+ * @returns {Pde_Desk_Telegram_ErrorData}
  */
 function errorData(token, fallback) {
     return {code: fallback, message: token ? fallback.replaceAll(token, '[REDACTED]') : fallback};
@@ -28,7 +28,7 @@ function idString(value) {
  * @param {unknown} error
  * @param {string} token
  * @param {string} fallback
- * @returns {Alarisa_Dcr_Tool_Telegram_ErrorData}
+ * @returns {Pde_Desk_Telegram_ErrorData}
  */
 function safeError(error, token, fallback) {
     const message = error && typeof error === 'object' && typeof /** @type {{message?: unknown}} */ (error).message === 'string'
@@ -49,7 +49,7 @@ function record(value) {
  * @param {object} deps
  * @param {string} deps.token
  * @param {typeof fetch=} deps.fetch
- * @returns {Alarisa_Dcr_Tool_Telegram_Adapter_BotApi}
+ * @returns {Pde_Desk_Telegram_Adapter_BotApi}
  */
 export default function BotApiAdapter({token, fetch}) {
     const fetchImpl = fetch ?? globalThis.fetch;
@@ -96,7 +96,7 @@ export default function BotApiAdapter({token, fetch}) {
         return {status: 'success', result: body.result};
     };
 
-    /** @returns {Promise<Alarisa_Dcr_Tool_Telegram_Identity>} */
+    /** @returns {Promise<Pde_Desk_Telegram_Identity>} */
     const getMe = async function() {
         const outcome = await request('getMe', {}, false);
         if (outcome.status !== 'success') {
@@ -118,7 +118,7 @@ export default function BotApiAdapter({token, fetch}) {
     };
 
     /**
-     * @param {Alarisa_Dcr_Tool_Telegram_Message_Input} input
+     * @param {Pde_Desk_Telegram_Message_Input} input
      * @returns {Promise<object>}
      */
     const sendMessage = async function(input) {

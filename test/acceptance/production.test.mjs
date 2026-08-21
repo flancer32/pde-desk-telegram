@@ -10,7 +10,7 @@ test('production acceptance starts at TeqFW host and sends only to Principal Sav
     });
     const config = await host.container.get(host.configToken);
     const missing = [];
-    if (!config.productionAcceptance) missing.push('ALARISA_DCR_TOOL_TELEGRAM__PRODUCTION_ACCEPTANCE=true');
+    if (!config.productionAcceptance) missing.push('PDE_DESK_TELEGRAM__PRODUCTION_ACCEPTANCE=true');
     if (config.useTestDc) missing.push('production configuration with USE_TEST_DC=false');
     if (!config.apiId || !config.apiHash) missing.push('Telegram API credentials');
     if (!config.databaseDirectory || !config.filesDirectory) missing.push('separate Production database/files directories');
@@ -18,17 +18,17 @@ test('production acceptance starts at TeqFW host and sends only to Principal Sav
         t.skip(`not executed: missing Production acceptance prerequisite(s): ${missing.join(', ')}`);
         return;
     }
-    const tool = await host.container.get(host.toolToken);
-    assert.deepEqual(tool.operations().map((item) => item.id), ['telegram.account.getMe', 'telegram.message.send']);
-    const identity = await tool.execute('telegram.account.getMe');
+    const desk = await host.container.get(host.deskToken);
+    assert.deepEqual(desk.operations().map((item) => item.id), ['telegram.account.getMe', 'telegram.message.send']);
+    const identity = await desk.execute('telegram.account.getMe');
     if (identity.status !== 'success') {
         t.skip(`not executed: Production session is not authorized or TDLib is unavailable (${identity.error?.code ?? identity.status})`);
         return;
     }
     const adapter = await host.container.get(host.adapterToken);
     const chatId = await adapter.getSelfChatId();
-    const text = `alarisa-telegram-acceptance-${randomUUID()}`;
-    const sent = await tool.execute('telegram.message.send', {chatId, text});
+    const text = `pde-telegram-acceptance-${randomUUID()}`;
+    const sent = await desk.execute('telegram.message.send', {chatId, text});
     if (sent.status !== 'success') {
         t.skip(`not executed: terminal Production send was not observed (${sent.error?.code ?? sent.status}); no automatic resend was attempted`);
         return;

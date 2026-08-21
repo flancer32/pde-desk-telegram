@@ -2,17 +2,17 @@
 
 ## Host Integration
 
-Install `@flancer32/alarisa-dcr-tool-telegram` as a production dependency of a
+Install `@flancer32/pde-desk-telegram` as a production dependency of a
 Node.js TeqFW host. Let the host's package/namespace discovery process read the
 package's `teqfw.fw.di.namespaces` metadata. Do not create a parallel namespace
 mapping, import package `src/**` modules directly, or construct the adapter
 outside DI.
 
-Resolve the public Tool token through DI:
+Resolve the public Desk token through DI:
 
 ```js
-const tool = await container.get('Alarisa_Dcr_Tool_Telegram_Api_Tool$');
-const operations = tool.operations();
+const desk = await container.get('Pde_Desk_Telegram_Api_Desk$');
+const operations = desk.operations();
 const descriptor = operations.find((item) => item.operationId === 'telegram.message.send');
 const outcome = await descriptor.handler({
     chatId: '-1001234567890',
@@ -20,7 +20,7 @@ const outcome = await descriptor.handler({
 }, {externalIdentity: 'opaque-test-fixture'});
 ```
 
-Treat `operations()` as the current shared-contract machine-readable capability declaration. Each descriptor has `operationId`, `inputSchema`, `outputSchema`, and a Tool handler. The External Identity is supplied through Tool Invocation, never operation input. The old `execute(operation, input)` form is transitional local-harness compatibility; canonical callers pass an invocation or use the descriptor handler.
+Treat `operations()` as the current shared-contract machine-readable capability declaration. Each descriptor has `operationId`, `inputSchema`, `outputSchema`, and a Desk handler. The External Identity is supplied through Desk Invocation, never operation input. The old `execute(operation, input)` form is transitional local-harness compatibility; canonical callers pass an invocation or use the descriptor handler.
 At the documented package version, `telegram.account.getMe` takes no input and
 `telegram.message.send` requires exactly `chatId` and non-empty plain `text`.
 The implementation accepts a safe integer number or integer string for
@@ -34,10 +34,10 @@ the operation-specific factual result. `unavailable`, `failed`, and, for sends,
 
 ## Telegram Data Boundary
 
-For DCR-wide authority, authorization, runtime/tool boundaries, and caller
-models, apply `$alarisa-dcr-runtime`. This package-specific interface must not
+For PDE-wide authority, authorization, runtime/desk boundaries, and caller
+models, apply `$pde-runtime-runtime`. This package-specific interface must not
 receive Telegram credentials, login details, TDLib session paths, or raw TDLib
-requests as Tool operation data.
+requests as Desk operation data.
 
 Use explicit stable Telegram identifiers. Do not resolve a recipient from a
 human name or guess a target. Do not treat the current two operations as the
@@ -45,7 +45,7 @@ permanent product boundary.
 
 ## Trusted Configuration and Session Setup
 
-The package reads the `ALARISA_DCR_TOOL_TELEGRAM` cfg namespace. Its current
+The package reads the `PDE_DESK_TELEGRAM` cfg namespace. Its current
 keys include `API_ID`, `API_HASH`, `TDJSON_PATH`, `DATABASE_DIRECTORY`,
 `FILES_DIRECTORY`, `USE_TEST_DC`, `SEND_TIMEOUT_MS`, `TEST_BOT_TOKEN`,
 `TEST_CHAT_ID`, and
@@ -59,10 +59,10 @@ environment's state for the other.
 For a local session, invoke the metadata-declared finite command:
 
 ```sh
-npm exec -- teq dcr:tool:telegram:authorize
+npm exec -- teq pde:desk:telegram:authorize
 ```
 
-The command id uses the colon-separated `dcr:tool:telegram` namespace by
+The command id uses the colon-separated `pde:desk:telegram` namespace by
 project convention; TeqFW CLI treats the complete id as opaque. It may collect
 phone, login-code, and 2FA values through TDLib's local interaction. Do not
 pass those values as command arguments, configuration output, or agent-visible

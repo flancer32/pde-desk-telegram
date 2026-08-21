@@ -46,4 +46,4 @@ Does NOT define:
 ## Local Rules
 
 - Preserve project-specific nested architecture subdirectories such as runtime, state, integration, or lifecycle areas when they improve maintainability.
-- Refine the product identity model without prescribing an identity registry, policy syntax, transport, DTO, or adapter-routing implementation. Treat `@flancer32/alarisa-dcr-contract` as the owner of shared DCR↔Tool contracts.
+- Refine the product identity model without prescribing an identity registry, policy syntax, transport, DTO, or adapter-routing implementation. Treat `@flancer32/pde-sdk` as the owner of shared PDE↔Desk contracts.

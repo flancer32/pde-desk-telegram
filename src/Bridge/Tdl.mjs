@@ -1,21 +1,21 @@
 // @ts-check
 
 /**
- * @namespace Alarisa_Dcr_Tool_Telegram_Bridge_Tdl
+ * @namespace Pde_Desk_Telegram_Bridge_Tdl
  * @description Node.js bridge to the DI-resolved tdl and prebuilt-tdlib packages.
  */
 
 /**
  * @param {object} deps
- * @param {Alarisa_Dcr_Tool_Telegram_Bridge_Tdl_Client} deps.tdl
- * @param {Alarisa_Dcr_Tool_Telegram_Bridge_Tdl_Prebuild} deps.prebuiltTdlib
+ * @param {Pde_Desk_Telegram_Bridge_Tdl_Client} deps.tdl
+ * @param {Pde_Desk_Telegram_Bridge_Tdl_Prebuild} deps.prebuiltTdlib
  * @returns {object}
  */
 export default function TdlBridge({tdl, prebuiltTdlib}) {
     let configuredPath;
 
     /**
-     * @param {Alarisa_Dcr_Tool_Telegram_Config} config
+     * @param {Pde_Desk_Telegram_Config} config
      * @returns {Promise<object>}
      */
     const load = async function(config) {

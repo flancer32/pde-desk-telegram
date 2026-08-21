@@ -1,22 +1,22 @@
 // @ts-check
 
 /**
- * @namespace Alarisa_Dcr_Tool_Telegram_Cli_Command_Telegram_Authorize
+ * @namespace Pde_Desk_Telegram_Cli_Command_Telegram_Authorize
  * @description Trusted local command for interactive Telegram session authorization.
- * The public TeqFW CLI id is dcr:tool:telegram:authorize in the dcr:tool:telegram namespace.
+ * The public TeqFW CLI id is pde:desk:telegram:authorize in the pde:desk:telegram namespace.
  * TeqFW CLI treats command ids as opaque strings; ':' is the project convention for namespace parts.
  */
 
 /**
  * @param {object} deps
- * @param {Alarisa_Dcr_Tool_Telegram_Adapter_Tdlib} deps.adapter
+ * @param {Pde_Desk_Telegram_Adapter_Tdlib} deps.adapter
  * @param {TeqFw_Log_Provider} deps.logger
  * @returns {object}
  */
 export default function Authorize({adapter, logger}) {
-    const log = logger.forSource('Alarisa_Dcr_Tool_Telegram_Cli_Command_Telegram_Authorize');
+    const log = logger.forSource('Pde_Desk_Telegram_Cli_Command_Telegram_Authorize');
     return Object.freeze({
-        id: 'dcr:tool:telegram:authorize',
+        id: 'pde:desk:telegram:authorize',
         summary: 'Authorize the local Telegram session.',
         lifetime: 'finite',
         arguments: Object.freeze([]),
@@ -37,7 +37,7 @@ export default function Authorize({adapter, logger}) {
 
 export const __deps__ = Object.freeze({
     default: Object.freeze({
-        adapter: 'Alarisa_Dcr_Tool_Telegram_Adapter_Tdlib$',
+        adapter: 'Pde_Desk_Telegram_Adapter_Tdlib$',
         logger: 'TeqFw_Log_Provider$',
     }),
 });

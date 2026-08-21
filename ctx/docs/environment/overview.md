@@ -5,14 +5,14 @@
 
 ## Runtime Model
 
-The project is a Node.js `>=20` native-ESM TeqFW package. It contributes a DI plugin and one trusted local command. `@teqfw/cli` is the process host for that local command; `@flancer32/alarisa-dcr` is the separate DCR Runtime that owns policy and authorized Tool execution. The Tool must not require that runtime implementation or its transport at runtime.
+The project is a Node.js `>=20` native-ESM TeqFW package. It contributes a DI plugin and one trusted local command. `@teqfw/cli` is the process host for that local command; `@flancer32/pde-runtime` is the separate PDE Runtime that owns policy and authorized Desk execution. The Desk must not require that runtime implementation or its transport at runtime.
 
 ## External Dependencies
 
 - `@teqfw/di@2.9.0` provides Object Container and namespace resolution.
 - `@teqfw/cfg@2.0.0` provides the host-loaded raw configuration snapshot.
 - `@teqfw/log@2.0.0` provides the source-bound logging contract.
-- `@flancer32/alarisa-dcr-contract` provides the shared DCR↔Tool descriptor and invocation contracts used by the executable Tool boundary.
+- `@flancer32/pde-sdk` provides the shared PDE↔Desk descriptor and invocation contracts used by the executable Desk boundary.
 - `@teqfw/cli@2.2.0` provides the package-local `teq` executable, metadata-driven command selection, and lifecycle shutdown.
 - `tdl@8.1.0` provides Node.js bindings to TDLib JSON.
 - `prebuilt-tdlib@0.1008066.0` supplies TDLib 1.8.66 `libtdjson` binaries; `TDJSON_PATH` can select a manually built library.
@@ -20,7 +20,7 @@ The project is a Node.js `>=20` native-ESM TeqFW package. It contributes a DI pl
 
 ## Configuration
 
-The plugin reads the `ALARISA_DCR_TOOL_TELEGRAM` cfg namespace. Safe external keys are:
+The plugin reads the `PDE_DESK_TELEGRAM` cfg namespace. Safe external keys are:
 
 - `API_ID`, `API_HASH` — Telegram application credentials.
 - `TDJSON_PATH` — optional path to `libtdjson`.
@@ -38,7 +38,7 @@ The current package does not require a Container configurator. If a future root 
 
 ## Authorization And State
 
-Run `npm exec -- teq dcr:tool:telegram:authorize` after configuring the current TDLib user-identity environment. This command belongs to the `dcr:tool:telegram` namespace; TeqFW CLI uses `:` as the project convention between opaque command-id parts. TDLib handles the interactive phone/code/optional-2FA flow and persists ready authorization in the selected database/files roots. Normal Tool operations never perform interactive secret collection.
+Run `npm exec -- teq pde:desk:telegram:authorize` after configuring the current TDLib user-identity environment. This command belongs to the `pde:desk:telegram` namespace; TeqFW CLI uses `:` as the project convention between opaque command-id parts. TDLib handles the interactive phone/code/optional-2FA flow and persists ready authorization in the selected database/files roots. Normal Desk operations never perform interactive secret collection.
 
 Test DC and Production use separate configuration values and physically separate roots. The repository's `var/` directory and `.env` are ignored by Git. Do not copy a Test DC session into Production or the reverse.
 

@@ -1,6 +1,6 @@
 ---
 name: project-conventions
-description: Project-specific conventions for every task in flancer32/alarisa-dcr-tool-telegram.
+description: Project-specific conventions for every task in flancer32/pde-desk-telegram.
 ---
 
 # Project Conventions
@@ -9,7 +9,7 @@ description: Project-specific conventions for every task in flancer32/alarisa-dc
 
 ## Repositories
 
-- The root repository `flancer32/alarisa-dcr-tool-telegram` and `ctx/` are one Git repository; include `ctx/` in root Git operations.
+- The root repository `flancer32/pde-desk-telegram` and `ctx/` are one Git repository; include `ctx/` in root Git operations.
 - `ctx/` is the authoritative cognitive context for this project.
 
 ## Workflow
@@ -23,7 +23,7 @@ description: Project-specific conventions for every task in flancer32/alarisa-dc
 ## Sandbox execution
 
 - Keep sandbox protections enabled; do not broaden filesystem or command access merely to avoid friction.
-- If a routine repository command is known to fail in the sandbox because of an environment-level sandbox initialization error, request the scoped elevated execution mode immediately instead of retrying it through an alternative tool or workaround.
+- If a routine repository command is known to fail in the sandbox because of an environment-level sandbox initialization error, request the scoped elevated execution mode immediately instead of retrying it through an alternative desk or workaround.
 - State the command's purpose in the elevation request and request a reusable, narrowly scoped approval prefix when the execution environment supports it.
 - Prefer separate approvals for read-only inspection and validation, dependency or network operations, and external publication. Commit and push still require the user's explicit task-level authorization.
 - Project instructions can guide when to request elevated execution but cannot themselves grant it; respect the active environment's approval policy.
@@ -35,10 +35,10 @@ description: Project-specific conventions for every task in flancer32/alarisa-dc
 
 ## Project boundaries
 
-- This repository is the experimental, private MVP Telegram DCR Tool for Alarisa. Keep its capability surface narrow, explicit, and suitable for DCR policy enforcement.
+- This repository is the experimental, private MVP Telegram PDE Desk for Personal Digital Embassy. Keep its capability surface narrow, explicit, and suitable for PDE policy enforcement.
 - `src/` contains the native ESM TeqFW implementation, `test/` contains Node.js tests, and `package.json` owns package metadata and project scripts.
-- Telegram credentials and reusable Telegram user-session secrets must remain outside Alarisa and model-visible context.
-- The tool executes capabilities permitted by the Principal's grants; it does not decide why an action should be performed. Recipient resolution must be unambiguous, and a successful request must not be silently duplicated.
+- Telegram credentials and reusable Telegram user-session secrets must remain outside Personal Digital Embassy and model-visible context.
+- The desk executes capabilities permitted by the Principal's grants; it does not decide why an action should be performed. Recipient resolution must be unambiguous, and a successful request must not be silently duplicated.
 - Before proposing a substantial change, follow `CONTRIBUTING.md`: document its capability, security implications, authority boundary, inputs, side effects, permission requirements, failure modes, and idempotency expectations.
 - Do not add production dependencies without explaining the need.
 
@@ -56,5 +56,5 @@ description: Project-specific conventions for every task in flancer32/alarisa-dc
 ## Shared memory
 
 - `flancer32/ai-memo` is the shared cross-project issue tracker and memory.
-- Source identity: `flancer32/alarisa-dcr-tool-telegram`. Note path: `project/flancer32/alarisa-dcr-tool-telegram/`. Every issue must name the project or projects expected to resolve it.
+- Source identity: `flancer32/pde-desk-telegram`. Note path: `project/flancer32/pde-desk-telegram/`. Every issue must name the project or projects expected to resolve it.
 - When referring to a commit in another repository, use its full GitHub URL: `https://github.com/vendor/name/commit/<sha>`.

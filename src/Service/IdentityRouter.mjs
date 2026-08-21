@@ -1,8 +1,8 @@
 // @ts-check
 
 /**
- * @namespace Alarisa_Dcr_Tool_Telegram_Service_IdentityRouter
- * @description Tool-internal External Identity to Telegram adapter routing seam.
+ * @namespace Pde_Desk_Telegram_Service_IdentityRouter
+ * @description Desk-internal External Identity to Telegram adapter routing seam.
  */
 
 /**
@@ -14,13 +14,13 @@ function makeError(code, message) {
     return Object.assign(new Error(message), {code});
 }
 
-/** @returns {Alarisa_Dcr_Tool_Telegram_Service_IdentityRouter} */
+/** @returns {Pde_Desk_Telegram_Service_IdentityRouter} */
 export default function IdentityRouter() {
     const bindings = new Map();
 
     /**
      * @param {string} externalIdentity
-     * @param {Alarisa_Dcr_Tool_Telegram_Identity_Router_Binding} binding
+     * @param {Pde_Desk_Telegram_Identity_Router_Binding} binding
      * @returns {void}
      */
     const bind = function(externalIdentity, binding) {
@@ -39,7 +39,7 @@ export default function IdentityRouter() {
     /**
      * @param {string|undefined} externalIdentity
      * @param {string} operationId
-     * @returns {Alarisa_Dcr_Tool_Telegram_Adapter_Any}
+     * @returns {Pde_Desk_Telegram_Adapter_Any}
      */
     const resolve = function(externalIdentity, operationId) {
         if (typeof externalIdentity !== 'string' || externalIdentity.length === 0) {

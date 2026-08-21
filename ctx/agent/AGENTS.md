@@ -6,7 +6,7 @@
 
 ## Purpose
 
-This file marks `ctx/agent/` as a project-local branch for agent and tool materials.
+This file marks `ctx/agent/` as a project-local branch for agent and desk materials.
 
 ## Bootstrap Marker
 
@@ -21,7 +21,7 @@ This file marks `ctx/agent/` as a project-local branch for agent and tool materi
 
 Defines:
 
-- `ctx/agent/` as the local branch for project-specific agent and tool materials.
+- `ctx/agent/` as the local branch for project-specific agent and desk materials.
 - The boundary between the reusable ADSM baseline and project-local operational content.
 - The rule that only this file belongs to the template-managed baseline for `ctx/agent/`.
 

@@ -5,14 +5,14 @@
 Before adding or changing a Telegram capability, define its Telegram inputs,
 external side effects, failure modes, idempotency expectations, and verification
 in the consuming project's approved product and architecture documentation.
-Apply `$alarisa-dcr-runtime` for shared DCR authority, authorization, and
-runtime/tool-boundary decisions. Do not use a Telegram package change to invent
-a DCR protocol or authorization policy.
+Apply `$pde-runtime-runtime` for shared PDE authority, authorization, and
+runtime/Desk-boundary decisions. Do not use a Telegram package change to invent
+a PDE protocol or authorization policy.
 
-Keep the public Tool facade DI-resolved through
-`Alarisa_Dcr_Tool_Telegram_Api_Tool$`. Keep source modules as native ESM
+Keep the public Desk facade DI-resolved through
+`Pde_Desk_Telegram_Api_Desk$`. Keep source modules as native ESM
 factories with explicit `__deps__` declarations. Keep raw TDLib behind the
-adapter; do not make it a public Tool operation.
+adapter; do not make it a public Desk operation.
 
 Keep CLI descriptors static in `package.json#teqfw.fw.cli.commands`. A CLI
 lifecycle participant is declared through `teqfw.fw.cli.plugin`, exposes only
@@ -20,7 +20,7 @@ lifecycle participant is declared through `teqfw.fw.cli.plugin`, exposes only
 Container setup, signals, shutdown orchestration, and process status to the
 TeqFW CLI host.
 
-Do not turn a public Tool operation into a CLI command without explicit product
+Do not turn a public Desk operation into a CLI command without explicit product
 and architecture approval. The existing authorization command is trusted local
 setup only.
 
@@ -40,7 +40,7 @@ duplicate send.
 Keep this skill version-matched to its package: update it whenever public
 tokens, operation contracts, configuration, CLI behavior, security boundaries,
 or verification guidance change. Keep all linked skill files inside
-`skills/alarisa-dcr-tool-telegram/`; do not link to the package repository,
+`skills/pde-desk-telegram/`; do not link to the package repository,
 host context, or external path.
 
 The package `files` allowlist includes `skills`. Before publishing, inspect the
@@ -51,8 +51,8 @@ A host that wants version-aligned guidance may mount the installed skill:
 
 ```sh
 mkdir -p .agents/skills
-ln -s ../../node_modules/@flancer32/alarisa-dcr-tool-telegram/skills/alarisa-dcr-tool-telegram \
-  .agents/skills/alarisa-dcr-tool-telegram
+ln -s ../../node_modules/@flancer32/pde-desk-telegram/skills/pde-desk-telegram \
+  .agents/skills/pde-desk-telegram
 ```
 
 The host owns that link and may instead use its own global skill-discovery
