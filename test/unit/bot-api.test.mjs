@@ -46,6 +46,18 @@ test('Bot API sendMessage sends only operation input and normalizes Message', as
     });
 });
 
+test('Bot API sendMessage accepts a channel Message identified by sender_chat', async () => {
+    const adapter = adapterWith(async (url, init) => {
+        assert.match(url, new RegExp(`bot${TOKEN}/sendMessage$`));
+        assert.deepEqual(JSON.parse(init.body), {chat_id: '-1008', text: 'channel hello'});
+        return response({ok: true, result: {message_id: 10, chat: {id: -1008}, sender_chat: {id: -1008, type: 'channel'}, text: 'channel hello'}});
+    });
+    assert.deepEqual(await adapter.sendMessage({chatId: '-1008', text: 'channel hello'}), {
+        status: 'success',
+        result: {chatId: '-1008', messageId: '10', senderUserId: '-1008', text: 'channel hello'},
+    });
+});
+
 test('Bot API sendMessage returns failed for API/malformed responses and uncertain for network failure', async () => {
     const rejected = adapterWith(async () => response({ok: false, error_code: 400, description: 'bad request'}));
     const rejectedResult = await rejected.sendMessage({chatId: '7', text: 'hello'});

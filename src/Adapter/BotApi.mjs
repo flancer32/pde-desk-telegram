@@ -132,7 +132,9 @@ export default function BotApiAdapter({token, fetch}) {
         if (!record(outcome.result)) return {status: 'failed', error: errorData(token ?? '', 'TELEGRAM_BOT_INVALID_SEND_RESPONSE')};
         const messageId = idString(outcome.result.message_id);
         const responseChatId = idString(record(outcome.result.chat) ? outcome.result.chat.id : undefined);
-        const senderUserId = idString(record(outcome.result.from) ? outcome.result.from.id : undefined);
+        // Channel messages may identify the sender through sender_chat instead of from.
+        const senderUserId = idString(record(outcome.result.from) ? outcome.result.from.id : undefined)
+            ?? idString(record(outcome.result.sender_chat) ? outcome.result.sender_chat.id : undefined);
         if (!messageId || responseChatId !== chatId || !senderUserId || outcome.result.text !== text) {
             return {status: 'failed', error: errorData(token ?? '', 'TELEGRAM_BOT_INVALID_SEND_RESPONSE')};
         }

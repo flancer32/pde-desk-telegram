@@ -29,6 +29,7 @@ The plugin reads the `ALARISA_DCR_TOOL_TELEGRAM` cfg namespace. Safe external ke
 - `SEND_TIMEOUT_MS` — terminal send confirmation timeout.
 - `TEST_BOT_TOKEN` — optional BotFather-issued secret credential used only by explicit Bot API acceptance composition; it is not an External Identity, bot ID, chat ID, or Operation ID.
 - `TEST_CHAT_ID` — target chat for the Bot API acceptance `sendMessage`; it is not a credential.
+- `TEST_CHANNEL_ID` — optional target channel for separate Bot API channel acceptance; it is not a credential.
 - `PRODUCTION_ACCEPTANCE` — explicit acceptance opt-in; Production acceptance still determines Saved Messages internally.
 
 The CLI loads host-default cfg sources, the application-root dotenv file, and explicit process environment once; later sources take precedence. Use `--dotenv-file` only to choose a dotenv file relative to the application root. The plugin does not read `process.env` directly. `api_hash`, `TEST_BOT_TOKEN`, login codes, 2FA passwords, authorization keys, and TDLib session state must remain local and unlogged.

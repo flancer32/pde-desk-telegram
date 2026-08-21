@@ -54,6 +54,7 @@ export default function Config({reader}) {
         sendTimeoutMs,
         testBotToken: optionalString(raw.TEST_BOT_TOKEN),
         testChatId: optionalString(raw.TEST_CHAT_ID),
+        testChannelId: optionalString(raw.TEST_CHANNEL_ID),
         productionAcceptance: booleanValue(raw.PRODUCTION_ACCEPTANCE, false),
     });
 }

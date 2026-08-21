@@ -48,6 +48,8 @@ Use physically separate directories for Test DC and Production. Change `USE_TEST
 
 `ALARISA_DCR_TOOL_TELEGRAM__TEST_BOT_TOKEN` is an optional BotFather-issued secret used only by the explicit Bot API acceptance composition. `ALARISA_DCR_TOOL_TELEGRAM__TEST_CHAT_ID` is its configured target. The token is never an External Identity, operation input, result, log, or error. The test binds one opaque fixture identity for the run; this does not define a canonical External Identity format.
 
+`ALARISA_DCR_TOOL_TELEGRAM__TEST_CHANNEL_ID` is an optional separate target for Bot API channel acceptance. The bot must be an administrator with permission to post in the channel. Channel acceptance handles Telegram's `sender_chat` response shape and sends one message without retry.
+
 ## Verification commands
 
 | Command | Scope | External side effects |
@@ -59,7 +61,7 @@ Use physically separate directories for Test DC and Production. Change `USE_TEST
 | `npm run typecheck` | JavaScript/JSDoc checks | none |
 | `teqfw-esm-validator src` | TeqFW ESM structure | none |
 
-The real integration and acceptance tests skip as `not executed` when their required environment is unavailable. A skipped test is not a passing Telegram verification. Bot acceptance requires both `ALARISA_DCR_TOOL_TELEGRAM__TEST_BOT_TOKEN` and `ALARISA_DCR_TOOL_TELEGRAM__TEST_CHAT_ID`, calls `getMe`, then sends exactly one timestamped message through the shared Tool handler path. It never retries an uncertain send. Production acceptance requires `PRODUCTION_ACCEPTANCE=true`, `USE_TEST_DC=false`, separate Production state, and a restored authorized session. It determines and verifies the authenticated Principal's Saved Messages chat internally.
+The real integration and acceptance tests skip as `not executed` when their required environment is unavailable. A skipped test is not a passing Telegram verification. Chat acceptance requires the bot token and `TEST_CHAT_ID`; channel acceptance requires the bot token and `TEST_CHANNEL_ID`. Each calls `getMe`, then sends exactly one timestamped message through the shared Tool handler path. It never retries an uncertain send. Production acceptance requires `PRODUCTION_ACCEPTANCE=true`, `USE_TEST_DC=false`, separate Production state, and a restored authorized session. It determines and verifies the authenticated Principal's Saved Messages chat internally.
 
 ## Security boundary
 

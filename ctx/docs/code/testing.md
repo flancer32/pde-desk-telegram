@@ -10,7 +10,7 @@ The repository has deterministic unit/plugin/CLI checks and explicit real-Telegr
 - `npm test` — deterministic unit tests using fake TDLib boundaries; no network or Telegram side effects.
 - `npm run test:plugin` — actual TeqFW namespace discovery, package metadata, Object Container resolution, configuration projection, and public Tool invocation with a fake adapter.
 - `npm run test:integration` — real `tdl`/TDLib against Telegram Test DC, only when a dedicated authorized session and test chat are configured.
-- `npm run test:acceptance` — explicit Bot API acceptance when test bot variables exist, plus Production smoke test when separately opted in.
+- `npm run test:acceptance` — explicit Bot API chat/channel acceptance when the corresponding test variables exist, plus Production smoke test when separately opted in.
 - `npm exec -- teq help` — metadata-level local check that command discovery works without selecting the interactive authorization command or creating a Telegram side effect.
 
 Real external commands are never part of `npm test`.
@@ -42,7 +42,7 @@ CLI command unit tests use a fake adapter. They never perform interactive Telegr
 
 ## Real TDLib And Acceptance Truthfulness
 
-The Test DC, Bot API, and Production tests use their real adapters and do not replace them with mocks. If credentials, native runtime, distinct state directories, authorized session, or required chat are missing, the test is reported as `SKIP not executed` with the missing prerequisite. Bot acceptance calls `getMe`, binds one test-only opaque identity, and performs exactly one send without retry. Secret values are never included in skip/error output.
+The Test DC, Bot API, and Production tests use their real adapters and do not replace them with mocks. If credentials, native runtime, distinct state directories, authorized session, or required chat are missing, the test is reported as `SKIP not executed` with the missing prerequisite. Bot chat and channel acceptance call `getMe`, bind one test-only opaque identity, and perform exactly one send without retry. Channel acceptance uses `TEST_CHANNEL_ID` and validates the Bot API `sender_chat` response shape. Secret values are never included in skip/error output.
 
 Production acceptance has an additional `PRODUCTION_ACCEPTANCE=true` opt-in, does not accept an arbitrary target, does not resend an uncertain request, and reports cleanup independently from proven send success.
 

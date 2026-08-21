@@ -39,4 +39,4 @@ TDLib's temporary message ID and target chat identify one pending send. The adap
 
 ## Test Integration
 
-Unit tests use fake TDLib events, fake Bot API fetch, and fake identity bindings. Plugin tests use `NamespaceRegistry` and the real Object Container with a fake adapter. Test DC and Production use physically separate configured TDLib state. Explicit Bot API acceptance gets bot identity through `getMe`, binds one test-only opaque identity, and sends exactly one message to `TEST_CHAT_ID` through the public Tool.
+Unit tests use fake TDLib events, fake Bot API fetch, and fake identity bindings. Plugin tests use `NamespaceRegistry` and the real Object Container with a fake adapter. Test DC and Production use physically separate configured TDLib state. Explicit Bot API chat acceptance sends exactly one message to `TEST_CHAT_ID`; separate channel acceptance sends exactly one message to `TEST_CHANNEL_ID` and handles Telegram's `sender_chat` response through the public Tool.
