@@ -63,7 +63,7 @@
     "typecheck": "tsc -p jsconfig.json --noEmit"
   },
   "dependencies": {
-    "@flancer32/pde-sdk": "file:../pde-sdk",
+    "@flancer32/pde-sdk": "git+https://github.com/flancer32/pde-sdk.git#main",
     "@teqfw/cfg": "^2.0.0",
     "@teqfw/cli": "^2.2.0",
     "@teqfw/di": "^2.9.0",
