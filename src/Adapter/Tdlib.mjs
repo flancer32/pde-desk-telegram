@@ -78,6 +78,28 @@ function authorizationStateData(state) {
     };
 }
 
+const SENSITIVE_FIELDS = new Set([
+    'api_hash',
+    'code',
+    'password',
+    'phone_number',
+    'text',
+]);
+
+/**
+ * @param {unknown} value
+ * @param {string=} field
+ * @returns {unknown}
+ */
+function safeTdlibPayload(value, field) {
+    if (field && SENSITIVE_FIELDS.has(field)) return '[REDACTED]';
+    if (Array.isArray(value)) return value.map((item) => safeTdlibPayload(item));
+    if (!value || typeof value !== 'object') return value;
+    const result = {};
+    for (const [key, item] of Object.entries(value)) result[key] = safeTdlibPayload(item, key);
+    return result;
+}
+
 /**
  * @param {unknown} user
  * @returns {object}
@@ -221,7 +243,7 @@ export default function TdlibAdapter({bridge, config, logger}) {
      */
     const onUpdate = function(update) {
         if (!update || typeof update !== 'object') return;
-        log.info('TDLib update received', {type: tdlibType(update)});
+        log.info('TDLib update received', {type: tdlibType(update), payload: safeTdlibPayload(update)});
         recordAuthorization(update);
         recordMessageUpdate(update);
     };
@@ -262,10 +284,14 @@ export default function TdlibAdapter({bridge, config, logger}) {
             const invoke = client.invoke.bind(client);
             client.invoke = async function(request) {
                 const type = tdlibType(request);
-                log.info('TDLib request sent', {type});
+                log.info('TDLib request sent', {type, payload: safeTdlibPayload(request)});
                 try {
                     const response = await invoke(request);
-                    log.info('TDLib response received', {requestType: type, responseType: tdlibType(response)});
+                    log.info('TDLib response received', {
+                        requestType: type,
+                        responseType: tdlibType(response),
+                        payload: safeTdlibPayload(response),
+                    });
                     return response;
                 } catch (error) {
                     const safe = safeError(error, 'TDLIB_REQUEST_FAILED');
