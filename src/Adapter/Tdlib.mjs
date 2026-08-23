@@ -64,6 +64,21 @@ function tdlibType(value) {
 }
 
 /**
+ * @param {object} state
+ * @returns {object}
+ */
+function authorizationStateData(state) {
+    if (state._ !== 'authorizationStateWaitCode' || !state.code_info) return {};
+    const codeInfo = /** @type {{type?: unknown, next_type?: {_?: unknown}, timeout?: unknown}} */ (state.code_info);
+    const timeout = typeof codeInfo.timeout === 'number' ? codeInfo.timeout : undefined;
+    return {
+        codeType: tdlibType(codeInfo.type),
+        nextCodeType: tdlibType(codeInfo.next_type),
+        timeoutSeconds: timeout,
+    };
+}
+
+/**
  * @param {unknown} user
  * @returns {object}
  */
@@ -131,7 +146,11 @@ export default function TdlibAdapter({bridge, config, logger}) {
         const state = update.authorization_state;
         if (!state || typeof state._ !== 'string') return;
         authState = state;
-        log.info('TDLib authorization state changed', {state: state._, useTestDc: config.useTestDc});
+        log.info('TDLib authorization state changed', {
+            state: state._,
+            useTestDc: config.useTestDc,
+            ...authorizationStateData(state),
+        });
         if (state._ === READY_STATE) {
             while (readyWaiters.length > 0) readyWaiters.shift().resolve();
         } else if (INTERACTIVE_STATES.has(state._)) {
