@@ -147,8 +147,11 @@ test('interactive authorization delegates to TDLib login and reaches ready', asy
     assert.deepEqual(info, [
         {message: 'Creating TDLib client', data: {useTestDc: true, hasDatabaseDirectory: false, hasFilesDirectory: false}},
         {message: 'Starting interactive TDLib authorization', data: {useTestDc: true}},
+        {message: 'TDLib update received', data: {type: 'updateAuthorizationState'}},
         {message: 'TDLib authorization state changed', data: {state: 'authorizationStateReady', useTestDc: true}},
         {message: 'TDLib authorization is ready', data: {useTestDc: true}},
+        {message: 'TDLib request sent', data: {type: 'getMe'}},
+        {message: 'TDLib response received', data: {requestType: 'getMe', responseType: undefined}},
     ]);
     await adapter.close();
 });

@@ -54,6 +54,16 @@ function safeError(error, fallbackCode) {
 }
 
 /**
+ * @param {unknown} value
+ * @returns {string|undefined}
+ */
+function tdlibType(value) {
+    if (!value || typeof value !== 'object') return undefined;
+    const source = /** @type {{_?: unknown}} */ (value);
+    return typeof source._ === 'string' ? source._ : undefined;
+}
+
+/**
  * @param {unknown} user
  * @returns {object}
  */
@@ -192,6 +202,7 @@ export default function TdlibAdapter({bridge, config, logger}) {
      */
     const onUpdate = function(update) {
         if (!update || typeof update !== 'object') return;
+        log.info('TDLib update received', {type: tdlibType(update)});
         recordAuthorization(update);
         recordMessageUpdate(update);
     };
@@ -229,6 +240,20 @@ export default function TdlibAdapter({bridge, config, logger}) {
             if (config.databaseDirectory) options.databaseDirectory = config.databaseDirectory;
             if (config.filesDirectory) options.filesDirectory = config.filesDirectory;
             client = tdlib.createClient(options);
+            const invoke = client.invoke.bind(client);
+            client.invoke = async function(request) {
+                const type = tdlibType(request);
+                log.info('TDLib request sent', {type});
+                try {
+                    const response = await invoke(request);
+                    log.info('TDLib response received', {requestType: type, responseType: tdlibType(response)});
+                    return response;
+                } catch (error) {
+                    const safe = safeError(error, 'TDLIB_REQUEST_FAILED');
+                    log.error('TDLib request failed', {requestType: type, code: safe.code, message: safe.message});
+                    throw error;
+                }
+            };
             client.on('update', onUpdate);
             client.on('error', onClientError);
         })();
