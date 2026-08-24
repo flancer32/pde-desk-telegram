@@ -69,7 +69,16 @@ npm exec -- teq pde:desk:telegram:authorize
 ```
 
 `pde:desk:telegram:authorize` establishes a Telegram session with TDLib for an Owner Resource Connection.
-It may request a phone number, Telegram login code, and 2FA password locally.
+The command first offers QR login (the default) and keeps phone-number login as a fallback.
+For QR login it prints the temporary `tg://login?token=...` link directly in the interactive terminal,
+then waits for confirmation in Telegram and requests a 2FA password locally when required.
+The application does not generate a QR image. Convert the link locally, for example:
+
+```sh
+qrencode -t ANSIUTF8 'tg://login?token=...'
+```
+
+Never send this link to an external QR generator or another service: it is a temporary authentication secret.
 This is authentication to Telegram, not PDE Owner authentication, an Owner Session, or OAuth Client authentication.
 
 Use separate Test DC and Production database/files directories.
@@ -94,6 +103,7 @@ Runtime integration tests cover Owner authentication/Session, OAuth, token valid
 ## Security boundary
 
 Telegram application credentials, login codes, 2FA passwords, authorization keys, and reusable TDLib session state remain inside the trusted Desk/host side.
+The TDLib persistent database contains reusable Telegram session material and must be stored only on a trusted host.
 The Desk accepts explicit operation data only (`chatId` and plain `text` for sending).
 Clients and AI-visible integrations never receive these secrets merely because they invoke a PDE Capability.
 

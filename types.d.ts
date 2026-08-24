@@ -21,13 +21,33 @@ declare global {
   type Pde_Desk_Telegram_Bridge_Tdl_Prebuild = {getTdjson: () => string};
   type Pde_Desk_Telegram_Adapter_Tdlib = Readonly<{
     initialize: () => Promise<void>,
-    authorizeInteractive: (loginDetails?: object) => Promise<Pde_Desk_Telegram_Identity>,
+    authorizeInteractive: (options?: Pde_Desk_Telegram_Authorization_Options) => Promise<Pde_Desk_Telegram_Identity>,
     getMe: () => Promise<Pde_Desk_Telegram_Identity>,
     sendMessage: (input: object) => Promise<Pde_Desk_Telegram_DeskOutcome>,
     getSelfChatId: () => Promise<string>,
     cleanupAcceptanceMessage: (chatId: string, messageId: string) => Promise<void>,
     close: () => Promise<void>,
     isReady: () => boolean,
+  }>;
+  type Pde_Desk_Telegram_Authorization_Options = Readonly<{
+    method?: 'qr'|'phone',
+    onQrLoginLink?: (link: string, details: {replaced: boolean}) => void|Promise<void>,
+    requestPhoneNumber?: (details: {retry: boolean}) => Promise<string>,
+    requestAuthenticationCode?: (details: {retry: boolean, codeInfo?: object}) => Promise<string>,
+    requestPassword?: (details: {retry: boolean, passwordHint?: string}) => Promise<string>,
+    requestEmailAddress?: (details: {state: object}) => Promise<string>,
+    requestEmailCode?: (details: {state: object}) => Promise<string>,
+    requestRegistration?: (details: {state: object}) => Promise<string>,
+  }>;
+  type Pde_Desk_Telegram_Cli_Interactive = Readonly<{
+    chooseMethod: () => Promise<'qr'|'phone'>,
+    showQrLoginLink: (link: string, details?: {replaced?: boolean}) => void|Promise<void>,
+    requestPhoneNumber: (details?: object) => Promise<string>,
+    requestAuthenticationCode: (details?: object) => Promise<string>,
+    requestPassword: (details: object) => Promise<string>,
+    requestEmailAddress: (details?: object) => Promise<string>,
+    requestEmailCode: (details?: object) => Promise<string>,
+    requestRegistration: (details?: object) => Promise<string>,
   }>;
   type Pde_Desk_Telegram_Adapter_Any = Readonly<{
     getMe: () => Promise<Pde_Desk_Telegram_Identity>,
