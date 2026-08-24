@@ -24,6 +24,11 @@ test('CLI lifecycle keeps startup lazy and closes the adapter during shutdown', 
         adapter,
         desk,
         registry,
+        pipeline: /** @type {any} */ ({addHandler() {}}),
+        staticHandler: /** @type {any} */ ({init: async () => {}}),
+        staticSource: {create: () => []},
+        authorizationHandler: /** @type {any} */ ({}),
+        authorization: /** @type {any} */ ({shutdown() {}}),
     });
 
     assert.equal(typeof lifecycle.onStartup, 'function');

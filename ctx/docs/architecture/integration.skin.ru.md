@@ -22,3 +22,12 @@ TDLib владеет протоколом Telegram, синхронизацией
 ## Ключевое ограничение
 
 Telegram credentials, authorization keys, storage paths и reusable session material не входят в публичные operation contracts и обычные логи. Прямой вызов в trusted test host подтверждает только композицию DI и поведение операций, но не совместимость с Runtime authorization или OAuth.
+
+## Веб-настройка Owner
+
+Runtime защищает `/desk/**` и `/api/v1/desk/**` Owner Session и CSRF. Desk
+владеет только QR/2FA orchestration: единственный активный flow, TTL, замена
+QR с монотонной opaque revision, safe SSE snapshots, cancellation и cleanup.
+QR link/token и 2FA password остаются серверными секретами; браузер получает
+только safe state, identity и изображение, сгенерированное на сервере. Время
+жизни QR не гарантируется до acceptance measurement.

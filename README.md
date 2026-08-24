@@ -12,7 +12,7 @@ An access token is not a Delegation; a current Delegation can change or be revok
 
 Trusted Client identity is established by Runtime from a validated access token; Runtime is not limited to one local Client-registration workflow.
 This package currently does not implement Owner authentication/Session, Client identity, OAuth, token validation, Delegation/revocation, audit, or central PDE authorization.
-Its public DI facade can be called directly by a trusted host, local setup command, or tests; that is a package fact, not proof that an untrusted Client has passed Runtime authorization.
+Its public DI facade can be called directly by a trusted host or tests; that is a package fact, not proof that an untrusted Client has passed Runtime authorization.
 A consuming Runtime must put external capability requests behind its protected-resource authorization boundary.
 
 The current `resourceConnection` invocation value is a non-secret Owner Resource Connection selector, such as the configured Telegram account or service connection used for execution.
@@ -62,27 +62,28 @@ The package uses DI-resolved `tdl@8.1.0` and `prebuilt-tdlib@0.1008066.0` on Ubu
 TDLib application credentials and persistent database/files directories are trusted-side configuration.
 They never appear in Desk operation input/output or normal logs.
 
-```sh
-npm install
-cp .env.example .env
-npm exec -- teq pde:desk:telegram:authorize
-```
+The package contributes an Owner-only setup page at `/desk/telegram/` when hosted by
+`@flancer32/pde-runtime`. Runtime protects the page, its static assets, and the
+same-origin setup API with the Owner Session; unsafe API methods require the
+Owner CSRF token. Start authorization from that page, scan the server-rendered
+QR image in Telegram, and submit a 2FA password only if TDLib requests it.
 
-`pde:desk:telegram:authorize` establishes a Telegram session with TDLib for an Owner Resource Connection.
-The command first offers QR login (the default) and keeps phone-number login as a fallback.
-For QR login it prints the temporary `tg://login?token=...` link directly in the interactive terminal,
-then waits for confirmation in Telegram and requests a 2FA password locally when required.
-The application does not generate a QR image. Convert the link locally, for example:
+The Telegram QR link/token, Telegram application credentials, 2FA password,
+login codes, authorization keys, reusable TDLib session state, Owner-session
+data, and private storage paths are secrets. They stay on the trusted server
+side and must never appear in browser JavaScript or markup, URLs, browser
+storage, logs, audit records, JSON, SSE, fixtures, or documentation examples.
+The Desk generates QR images on the server and never calls an external QR
+generator. TDLib can refresh its QR link at any time; the Desk publishes a new
+opaque revision immediately. No minimum QR lifetime is guaranteed until a
+real Test DC/Production acceptance measurement proves one.
 
-```sh
-qrencode -t ANSIUTF8 'tg://login?token=...'
-```
+This setup authenticates the Telegram user session. It is not PDE Owner
+authentication, OAuth Client authorization, token issuance, Delegation, or
+delegated Capability execution.
 
-Never send this link to an external QR generator or another service: it is a temporary authentication secret.
-This is authentication to Telegram, not PDE Owner authentication, an Owner Session, or OAuth Client authentication.
-
-Use separate Test DC and Production database/files directories.
-Keep `.env` and all `var/` state local and out of Git.
+Use separate Test DC and Production database/files directories configured on
+the trusted host. Keep `.env` and all private state local and out of Git.
 `PDE_DESK_TELEGRAM__TEST_BOT_TOKEN`, test chat IDs, and TDLib state are secrets/configuration, never Client identities or operation inputs.
 
 ## Verification

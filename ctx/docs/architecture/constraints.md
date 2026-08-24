@@ -8,15 +8,15 @@
 - Preserve narrow responsibility: Telegram Resource representation/execution, not PDE Owner Session, Client authentication, OAuth, Delegation, or audit.
 - Treat Owner as the only human principal; do not add external-user, Actor, or Principal model.
 - Require deployed Desk execution to follow Runtime authorization.
-- Never provide an alternate Client-facing access/control route through Desk facade, CLI, MCP projection, or adapter.
+- Never provide an alternate Client-facing access/control route through Desk facade, web setup, MCP projection, or adapter.
 - Preserve `resourceConnection` as non-secret Owner Resource Connection selector distinct from Client identity, token, Delegation, credential, and session.
-- Do not expose Telegram credentials, login codes, 2FA values, authorization keys, TDLib state, or secret configuration in operation data/results/logs/prompts/fixtures.
+- Do not expose Telegram credentials, QR links/tokens, login codes, 2FA values, authorization keys, TDLib state, private storage paths, or secret configuration in operation data/results/browser assets/URLs/logs/audit/JSON/SSE/prompts/fixtures/docs.
 - Never substitute Resource Connection, recipient, credential, or adapter to make denied/invalid work execute.
 
 ## Execution and Lifecycle
 
 - Expose only declared operations; do not provide raw TDLib/Bot API gateway.
-- `pde:desk:telegram:authorize` is trusted Telegram setup, not Desk operation, Owner authentication, Owner Session, or OAuth flow.
+- `/desk/telegram/` is trusted Telegram setup, not a Desk operation, Owner authentication, Owner Session, or OAuth flow.
 - Preserve correlation-based send result: uncertain dispatch is never automatic resend.
 - Lifecycle plugin owns adapter cleanup through TeqFW host shutdown; components do not take process ownership.
 

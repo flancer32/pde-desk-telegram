@@ -16,7 +16,7 @@ Approval is required for new authority boundary, persistent state, external inte
 
 - Desk is described as Runtime, OAuth server, authorization service, AI assistant, or MCP tool.
 - Documentation introduces Actor, external-human-user, or Principal model.
-- Direct facade, CLI, MCP projection, or adapter is treated as Runtime authorization bypass.
+- Direct facade, web setup, MCP projection, or adapter is treated as Runtime authorization bypass unless the deployed host proves the Runtime boundary.
 - `resourceConnection` becomes Client identity, a token, Delegation, credential, or implicit default.
 - A token is treated as current Delegation or as authorization to call this Desk without Runtime evaluation.
 - Credentials/session material appears in AI-visible outputs, logs, fixtures, or source control.

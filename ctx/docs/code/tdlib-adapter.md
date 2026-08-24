@@ -6,9 +6,11 @@
 ## Current Source Mapping
 
 - `src/Config.mjs` reads the trusted `PDE_DESK_TELEGRAM` namespace, resolves `TDLIB_DIRECTORY` relative to `TeqFw_Cli_Config$.applicationRoot` (or preserves an absolute path), selects `test-dc`/`production`, and exposes the two derived children.
-- `src/Adapter/Tdlib.mjs` validates credentials and storage, creates and hardens the selected directories, obtains the bridge, passes distinct `databaseDirectory`/`filesDirectory` paths to TDLib, orchestrates readiness and authorization, normalizes outcomes, redacts diagnostics, and closes the client.
+- `src/Adapter/Tdlib.mjs` validates credentials and storage, creates and hardens the selected directories, obtains the bridge, passes distinct `databaseDirectory`/`filesDirectory` paths to TDLib, orchestrates readiness and QR-only authorization/2FA continuation, normalizes outcomes, redacts diagnostics, and closes the client.
 - `src/Bridge/Tdl.mjs` receives `tdl` and `prebuilt-tdlib` through DI, chooses `TDJSON_PATH` or the prebuilt library, configures `tdl` once, and returns the configured bridge.
-- `src/Lifecycle.mjs` registers Desk operation descriptors at startup and delegates TDLib shutdown to the adapter at TeqFW host shutdown.
+- `src/Service/Authorization.mjs` owns the one active Owner-bound flow, TTL, safe snapshots, opaque QR revisions, server-side image rendering, and cleanup.
+- `src/Web/Handler/Authorization.mjs` maps the Runtime-protected API, SSE, and QR image endpoints.
+- `src/Lifecycle.mjs` registers Desk operation descriptors and web contributions at startup and delegates authorization/TDLib shutdown to the adapter at TeqFW host shutdown.
 
 The adapter derives:
 

@@ -7,6 +7,7 @@
 
 const CONFIG_NAMESPACE = 'PDE_DESK_TELEGRAM';
 const DEFAULT_SEND_TIMEOUT_MS = 30000;
+const DEFAULT_AUTHORIZATION_TTL_SECONDS = 300;
 
 /**
  * @param {unknown} value
@@ -68,6 +69,7 @@ export default function Config({reader, cliConfig, path}) {
         tdlibFilesDirectory,
         useTestDc,
         sendTimeoutMs,
+        authorizationTtlSeconds: positiveInteger(raw.AUTHORIZATION_TTL_SECONDS) ?? DEFAULT_AUTHORIZATION_TTL_SECONDS,
         testBotToken: optionalString(raw.TEST_BOT_TOKEN),
         testChatId: optionalString(raw.TEST_CHAT_ID),
         testChannelId: optionalString(raw.TEST_CHANNEL_ID),

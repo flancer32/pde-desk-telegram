@@ -496,36 +496,26 @@ export default function TdlibAdapter({bridge, config, logger, fs}) {
         await waitUntilReady();
     };
 
-/**
- * @param {object} options
- * @param {string} name
- * @param {object} params
- * @returns {Promise<string>}
- */
-const askAuthorizationInput = async function(options, name, params) {
-        const handler = options[name];
-        if (typeof handler !== 'function') {
-            throw makeError('TELEGRAM_INTERACTION_UNAVAILABLE', `Interactive authorization requires '${name}'.`);
-        }
-        const value = await handler(params);
-        if (typeof value !== 'string' || value.trim().length === 0) {
-            throw makeError('TELEGRAM_INTERACTION_INVALID_INPUT', `Interactive authorization returned an empty '${name}' value.`);
-        }
-        return value.trim();
-    };
-
     /**
-     * @param {object} options
-     * @returns {Promise<object>}
+     * Start the one supported interactive flow: QR authentication. Secret QR
+     * links stay inside the trusted adapter callback and are never logged.
+     *
+     * @param {Pde_Desk_Telegram_QrAuthorizationOptions} options
+     * @returns {Promise<void>}
      */
-    const runAuthorization = async function(options) {
-        if (authState?._ === READY_STATE) return getMe();
-        if (authorizationFlow) return authorizationFlow.promise;
+    const startQrAuthorization = async function(options) {
+        await initialize();
+        if (authState?._ === READY_STATE) {
+            await options.onState(Object.freeze({state: 'ready', identity: await getMe()}));
+            return;
+        }
+        if (authorizationFlow) return;
 
         const flow = {
             queue: Promise.resolve(),
             processed: new Set(),
             qrLink: undefined,
+            passwordInFlight: false,
             settled: false,
             resolve: undefined,
             reject: undefined,
@@ -545,28 +535,6 @@ const askAuthorizationInput = async function(options, name, params) {
             };
         });
 
-        const method = options.method === 'phone' ? 'phone' : 'qr';
-        const legacyPhoneNumber = options.getPhoneNumber;
-        const legacyAuthCode = options.getAuthCode;
-        const legacyPassword = options.getPassword;
-        /**
-         * @param {string} name
-         * @param {object} params
-         * @returns {Promise<string>}
-         */
-        const requestInput = async function(name, params) {
-            if (typeof options[name] === 'function') return askAuthorizationInput(options, name, params);
-            if (name === 'requestPhoneNumber' && typeof legacyPhoneNumber === 'function') {
-                return askAuthorizationInput({requestPhoneNumber: legacyPhoneNumber}, name, params);
-            }
-            if (name === 'requestAuthenticationCode' && typeof legacyAuthCode === 'function') {
-                return askAuthorizationInput({requestAuthenticationCode: legacyAuthCode}, name, params);
-            }
-            if (name === 'requestPassword' && typeof legacyPassword === 'function') {
-                return askAuthorizationInput({requestPassword: legacyPassword}, name, params);
-            }
-            return askAuthorizationInput(options, name, params);
-        };
         /**
          * @param {object} request
          * @returns {Promise<object>}
@@ -599,6 +567,7 @@ const askAuthorizationInput = async function(options, name, params) {
                 throw makeError('TELEGRAM_INVALID_AUTHORIZATION_STATE', 'TDLib returned an invalid authorization state.');
             }
             if (state._ === READY_STATE) {
+                await options.onState(Object.freeze({state: 'ready', identity: await getMe()}));
                 flow.resolve();
                 return;
             }
@@ -609,119 +578,78 @@ const askAuthorizationInput = async function(options, name, params) {
             const key = stateKey(state);
             if (flow.processed.has(key)) return;
 
+            flow.processed.add(key);
             switch (state._) {
                 case 'authorizationStateWaitPhoneNumber':
-                    if (method === 'qr') {
-                        await invokeAuthorization({_: 'requestQrCodeAuthentication'});
-                    } else {
-                        await invokeAuthorization({
-                            _: 'setAuthenticationPhoneNumber',
-                            phone_number: await requestInput('requestPhoneNumber', {retry: false}),
-                        });
-                    }
+                    await invokeAuthorization({_: 'requestQrCodeAuthentication'});
                     break;
                 case 'authorizationStateWaitOtherDeviceConfirmation': {
                     if (typeof state.link !== 'string' || !/^tg:\/\/login\?token=\S+$/.test(state.link)) {
                         throw makeError('TELEGRAM_QR_LINK_UNAVAILABLE', 'TDLib did not return a valid QR login link.');
                     }
-                    const handler = options.onQrLoginLink;
-                    if (typeof handler !== 'function') {
-                        throw makeError('TELEGRAM_INTERACTION_UNAVAILABLE', 'Interactive authorization requires a QR link handler.');
-                    }
-                    await handler(state.link, {replaced: flow.qrLink !== undefined});
+                    await options.onState(Object.freeze({
+                        state: 'qr_ready',
+                        link: state.link,
+                        replaced: flow.qrLink !== undefined,
+                    }));
                     flow.qrLink = state.link;
                     break;
                 }
-                case 'authorizationStateWaitCode':
-                    await invokeAuthorization({
-                        _: 'checkAuthenticationCode',
-                        code: await requestInput('requestAuthenticationCode', {retry: false, codeInfo: state.code_info}),
-                    });
-                    break;
                 case 'authorizationStateWaitPassword':
-                    await invokeAuthorization({
-                        _: 'checkAuthenticationPassword',
-                        password: await requestInput('requestPassword', {
-                            retry: false,
-                            passwordHint: typeof state.password_hint === 'string' ? state.password_hint : undefined,
-                        }),
-                    });
+                    await options.onState(Object.freeze({state: 'password_required'}));
                     break;
-                case 'authorizationStateWaitEmailAddress':
-                    await invokeAuthorization({
-                        _: 'setAuthenticationEmailAddress',
-                        email_address: await requestInput('requestEmailAddress', {state}),
-                    });
-                    break;
-                case 'authorizationStateWaitEmailCode':
-                    await invokeAuthorization({
-                        _: 'checkAuthenticationEmailCode',
-                        code: {
-                            _: 'emailAddressAuthenticationCode',
-                            code: await requestInput('requestEmailCode', {state}),
-                        },
-                    });
-                    break;
-                case 'authorizationStateWaitRegistration': {
-                    const registration = await requestInput('requestRegistration', {state});
-                    let firstName;
-                    let lastName = '';
-                    try {
-                        const parsed = JSON.parse(registration);
-                        firstName = parsed.firstName;
-                        lastName = parsed.lastName ?? '';
-                    } catch {
-                        firstName = registration;
-                    }
-                    if (typeof firstName !== 'string' || firstName.trim().length === 0) {
-                        throw makeError('TELEGRAM_INTERACTION_INVALID_INPUT', 'Registration requires a first name.');
-                    }
-                    await invokeAuthorization({_: 'registerUser', first_name: firstName.trim(), last_name: lastName});
-                    break;
-                }
                 default:
-                    throw makeError('TELEGRAM_UNSUPPORTED_AUTHORIZATION_STATE', `TDLib returned unsupported authorization state '${state._}'.`);
+                    throw makeError('TELEGRAM_UNSUPPORTED_AUTHORIZATION_STATE', 'TDLib returned an unsupported interactive authorization state.');
             }
-            flow.processed.add(key);
         };
         flow.enqueue = function(state) {
             if (flow.settled) return;
-            flow.queue = flow.queue.then(() => processState(state)).catch(function(error) {
-                flow.reject(safeAuthorizationError(error, 'TELEGRAM_AUTHORIZATION_FAILED'));
+            flow.queue = flow.queue.then(() => processState(state)).catch(async function(error) {
+                const safe = safeAuthorizationError(error, 'TELEGRAM_AUTHORIZATION_FAILED');
+                await options.onState(Object.freeze({state: 'failed', error: safeError(safe, 'TELEGRAM_AUTHORIZATION_FAILED')}));
+                flow.reject(safe);
             });
         };
         authorizationFlow = flow;
         authorizationFlowReject = flow.reject;
         if (authState) flow.enqueue(authState);
-        flow.promise = basePromise.then(async function() {
-            log.info('TDLib authorization is ready', {useTestDc: config.useTestDc});
-            return getMe();
-        }).finally(function() {
+        flow.promise = basePromise.finally(function() {
             if (authorizationFlow === flow) {
                 authorizationFlow = undefined;
                 authorizationFlowReject = undefined;
             }
         });
-        return flow.promise;
+        flow.promise.catch(() => {});
     };
 
     /**
-     * @param {object=} loginDetails
-     * @returns {Promise<object>}
+     * Forward one password attempt and retain no password state. Each request
+     * is independent; a failed attempt leaves TDLib in WaitPassword for a
+     * later protected retry.
+     *
+     * @param {string} password
+     * @returns {Promise<Pde_Desk_Telegram_AuthorizationPasswordResult>}
      */
-    const authorizeInteractive = async function(loginDetails = {}) {
-        await initialize();
-        if (authState?._ === READY_STATE) return getMe();
-        const source = loginDetails && typeof loginDetails === 'object' ? loginDetails : {};
-        const options = typeof source.getPhoneNumber === 'function'
-            ? {
-                method: 'phone',
-                getPhoneNumber: source.getPhoneNumber,
-                getAuthCode: source.getAuthCode,
-                getPassword: source.getPassword,
-            }
-            : source;
-        return runAuthorization(options);
+    const submitAuthorizationPassword = async function(password) {
+        const flow = authorizationFlow;
+        if (!flow || authState?._ !== 'authorizationStateWaitPassword') throw makeError('TELEGRAM_PASSWORD_NOT_EXPECTED', 'Telegram is not waiting for a 2FA password.');
+        if (flow.passwordInFlight) throw makeError('TELEGRAM_PASSWORD_SUBMISSION_BUSY', 'A 2FA password submission is already in progress.');
+        flow.passwordInFlight = true;
+        let value = password;
+        try {
+            await client.invoke({_: 'checkAuthenticationPassword', password: value});
+            return {accepted: true};
+        } catch (error) {
+            return {accepted: false, error: safeError(error, 'TELEGRAM_PASSWORD_REJECTED')};
+        } finally {
+            value = '';
+            flow.passwordInFlight = false;
+        }
+    };
+
+    /** @returns {void} */
+    const cancelAuthorization = function() {
+        if (authorizationFlowReject) authorizationFlowReject(makeError('TELEGRAM_AUTHORIZATION_CANCELLED', 'Telegram authorization was cancelled.'));
     };
 
     /**
@@ -872,7 +800,7 @@ const askAuthorizationInput = async function(options, name, params) {
         return authState?._ === READY_STATE;
     };
 
-    return Object.freeze({initialize, authorizeInteractive, getMe, sendMessage, getSelfChatId, cleanupAcceptanceMessage, close, isReady});
+    return Object.freeze({initialize, startQrAuthorization, submitAuthorizationPassword, cancelAuthorization, getMe, sendMessage, getSelfChatId, cleanupAcceptanceMessage, close, isReady});
 }
 
 export const __deps__ = Object.freeze({

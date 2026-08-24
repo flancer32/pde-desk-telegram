@@ -24,6 +24,7 @@
     ".env.example",
     "skills/pde-desk-telegram",
     "src",
+    "web",
     "types.d.ts",
     "CHANGELOG.md",
     "README.md"
@@ -43,13 +44,6 @@
         ]
       },
       "cli": {
-        "commands": [
-          {
-            "id": "pde:desk:telegram:authorize",
-            "summary": "Authorize the local Telegram session.",
-            "component": "Pde_Desk_Telegram_Cli_Command_Telegram_Authorize$"
-          }
-        ],
         "plugin": "Pde_Desk_Telegram_Lifecycle$"
       }
     }
@@ -64,11 +58,14 @@
   },
   "dependencies": {
     "@flancer32/pde-sdk": "git+https://github.com/flancer32/pde-sdk.git#main",
+    "@flancer32/pde-runtime": "git+https://github.com/flancer32/pde-runtime.git#main",
     "@teqfw/cfg": "^2.0.0",
     "@teqfw/cli": "^2.2.0",
     "@teqfw/di": "^2.9.0",
     "@teqfw/log": "^2.0.0",
+    "@teqfw/web": "^2.0.0",
     "prebuilt-tdlib": "0.1008066.0",
+    "qrcode": "^1.5.4",
     "tdl": "8.1.0"
   },
   "devDependencies": {

@@ -5,7 +5,7 @@
 
 ## Runtime Model
 
-The project is a Node.js `>=20` native-ESM TeqFW package. It contributes a DI plugin and one trusted local command. `@teqfw/cli` is the process host for that local command; `@flancer32/pde-runtime` is the separate PDE Runtime that owns central authorization and authorized Desk execution. The Desk must not require that runtime implementation or its transport at runtime.
+The project is a Node.js `>=20` native-ESM TeqFW package. It contributes a DI plugin and a Runtime-hosted Owner web setup surface. `@flancer32/pde-runtime` owns Owner authentication, the protected web boundary, central authorization, and authorized Desk execution.
 
 ## External Dependencies
 
@@ -27,6 +27,7 @@ The plugin reads the `PDE_DESK_TELEGRAM` cfg namespace. Safe external keys are:
 - `TDLIB_DIRECTORY` — trusted logical TDLib storage root. Relative values resolve from the application root; absolute values remain absolute. The plugin lazily creates private `test-dc` or `production` database/files children.
 - `USE_TEST_DC` — Test DC selection.
 - `SEND_TIMEOUT_MS` — terminal send confirmation timeout.
+- `AUTHORIZATION_TTL_SECONDS` — bounded lifetime of one Owner QR setup flow.
 - `TEST_BOT_TOKEN` — optional BotFather-issued secret credential used only by explicit Bot API acceptance composition; it is not a Resource Connection, bot ID, chat ID, or Operation ID.
 - `TEST_CHAT_ID` — target chat for the Bot API acceptance `sendMessage`; it is not a credential.
 - `TEST_CHANNEL_ID` — optional target channel for separate Bot API channel acceptance; it is not a credential.
@@ -61,11 +62,23 @@ The design does not claim TDLib state is encrypted unless an actual configured T
 PostgreSQL, `@teqfw/db` with any possible database backend, and every other database are excluded from the TDLib storage contract: none can replace, proxy, or back TDLib's filesystem storage.
 A host/application may independently use a database for its own metadata, audit, or registry, but it remains a separate host/application concern.
 
-The current package does not require a Container configurator. If a future root host needs one, only that host may provide `bootstrap/di-config.mjs`; it may add low-precedence default cfg sources but must not create a Container or replace the CLI lifecycle. Tests that need hermetic configuration should use a dedicated test host/configuration fixture rather than production secrets or a developer's `.env`.
+The current package does not provide a competing Container or Owner security
+boundary. The Runtime host supplies the web pipeline and Owner guard. Tests
+that need hermetic configuration use generated ephemeral values rather than
+production secrets or a developer's `.env`.
 
 ## Authorization And State
 
-Run `npm exec -- teq pde:desk:telegram:authorize` after configuring the current TDLib user-identity environment. This command belongs to the `pde:desk:telegram` namespace; TeqFW CLI uses `:` as the project convention between opaque command-id parts. TDLib handles the interactive phone/code/optional-2FA flow and persists ready authorization in the selected database/files roots. Normal Desk operations never perform interactive secret collection.
+Open the Runtime-hosted `/desk/telegram/` page after configuring the current
+TDLib user-identity environment. TDLib handles QR confirmation and optional
+2FA continuation, then persists ready authorization in the trusted storage
+selected by the host. Phone, login-code, email, and registration collection is
+not supported by this Desk setup flow.
+
+The QR link/token and 2FA password are authentication secrets. They remain
+server-side and never appear in browser code/markup, URLs, storage, logs,
+audit, JSON, SSE, fixtures, or docs examples. QR lifetime is not guaranteed
+before real acceptance measurement.
 
 The repository's `var/` directory and `.env` are ignored by Git. Do not copy a Test DC session into Production or the reverse. Old layouts may be removed only by an explicitly scoped destructive migration; ordinary startup does not delete arbitrary paths.
 

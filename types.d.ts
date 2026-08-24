@@ -2,6 +2,8 @@ declare global {
   type Pde_Desk_Telegram_Node_FsPromises = typeof import("node:fs/promises");
   type Pde_Desk_Telegram_Node_Path = typeof import("node:path");
   type Pde_Desk_Telegram_ErrorData = Readonly<{code: string, message: string}>;
+  type Pde_Desk_Telegram_QrAuthorizationOptions = Readonly<{onState: (state: object) => void|Promise<void>}>;
+  type Pde_Desk_Telegram_AuthorizationPasswordResult = Readonly<{accepted: boolean, error?: Pde_Desk_Telegram_ErrorData}>;
   type Pde_Sdk_Operation_Registry = Readonly<{register: (descriptor: Pde_Sdk_Operation_Descriptor) => void}>;
   type Pde_Desk_Telegram_Config = Readonly<{
     apiId?: number,
@@ -13,10 +15,19 @@ declare global {
     tdlibFilesDirectory?: string,
     useTestDc: boolean,
     sendTimeoutMs: number,
+    authorizationTtlSeconds?: number,
     testBotToken?: string,
     testChatId?: string,
     testChannelId?: string,
     productionAcceptance?: boolean,
+  }>;
+  type Pde_Desk_Telegram_Web_Static = import('./src/Web/Static.mjs').default;
+  type Pde_Desk_Telegram_Web_Handler_Authorization = import('./src/Web/Handler/Authorization.mjs').default;
+  type Pde_Runtime_Web_OwnerGuard = Readonly<{
+    authenticate: (request: object) => Promise<{sessionKey: string}|undefined>,
+    authorize: (request: object) => Promise<{sessionKey: string}|undefined>,
+    isActive: (sessionKey: string) => Promise<boolean>,
+    isUnsafe: (method: string) => boolean,
   }>;
   type Pde_Desk_Telegram_Bridge_Tdl = Readonly<{
     load: (config: Pde_Desk_Telegram_Config) => Promise<object>,
@@ -25,7 +36,9 @@ declare global {
   type Pde_Desk_Telegram_Bridge_Tdl_Prebuild = {getTdjson: () => string};
   type Pde_Desk_Telegram_Adapter_Tdlib = Readonly<{
     initialize: () => Promise<void>,
-    authorizeInteractive: (options?: Pde_Desk_Telegram_Authorization_Options) => Promise<Pde_Desk_Telegram_Identity>,
+    startQrAuthorization: (options: Pde_Desk_Telegram_QrAuthorizationOptions) => Promise<void>,
+    submitAuthorizationPassword: (password: string) => Promise<Pde_Desk_Telegram_AuthorizationPasswordResult>,
+    cancelAuthorization: () => void,
     getMe: () => Promise<Pde_Desk_Telegram_Identity>,
     sendMessage: (input: object) => Promise<Pde_Desk_Telegram_DeskOutcome>,
     getSelfChatId: () => Promise<string>,
@@ -33,25 +46,14 @@ declare global {
     close: () => Promise<void>,
     isReady: () => boolean,
   }>;
-  type Pde_Desk_Telegram_Authorization_Options = Readonly<{
-    method?: 'qr'|'phone',
-    onQrLoginLink?: (link: string, details: {replaced: boolean}) => void|Promise<void>,
-    requestPhoneNumber?: (details: {retry: boolean}) => Promise<string>,
-    requestAuthenticationCode?: (details: {retry: boolean, codeInfo?: object}) => Promise<string>,
-    requestPassword?: (details: {retry: boolean, passwordHint?: string}) => Promise<string>,
-    requestEmailAddress?: (details: {state: object}) => Promise<string>,
-    requestEmailCode?: (details: {state: object}) => Promise<string>,
-    requestRegistration?: (details: {state: object}) => Promise<string>,
-  }>;
-  type Pde_Desk_Telegram_Cli_Interactive = Readonly<{
-    chooseMethod: () => Promise<'qr'|'phone'>,
-    showQrLoginLink: (link: string, details?: {replaced?: boolean}) => void|Promise<void>,
-    requestPhoneNumber: (details?: object) => Promise<string>,
-    requestAuthenticationCode: (details?: object) => Promise<string>,
-    requestPassword: (details: object) => Promise<string>,
-    requestEmailAddress: (details?: object) => Promise<string>,
-    requestEmailCode: (details?: object) => Promise<string>,
-    requestRegistration: (details?: object) => Promise<string>,
+  type Pde_Desk_Telegram_Service_Authorization = Readonly<{
+    start: (ownerKey: string) => Promise<object>,
+    get: (ownerKey: string) => object,
+    subscribe: (ownerKey: string, listener: (snapshot: object) => void) => () => void,
+    qr: (ownerKey: string) => Promise<Buffer>,
+    submitPassword: (ownerKey: string, password: unknown) => Promise<object>,
+    cancel: (ownerKey: string) => void,
+    shutdown: () => void,
   }>;
   type Pde_Desk_Telegram_Adapter_Any = Readonly<{
     getMe: () => Promise<Pde_Desk_Telegram_Identity>,

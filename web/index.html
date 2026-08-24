@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Telegram setup</title>
+  <link rel="stylesheet" href="/desk/telegram/app.css">
+</head>
+<body>
+  <main>
+    <h1>Telegram setup</h1>
+    <p id="status">Ready to start Telegram QR authorization.</p>
+    <button id="start" type="button">Start QR authorization</button>
+    <button id="cancel" type="button" hidden>Cancel</button>
+    <figure id="qr-panel" hidden>
+      <img id="qr" alt="Telegram authorization QR code">
+      <figcaption>Scan this QR code in Telegram → Settings → Devices.</figcaption>
+    </figure>
+    <form id="password-form" hidden>
+      <label for="password">Telegram 2FA password</label>
+      <input id="password" name="password" type="password" autocomplete="off" maxlength="1024" required>
+      <button type="submit">Submit password</button>
+    </form>
+    <section id="identity" hidden aria-live="polite"></section>
+  </main>
+  <script type="module" src="/desk/telegram/app.js"></script>
+</body>
+</html>

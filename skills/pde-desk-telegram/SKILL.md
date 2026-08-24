@@ -23,7 +23,7 @@ It is not Client identity, an OAuth token, Delegation, or secret credential.
 1. Inspect installed `package.json`, `types.d.ts`, source, and tests before relying on a version-sensitive component token, descriptor, configuration key, CLI command, or dependency range.
 2. Resolve only `Pde_Desk_Telegram_Api_Desk$` through a TeqFW DI host that discovered package namespace metadata. Call `operations()` before selecting an operation. Descriptors expose `operationId`, schemas, and `handler(input, invocation)`.
 3. Keep Telegram credentials, login codes, 2FA values, authorization keys, TDLib database/files state, and production identifiers out of operation input, results, logs, prompts, fixtures, and source control.
-4. Use `pde:desk:telegram:authorize` only as trusted local Telegram-session setup. It is not a Desk operation, Owner-login mechanism, Owner Session, or OAuth Client flow.
+4. Use the package-owned `/desk/telegram/` page only through a Runtime-hosted Owner Session. It is Telegram setup, not Owner login, OAuth Client authorization, or a delegated Capability.
 5. Preserve the send-outcome boundary: a timeout or Bot API network failure after dispatch is `uncertain`, never evidence to resend automatically.
 
 ## Read by Task

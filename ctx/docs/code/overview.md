@@ -5,7 +5,7 @@
 
 ## Current Code Boundary
 
-The package contains native ESM TeqFW components and CLI command products under `src/`, with separate Node.js tests under `test/`. `types.d.ts` owns Telegram-specific public/component types only; shared PDE↔Desk types belong to `@flancer32/pde-sdk`.
+The package contains native ESM TeqFW components and Runtime-hosted web setup under `src/` and `web/`, with separate Node.js tests under `test/`. `types.d.ts` owns Telegram-specific public/component types only; shared PDE↔Desk types belong to `@flancer32/pde-sdk`.
 
 The source package does not implement PDE Owner authentication/Session, trusted Client identity, OAuth, Delegation, or audit.
 In deployed integration Runtime validates token, establishes trusted Client context, and evaluates current Delegation before calling the Desk; direct local facade use is trusted setup/test scaffolding only.
@@ -20,10 +20,12 @@ In deployed integration Runtime validates token, establishes trusted Client cont
 - `src/Adapter/Tdlib.mjs` — TDLib client creation, authorization readiness, command calls, update correlation, and cleanup.
 - `src/Bridge/Tdl.mjs` — lazy Node.js bridge configuration for `tdl` and `prebuilt-tdlib`.
 - `src/Config.mjs` — typed `@teqfw/cfg` namespace projection.
-- `src/Lifecycle.mjs` — TeqFW CLI plugin with `onStartup()`/`onShutdown()` adapter cleanup.
-- `src/Cli/Command/Telegram/Authorize.mjs` — finite `pde:desk:telegram:authorize` command product in the `pde:desk:telegram` namespace; trusted local interactive authorization, not a Desk operation.
+- `src/Lifecycle.mjs` — registers shared operations, the package-owned `/desk/telegram/` static source, protected web handler, and shutdown cleanup.
+- `src/Service/Authorization.mjs` — one Owner-bound QR transaction, safe snapshots/revisions, server-side QR rendering, TTL, cancellation, and one-time 2FA forwarding.
+- `src/Web/Handler/Authorization.mjs` — protected API/SSE/image delivery; Runtime's Owner guard runs before it.
+- `web/` — package-owned native HTML/ES module/CSS UI; it contains no QR link/token or browser storage.
 
-All DI-managed source modules use explicit canonical `__deps__`, default factory exports, native `.mjs`, and English comments. No custom container, global Telegram client, arbitrary TDLib gateway, or package-owned executable bootstrap exists. CLI modules are addressed through DI; source code must not import `@teqfw/cli/src/**`.
+All DI-managed source modules use explicit canonical `__deps__`, default factory exports, native `.mjs`, and English comments. No custom container, global Telegram client, arbitrary TDLib gateway, or package-owned executable bootstrap exists.
 
 ## Code Invariants
 
@@ -34,7 +36,7 @@ All DI-managed source modules use explicit canonical `__deps__`, default factory
 - Public success requires final message identity, target chat, sender user ID, and exact text from correlated TDLib evidence.
 - Unknown operations, invalid input, malformed adapter results, and unready sessions are deterministic failures.
 - A timeout is `uncertain` and never automatically retries.
-- CLI command descriptors live only in `package.json` metadata. The command product repeats its descriptor identity/input shape, uses the colon-separated `pde:desk:telegram` namespace, has finite `async execute(context)`, and delegates process status and shutdown to TeqFW CLI.
-- Lifecycle cleanup is idempotent at the adapter boundary and is requested from `onShutdown()` only; command code does not close the adapter independently.
-- A CLI component that needs application-root, working-directory, argv, or dotenv facts depends on immutable `TeqFw_Cli_Config$`; it does not introduce duplicate cfg keys for those runtime facts.
+- There is no interactive CLI authorization command. Telegram setup is a Runtime Owner web function and is not an operation, OAuth flow, or delegated Capability.
+- QR links/tokens and 2FA passwords are server-side secrets. Safe JSON/SSE contain only state, opaque monotonic QR revision, safe error code, and safe identity fields.
+- Lifecycle cleanup is idempotent at the adapter boundary and is requested from `onShutdown()` only; web handlers do not close the adapter independently.
 - `testBotToken` is an optional secret credential used only by the explicit Bot API acceptance composition. It is neither a Resource Connection nor public Desk input; Bot API adapter errors redact it and never expose it.

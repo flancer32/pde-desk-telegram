@@ -28,4 +28,4 @@
 - Never equate Resource Connection with Client identity, credential, or Delegation.
 - Supported/implemented Capability is not permitted Capability.
 - A Client never receives Telegram credentials because it invokes an operation.
-- `pde:desk:telegram:authorize` is Telegram setup, not Owner authentication or OAuth.
+- `/desk/telegram/` is Telegram setup, not Owner authentication, OAuth, Delegation, or a Capability operation.

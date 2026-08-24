@@ -38,3 +38,10 @@ Current slice exposes `telegram.account.getMe` and `telegram.message.send` throu
 - Forwarded/direct local invocation does not prove deployed authorization.
 - Credentials remain inaccessible outside Desk trusted boundary.
 - Message sending waits for terminal TDLib evidence; timeout is uncertain and never automatically resent.
+
+## Owner-Only QR Setup
+
+- **Goal:** establish the trusted Telegram user session for an Owner Resource Connection.
+- **Expected outcome:** Runtime authenticates the Owner and protects a package-owned Desk page; Desk starts QR authorization, renders the current QR server-side, publishes safe state/revision updates, and optionally accepts one TDLib 2FA password continuation.
+- **Recovery:** QR refresh replaces the prior server-side secret, expiration/cancellation/replacement clears the flow, and unsupported TDLib interactive states fail without requesting phone, code, email, or registration input.
+- **Constraint:** Telegram QR lifetime is measured by acceptance tests and is not guaranteed by product documentation.

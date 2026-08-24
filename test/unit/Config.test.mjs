@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
+import {randomBytes} from 'node:crypto';
 import {test} from 'node:test';
 import path from 'node:path';
 import Config from '../../src/Config.mjs';
 
-const TEST_BOT_TOKEN = 'test-bot-token-not-for-telegram';
+const TEST_BOT_TOKEN = randomBytes(18).toString('base64url');
 
 test('configuration reads optional Bot API test settings without exposing the token in diagnostics', () => {
     const reader = /** @type {TeqFw_Cfg_Reader} */ (/** @type {unknown} */ ({

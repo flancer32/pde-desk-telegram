@@ -19,13 +19,13 @@ Canonical package path is shared descriptor handler flow:
 9. Timeout/missing terminal evidence returns `uncertain`, removes correlation, and never resends.
 10. Lifecycle plugin closes native TDLib resources during TeqFW host shutdown.
 
-## Trusted Local Telegram Setup
+## Owner Web Telegram Setup
 
-1. Local operator explicitly runs `teq pde:desk:telegram:authorize`.
-2. TeqFW loads cfg, starts lifecycle plugins, and resolves only selected command.
-3. Command invokes TDLib local phone/code/optional-2FA flow and persists session in configured roots.
-4. Command reports safe completion data only.
-5. Host lifecycle closes adapter once.
+1. Runtime authenticates the Owner and protects `/desk/telegram/` and its private API.
+2. The Desk lifecycle registers its package-owned static source and protected handler.
+3. The Owner starts a QR-only TDLib flow; the server renders the current QR image and publishes safe SSE state/revision updates.
+4. A protected one-time POST may forward a bounded 2FA password only in `WaitPassword`.
+5. Success, failure, replacement, expiry, cancellation, session expiry, and shutdown clear private flow material.
 
 This is setup-only.
 It does not create PDE Owner Session, authenticate an external Client, perform OAuth, or authorize a Desk operation.

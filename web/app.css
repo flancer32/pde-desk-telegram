@@ -1,0 +1,7 @@
+:root { color-scheme: light dark; font-family: system-ui, sans-serif; }
+body { margin: 0; padding: 2rem; }
+main { max-width: 32rem; margin: auto; }
+button, input { font: inherit; margin: .4rem 0; padding: .55rem .75rem; }
+figure { margin: 1.5rem 0; text-align: center; }
+img { background: white; padding: 1rem; max-width: min(320px, 80vw); }
+form { display: grid; gap: .4rem; margin-top: 1rem; }

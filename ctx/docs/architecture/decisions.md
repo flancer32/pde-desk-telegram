@@ -47,3 +47,14 @@
 - Decision: TDLib owns its database/files state and receives filesystem paths; the Desk does not inspect, migrate, or expose TDLib internals.
 - Rejected: replacing, adapting, or proxying TDLib `databaseDirectory` or `filesDirectory` through PostgreSQL, `@teqfw/db` with any database backend, or another RDBMS.
 - Consequence: a database may be an independent future host/application store for its own metadata, audit, or registry, but it is never a TDLib storage backend.
+
+## Owner QR setup belongs to the Desk, authentication belongs to Runtime
+
+- Decision: Runtime protects `/desk/**` and `/api/v1/desk/**` with the Owner Session and CSRF boundary; Telegram Desk owns the TDLib QR/2FA state machine and private QR rendering.
+- Rejected: exposing Telegram setup through OAuth, delegated MCP operations, Owner authentication internals, a CLI fallback, or an external QR service.
+- Consequence: the Desk receives only an opaque Owner-session key, safe request decisions, and no session storage, OAuth token, Client identity, Delegation policy, or credential.
+
+## One active QR transaction
+
+- Decision: one active Owner-bound QR transaction owns a bounded TTL, monotonic opaque QR revision, SSE subscribers, and terminal cleanup.
+- Consequence: replacement, expiry, cancellation, shutdown, failure, and success clear the QR link and private input; reconnect receives only a safe snapshot.

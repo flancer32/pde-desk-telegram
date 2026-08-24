@@ -35,25 +35,27 @@ Never pass Telegram credentials, login details, TDLib session paths, raw TDLib r
 ## Trusted Configuration and Session Setup
 
 The package reads `PDE_DESK_TELEGRAM` cfg namespace.
-Current keys include `API_ID`, `API_HASH`, `TDJSON_PATH`, `TDLIB_DIRECTORY`, `USE_TEST_DC`, `SEND_TIMEOUT_MS`, `TEST_BOT_TOKEN`, `TEST_CHAT_ID`, and `PRODUCTION_ACCEPTANCE`.
+Current keys include `API_ID`, `API_HASH`, `TDJSON_PATH`, `TDLIB_DIRECTORY`, `USE_TEST_DC`, `SEND_TIMEOUT_MS`, `AUTHORIZATION_TTL_SECONDS`, `TEST_BOT_TOKEN`, `TEST_CHAT_ID`, and `PRODUCTION_ACCEPTANCE`.
 Supply configuration through host cfg lifecycle; do not use direct `process.env` reads.
 
 Keep credentials and persistent TDLib session data local.
 Change Test DC versus Production values and database/files directories together; never reuse one environment's state for the other.
 
-For local Telegram session setup, invoke:
+When hosted by Runtime, open `/desk/telegram/` as the Owner. The page starts
+QR-only Telegram authorization, fetches server-generated QR images by opaque
+revision, receives safe state through protected same-origin SSE, and submits a
+2FA password only in TDLib `WaitPassword`. There is no interactive CLI command
+and no phone/code/email/registration fallback.
 
-```sh
-npm exec -- teq pde:desk:telegram:authorize
-```
-
-This command may collect phone, login-code, and 2FA values through TDLib local interaction.
-It is Telegram authentication for an Owner Resource connection, not PDE Owner authentication, Owner Session establishment, or OAuth Client authentication.
+The QR link/token, API credentials, 2FA password, login codes, Owner-session
+data, reusable TDLib state, and private storage paths are secrets. They must
+not appear in browser code/markup, URLs, storage, logs, audit records, JSON,
+SSE, fixtures, or documentation examples. TDLib QR lifetime is not guaranteed
+until measured by real acceptance tests.
 
 ## Verification
 
-Run deterministic checks first: `npm test`, `npm run test:plugin`, `npm run typecheck`, `npm exec -- teq help`, and host DI integration checks.
-The CLI help check must not select interactive authorization.
+Run deterministic checks first: `npm test`, `npm run test:plugin`, `npm run typecheck`, and host DI integration checks.
 
 Run Test DC integration only with dedicated Test DC credentials/state.
 Run Bot API acceptance explicitly with both test Bot API variables; it calls `getMe` and sends exactly one timestamped message to configured test chat.

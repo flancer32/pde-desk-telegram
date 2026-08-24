@@ -60,3 +60,17 @@ Direct trusted local facade use exists for setup/tests only and does not make th
 - The Desk resolves only the selected Owner Resource Connection and never silently substitutes another.
 - Credentials/reusable session material remain Desk-side and never Client-visible.
 - Message-send timeout after dispatch is uncertain and must not cause automatic duplicate send.
+
+## Owner Telegram Setup
+
+Telegram user-session setup is an Owner-only Desk function exposed by the
+Runtime-hosted `/desk/telegram/` page. It is separate from Owner
+authentication, OAuth Client authorization, Delegation, token issuance, and
+delegated Capability execution.
+
+Setup uses QR login only. A TDLib password continuation is accepted only while
+the server-side flow is in `WaitPassword`, and the password is forwarded once
+without being stored or returned. QR links/tokens, API credentials, login
+codes, 2FA passwords, Owner-session data, TDLib state, and private storage
+paths are secrets and never enter browser assets, URLs, storage, logs, audit,
+JSON, SSE, fixtures, or documentation examples.

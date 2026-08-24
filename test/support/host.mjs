@@ -36,6 +36,16 @@ export async function createHost({mocks = {}, loadConfig = true, loadEnvironment
         });
         container.register('Pde_Sdk_Operation_Registry$', {register() {}});
     }
+    const testDefaults = {
+        'TeqFw_Web_Back_PipelineEngine$': {addHandler() {}},
+        'TeqFw_Web_Back_Handler_Static$': {init: async () => {}},
+        'Pde_Desk_Telegram_Web_Static$': {create: () => []},
+        'Pde_Desk_Telegram_Web_Handler_Authorization$': {},
+        'Pde_Desk_Telegram_Service_Authorization$': {shutdown() {}},
+    };
+    for (const [token, value] of Object.entries(testDefaults)) {
+        if (!mocks[token]) container.register(token, value);
+    }
     if (loadConfig) {
         const loader = await container.get('TeqFw_Cfg_Loader$');
         const objectSource = await container.get('TeqFw_Cfg_Source_Object$');

@@ -10,7 +10,7 @@
 - **Telegram Desk** — resolves selected Owner Resource Connection, validates operation input, chooses technical adapter, executes, and returns safe outcome.
 - **TDLib / Telegram User API** — user-connection integration; TDLib is the authority for Telegram protocol communication, authorization, synchronization, and local Telegram state.
 - **Telegram Bot API** — bot-connection integration supplied through trusted configuration.
-- **TeqFW CLI** — local `pde:desk:telegram:authorize` lifecycle only; it is not external Client protocol.
+- **Runtime web boundary** — protects the Owner-only Desk page and private Desk API; it is not external Client protocol.
 
 ## Contract Rules
 
@@ -19,6 +19,12 @@ Desk must not duplicate generic access types or import Runtime source.
 `resourceConnection` is passed separately from operation input and remains opaque to Client protocols.
 Runtime must validate token, establish trusted Client context, and evaluate current Delegation before it forwards invocation to Desk; Desk receives only the safe authorization result and must not request/inspect an OAuth token or Owner Session.
 
+Runtime also protects `/desk/**` static resources and `/api/v1/desk/**` with
+the Owner Session and Owner CSRF for unsafe methods. The Telegram Desk
+contributes `/desk/telegram/`, its protected API, and safe same-origin SSE
+snapshots. The QR link is consumed only by a server-side encoder; the browser
+receives an opaque revision and an image, never the link/token.
+
 ## Current Integration Fact
 
 Current package can be composed in a trusted test host without Runtime.
@@ -26,7 +32,7 @@ That fact proves DI/operation behavior only, not target Client authorization or 
 
 ## Telegram Desk–TDLib Boundary
 
-The Desk owns trusted typed configuration parsing and validation, selecting the Telegram profile, deriving TDLib filesystem paths, client creation, readiness and authorization-flow orchestration, and lifecycle shutdown through its adapter boundary.
+The Desk owns trusted typed configuration parsing and validation, selecting the Telegram profile, deriving TDLib filesystem paths, client creation, readiness, QR-only authorization-flow orchestration, server-side QR rendering, and lifecycle shutdown through its adapter boundary.
 It validates Desk operation input and returns normalized safe outcomes.
 It must not put storage paths, Telegram credentials, authorization keys, or reusable session material in public operation contracts or normal logs.
 
@@ -59,3 +65,9 @@ Test DC and Production never resolve to the same profile path or reuse/copy stat
 
 The host may realize these paths through local disks, persistent volumes, symlinks, bind mounts, or container volume mappings.
 That deployment topology remains outside the Desk; the host must provision writable paths and preserve profile separation.
+
+QR links/tokens, API credentials, login codes, 2FA passwords, Owner-session
+data, and private storage paths are secrets. They must not appear in browser
+assets, URLs, browser storage, logs, audit records, JSON, SSE, fixtures, or
+documentation examples. Telegram QR lifetime is an acceptance measurement,
+not a guaranteed product property.

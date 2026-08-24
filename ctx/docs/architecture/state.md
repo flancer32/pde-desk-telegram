@@ -11,7 +11,7 @@
 - **Execution outcome** — safe normalized account/message result, failure, or uncertainty.
 - **Pending send correlation** — ephemeral chat/temporary-message mapping removed on success, failure, deletion/loss, timeout, or close.
 - **Acceptance evidence** — trusted harness account, verified Saved Messages chat, unique marker, final message identity, and cleanup diagnostic.
-- **CLI runtime facts** — immutable application root, invocation directory, arguments, and dotenv facts from `TeqFw_Cli_Config$`.
+- **Owner QR transaction** — one active Owner-bound ephemeral flow with TTL, current private QR link, monotonic revision, safe state, SSE listeners, and terminal cleanup.
 
 ## Ownership Boundaries
 
@@ -25,7 +25,9 @@ Telegram owns external account/message state.
 TDLib is authoritative for durable Telegram authorization and message state.
 Its opaque trusted filesystem state includes its internal database/schema, authorization keys and reusable session material, Telegram caches, media/file state, and locking/consistency data.
 The Desk neither interprets nor exposes this state.
-TeqFW CLI is authoritative for computed runtime facts.
+The Runtime Owner Session is authoritative for the opaque Owner key used to
+bind the web transaction; the Desk never receives session storage or a raw
+session ID.
 Package-owned state is typed configuration and ephemeral runtime coordination only.
 There is no package-owned Resource registry, token store, Delegation store, or audit store.
 
