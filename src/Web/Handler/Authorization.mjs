@@ -39,7 +39,7 @@ function body(request) {
 
 /** @param {any} response @param {any} service @param {any} ownerGuard @param {string} ownerKey */
 function sse(response, service, ownerGuard, ownerKey) {
-    response.writeHead(200, {'cache-control': 'no-store', 'connection': 'keep-alive', 'content-type': 'text/event-stream; charset=utf-8', 'x-content-type-options': 'nosniff'});
+    response.writeHead(200, {'cache-control': 'no-store', 'content-type': 'text/event-stream; charset=utf-8', 'x-content-type-options': 'nosniff'});
     let closed = false;
     /** @type {() => void} */
     let unsubscribe = () => {};
@@ -54,8 +54,13 @@ function sse(response, service, ownerGuard, ownerKey) {
     };
     unsubscribe = service.subscribe(ownerKey, send);
     heartbeat = setInterval(async () => {
-        if (!await ownerGuard.isActive(ownerKey)) { service.cancel(ownerKey); close(); return; }
-        if (!closed) response.write(': heartbeat\n\n');
+        if (closed) return;
+        try {
+            if (!await ownerGuard.isActive(ownerKey)) { service.cancel(ownerKey); close(); return; }
+            if (!closed) response.write(': heartbeat\n\n');
+        } catch {
+            close();
+        }
     }, 15000);
     response.once('close', close);
 }
