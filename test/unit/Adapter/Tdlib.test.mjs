@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {setTimeout as delay} from 'node:timers/promises';
 import {test} from 'node:test';
-import TdlibAdapter from '../../src/Adapter/Tdlib.mjs';
+import TdlibAdapter from '../../../src/Adapter/Tdlib.mjs';
 
 function createFakeClient() {
     const listeners = new Map();

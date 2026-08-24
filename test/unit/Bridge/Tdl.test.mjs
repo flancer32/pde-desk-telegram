@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import TdlBridge, {__deps__} from '../../src/Bridge/Tdl.mjs';
+import TdlBridge, {__deps__} from '../../../src/Bridge/Tdl.mjs';
 
 test('TDLib bridge receives external packages through DI and configures one library path', async () => {
     const configured = [];

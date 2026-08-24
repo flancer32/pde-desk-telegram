@@ -12,6 +12,7 @@ declare global {
     sendTimeoutMs: number,
     testBotToken?: string,
     testChatId?: string,
+    testChannelId?: string,
     productionAcceptance?: boolean,
   }>;
   type Pde_Desk_Telegram_Bridge_Tdl = Readonly<{

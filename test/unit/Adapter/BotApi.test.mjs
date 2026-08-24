@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import BotApiAdapter from '../../src/Adapter/BotApi.mjs';
+import BotApiAdapter from '../../../src/Adapter/BotApi.mjs';
 
 const TOKEN = '123456:unit-secret-token';
 

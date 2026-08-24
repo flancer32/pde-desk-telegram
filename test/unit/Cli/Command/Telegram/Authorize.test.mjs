@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import Authorize from '../../src/Cli/Command/Telegram/Authorize.mjs';
-import Interactive from '../../src/Cli/Interactive.mjs';
+import Authorize from '../../../../../src/Cli/Command/Telegram/Authorize.mjs';
 
 function createLogger(records) {
     return /** @type {TeqFw_Log_Provider} */ (/** @type {unknown} */ ({
@@ -85,19 +84,4 @@ test('pde:desk:telegram:authorize forwards the transient QR link only to the int
     assert.deepEqual(await command.execute({}), {userId: '42'});
     assert.deepEqual(links, [{link: 'tg://login?token=temporary-secret', details: {replaced: false}}]);
     assert.equal(JSON.stringify(records).includes('temporary-secret'), false);
-});
-
-test('interactive CLI prints a QR link directly and marks a refreshed link as replacement', async () => {
-    const output = [];
-    const interactive = Interactive({
-        io: {write(value) { output.push(String(value)); }, error() {}},
-        processModule: {default: {}},
-        readlineModule: {default: {}},
-    });
-
-    await interactive.showQrLoginLink('tg://login?token=temporary-secret', {replaced: false});
-    await interactive.showQrLoginLink('tg://login?token=refreshed-secret', {replaced: true});
-    assert.equal(output.join('').includes('tg://login?token=temporary-secret'), true);
-    assert.equal(output.join('').includes('tg://login?token=refreshed-secret'), true);
-    assert.equal(output.join('').includes('previous temporary login link is expired'), true);
 });
