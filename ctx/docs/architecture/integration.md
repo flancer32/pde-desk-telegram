@@ -1,14 +1,14 @@
 # Architecture Integration
 
 - Path: `ctx/docs/architecture/integration.md`
-- Changed: `20260821`
+- Changed: `20260824`
 
 ## Package Boundaries
 
 - **`@flancer32/pde-sdk`** — shared type-only operation ID, descriptor Capability/Resource metadata, trusted Client context, Owner Resource Connection selector, and safe Desk Invocation contracts.
 - **`@flancer32/pde-runtime`** — separate PDE Runtime that owns Owner authentication/Session, trusted Client identity, OAuth, current Delegation evaluation, and authorization. This Desk does not depend on Runtime implementation.
 - **Telegram Desk** — resolves selected Owner Resource Connection, validates operation input, chooses technical adapter, executes, and returns safe outcome.
-- **TDLib / Telegram User API** — user-connection integration and local session ownership.
+- **TDLib / Telegram User API** — user-connection integration; TDLib is the authority for Telegram protocol communication, authorization, synchronization, and local Telegram state.
 - **Telegram Bot API** — bot-connection integration supplied through trusted configuration.
 - **TeqFW CLI** — local `pde:desk:telegram:authorize` lifecycle only; it is not external Client protocol.
 
@@ -23,3 +23,39 @@ Runtime must validate token, establish trusted Client context, and evaluate curr
 
 Current package can be composed in a trusted test host without Runtime.
 That fact proves DI/operation behavior only, not target Client authorization or OAuth interoperability.
+
+## Telegram Desk–TDLib Boundary
+
+The Desk owns trusted typed configuration parsing and validation, selecting the Telegram profile, deriving TDLib filesystem paths, client creation, readiness and authorization-flow orchestration, and lifecycle shutdown through its adapter boundary.
+It validates Desk operation input and returns normalized safe outcomes.
+It must not put storage paths, Telegram credentials, authorization keys, or reusable session material in public operation contracts or normal logs.
+
+TDLib owns its persistent database format and schema, Telegram authorization keys and reusable session state, cached users/chats/messages and related internal state, downloaded and uploaded file state, locking and consistency, and protocol communication/synchronization with Telegram servers.
+The Desk must not read, modify, migrate, interpret, or expose TDLib's internal database schema or filesystem layout.
+The TDLib database and files directories are opaque trusted TDLib state, not application-managed database connections.
+
+PostgreSQL, `@teqfw/db` with any of its possible database backends, or another RDBMS may independently serve future host or application metadata, audit, or resource-registry needs.
+They are outside the TDLib storage contract and must never be presented to TDLib as, adapted into, or used to replace its `databaseDirectory` or `filesDirectory` filesystem paths.
+
+## Proposed TDLib Storage Contract — Not Implemented
+
+A future approved implementation will replace the two independent public storage keys with one trusted configuration key, `PDE_DESK_TELEGRAM__TDLIB_DIRECTORY`.
+The plugin will derive an active profile from `USE_TEST_DC`, then pass two distinct paths to TDLib:
+
+```text
+TDLIB_DIRECTORY/
+├── test-dc/
+│   ├── database/
+│   └── files/
+└── production/
+    ├── database/
+    └── files/
+```
+
+`USE_TEST_DC=true` selects `<root>/test-dc/database` and `<root>/test-dc/files`.
+`USE_TEST_DC=false` selects `<root>/production/database` and `<root>/production/files`.
+`TDLIB_DIRECTORY` is a logical trusted root, not a value passed as both TDLib path options.
+The implemented proposal must ensure Test DC and Production never resolve to the same profile path or reuse/copy state across profiles.
+
+The host may realize these paths through local disks, persistent volumes, symlinks, bind mounts, or container volume mappings.
+That deployment topology remains outside the Desk; the host must provision writable paths and preserve profile separation.

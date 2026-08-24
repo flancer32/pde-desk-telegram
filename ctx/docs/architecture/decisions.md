@@ -1,7 +1,7 @@
 # Architecture Decisions
 
 - Path: `ctx/docs/architecture/decisions.md`
-- Changed: `20260821`
+- Changed: `20260824`
 
 ## Telegram Desk is an execution module
 
@@ -35,3 +35,16 @@
 
 - Decision: deterministic unit tests use fake boundaries; Test DC integration and Production acceptance are opt-in and separate.
 - Consequence: skipped real Telegram checks are recorded as unexecuted, not passing.
+
+## Proposed TDLib root uses deterministic profile subtrees
+
+- Decision: a future approved configuration change will use one trusted `PDE_DESK_TELEGRAM__TDLIB_DIRECTORY` logical root and derive `test-dc/database`, `test-dc/files`, `production/database`, and `production/files` from `USE_TEST_DC`.
+- Rejected: two independent public `DATABASE_DIRECTORY` and `FILES_DIRECTORY` keys, because they can accidentally mix profiles or assign the wrong storage role.
+- Consequence: the future adapter must pass the two derived, distinct filesystem paths to TDLib and ensure Test DC and Production do not resolve to a shared profile path.
+- Status: proposed only; the current implementation still uses the existing two-key configuration.
+
+## TDLib storage remains filesystem-backed opaque state
+
+- Decision: TDLib owns its database/files state and receives filesystem paths; the Desk does not inspect, migrate, or expose TDLib internals.
+- Rejected: replacing, adapting, or proxying TDLib `databaseDirectory` or `filesDirectory` through PostgreSQL, `@teqfw/db` with any database backend, or another RDBMS.
+- Consequence: a database may be an independent future host/application store for its own metadata, audit, or registry, but it is never a TDLib storage backend.

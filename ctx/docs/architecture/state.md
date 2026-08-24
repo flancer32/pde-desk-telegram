@@ -1,12 +1,12 @@
 # Architecture State
 
 - Path: `ctx/docs/architecture/state.md`
-- Changed: `20260821`
+- Changed: `20260824`
 
 ## Package-Owned State
 
-- **Typed configuration** — Telegram connection settings projected from `PDE_DESK_TELEGRAM`.
-- **TDLib client/session state** — trusted local external-system state stored in configured database/files roots.
+- **Typed configuration** — Telegram connection settings projected from `PDE_DESK_TELEGRAM`; configuration values themselves are not a durable package store.
+- **TDLib client and pending correlation** — client references, authorization/readiness coordination, and pending-send correlation are package-managed ephemeral process state.
 - **Explicit Resource-connection bindings** — in-memory mapping from opaque `resourceConnection` to user/bot adapter capability; no discovery, persistence, default, or fallback.
 - **Execution outcome** — safe normalized account/message result, failure, or uncertainty.
 - **Pending send correlation** — ephemeral chat/temporary-message mapping removed on success, failure, deletion/loss, timeout, or close.
@@ -22,11 +22,17 @@ Telegram owns external account/message state.
 
 ## State Authority
 
-TDLib is authoritative for Telegram authorization and message state.
+TDLib is authoritative for durable Telegram authorization and message state.
+Its opaque trusted filesystem state includes its internal database/schema, authorization keys and reusable session material, Telegram caches, media/file state, and locking/consistency data.
+The Desk neither interprets nor exposes this state.
 TeqFW CLI is authoritative for computed runtime facts.
-Package owns only normalized ephemeral correlation and typed configuration.
+Package-owned state is typed configuration and ephemeral runtime coordination only.
 There is no package-owned Resource registry, token store, Delegation store, or audit store.
+
+The proposed `PDE_DESK_TELEGRAM__TDLIB_DIRECTORY` contract would make TDLib's durable state deterministically profile-scoped under `test-dc/{database,files}` or `production/{database,files}`.
+This is a proposed future contract, not current runtime behavior.
+No database selected through `@teqfw/db`, nor any other package-owned or host database, can own or back this TDLib state.
 
 ## Change Discipline
 
-Adding database, durable request record, Resource registry, session store beyond TDLib, recipient mapping, or audit store requires architecture decision and human approval.
+Adding a package-owned durable database, durable request record, Resource registry, session store beyond TDLib, recipient mapping, or audit store is a new architecture decision requiring human approval; it is not an implementation detail of TDLib integration.
