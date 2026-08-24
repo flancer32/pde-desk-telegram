@@ -37,9 +37,9 @@ The TDLib database and files directories are opaque trusted TDLib state, not app
 PostgreSQL, `@teqfw/db` with any of its possible database backends, or another RDBMS may independently serve future host or application metadata, audit, or resource-registry needs.
 They are outside the TDLib storage contract and must never be presented to TDLib as, adapted into, or used to replace its `databaseDirectory` or `filesDirectory` filesystem paths.
 
-## Proposed TDLib Storage Contract — Not Implemented
+## Canonical TDLib Storage Contract
 
-A future approved implementation will replace the two independent public storage keys with one trusted configuration key, `PDE_DESK_TELEGRAM__TDLIB_DIRECTORY`.
+The plugin uses one trusted configuration key, `PDE_DESK_TELEGRAM__TDLIB_DIRECTORY`.
 The plugin will derive an active profile from `USE_TEST_DC`, then pass two distinct paths to TDLib:
 
 ```text
@@ -55,7 +55,7 @@ TDLIB_DIRECTORY/
 `USE_TEST_DC=true` selects `<root>/test-dc/database` and `<root>/test-dc/files`.
 `USE_TEST_DC=false` selects `<root>/production/database` and `<root>/production/files`.
 `TDLIB_DIRECTORY` is a logical trusted root, not a value passed as both TDLib path options.
-The implemented proposal must ensure Test DC and Production never resolve to the same profile path or reuse/copy state across profiles.
+Test DC and Production never resolve to the same profile path or reuse/copy state across profiles. The plugin creates the selected database/files subtree lazily with private directory permissions. Migration from prior layouts is destructive and explicit; startup does not delete or merge arbitrary old state.
 
 The host may realize these paths through local disks, persistent volumes, symlinks, bind mounts, or container volume mappings.
 That deployment topology remains outside the Desk; the host must provision writable paths and preserve profile separation.

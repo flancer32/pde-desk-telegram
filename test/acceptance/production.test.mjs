@@ -13,7 +13,7 @@ test('production acceptance starts at TeqFW host and sends only to Owner Saved M
     if (!config.productionAcceptance) missing.push('PDE_DESK_TELEGRAM__PRODUCTION_ACCEPTANCE=true');
     if (config.useTestDc) missing.push('production configuration with USE_TEST_DC=false');
     if (!config.apiId || !config.apiHash) missing.push('Telegram API credentials');
-    if (!config.databaseDirectory || !config.filesDirectory) missing.push('separate Production database/files directories');
+    if (!config.tdlibDirectory) missing.push('PDE_DESK_TELEGRAM__TDLIB_DIRECTORY');
     if (missing.length > 0) {
         t.skip(`not executed: missing Production acceptance prerequisite(s): ${missing.join(', ')}`);
         return;

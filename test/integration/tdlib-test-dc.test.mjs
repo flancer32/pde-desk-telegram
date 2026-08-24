@@ -12,7 +12,7 @@ test('real TDLib Test DC path runs through the public Desk service', async (t) =
     const missing = [];
     if (!config.useTestDc) missing.push('PDE_DESK_TELEGRAM__USE_TEST_DC=true');
     if (!config.apiId || !config.apiHash) missing.push('Telegram API credentials');
-    if (!config.databaseDirectory || !config.filesDirectory) missing.push('separate Test DC database/files directories');
+    if (!config.tdlibDirectory) missing.push('PDE_DESK_TELEGRAM__TDLIB_DIRECTORY');
     if (!config.testChatId) missing.push('PDE_DESK_TELEGRAM__TEST_CHAT_ID');
     if (missing.length > 0) {
         t.skip(`not executed: missing Test DC prerequisite(s): ${missing.join(', ')}`);

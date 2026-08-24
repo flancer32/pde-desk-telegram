@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
+import path from 'node:path';
 import Config from '../../src/Config.mjs';
 
 const TEST_BOT_TOKEN = 'test-bot-token-not-for-telegram';
@@ -32,4 +33,24 @@ test('configuration applies defaults for absent optional values', () => {
     assert.equal(config.testBotToken, undefined);
     assert.equal(config.useTestDc, false);
     assert.equal(config.sendTimeoutMs, 30000);
+});
+
+test('configuration resolves the canonical TDLib root from the application root', () => {
+    const reader = /** @type {TeqFw_Cfg_Reader} */ (/** @type {unknown} */ ({
+        get() { return {TDLIB_DIRECTORY: './state', USE_TEST_DC: 'true'}; },
+    }));
+    const config = Config({reader, path, cliConfig: /** @type {TeqFw_Cli_Config} */ ({applicationRoot: '/app', cwd: '/', argv: [], dotenvPath: undefined, dotenvExplicit: false})});
+    assert.equal(config.tdlibDirectory, '/app/state');
+    assert.equal(config.tdlibProfile, 'test-dc');
+    assert.equal(config.tdlibDatabaseDirectory, '/app/state/test-dc/database');
+    assert.equal(config.tdlibFilesDirectory, '/app/state/test-dc/files');
+});
+
+test('configuration preserves an absolute canonical TDLib root and selects production', () => {
+    const reader = /** @type {TeqFw_Cfg_Reader} */ (/** @type {unknown} */ ({get() { return {TDLIB_DIRECTORY: '/var/lib/telegram'}; }}));
+    const config = Config({reader, path, cliConfig: /** @type {TeqFw_Cli_Config} */ ({applicationRoot: '/app', cwd: '/', argv: [], dotenvPath: undefined, dotenvExplicit: false})});
+    assert.equal(config.tdlibDirectory, '/var/lib/telegram');
+    assert.equal(config.tdlibProfile, 'production');
+    assert.equal(config.tdlibDatabaseDirectory, '/var/lib/telegram/production/database');
+    assert.equal(config.tdlibFilesDirectory, '/var/lib/telegram/production/files');
 });

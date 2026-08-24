@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
 import {setTimeout as delay} from 'node:timers/promises';
 import {test} from 'node:test';
 import TdlibAdapter from '../../../src/Adapter/Tdlib.mjs';
@@ -50,6 +51,10 @@ function createAdapter(options = {}) {
         apiId: 1,
         apiHash: 'test-hash',
         useTestDc: true,
+        tdlibProfile: /** @type {'test-dc'} */ ('test-dc'),
+        tdlibDirectory: '/tmp/pde-desk-telegram-test',
+        tdlibDatabaseDirectory: '/tmp/pde-desk-telegram-test/test-dc/database',
+        tdlibFilesDirectory: '/tmp/pde-desk-telegram-test/test-dc/files',
         sendTimeoutMs: options.timeout ?? 30,
     };
     const bridge = {load: async function() { return {createClient: function() { return client; }}; }};
@@ -60,7 +65,7 @@ function createAdapter(options = {}) {
             error: function() {},
         };
     }};
-    const adapter = TdlibAdapter({bridge, config, logger: /** @type {TeqFw_Log_Provider} */ (/** @type {unknown} */ (logger))});
+    const adapter = TdlibAdapter({bridge, config, fs, logger: /** @type {TeqFw_Log_Provider} */ (/** @type {unknown} */ (logger))});
     return {adapter, client, info, debug};
 }
 
@@ -169,7 +174,7 @@ test('phone authorization state machine reaches ready without client.login', asy
     const identity = await authorization;
     assert.equal(identity.userId, '42');
     assert.deepEqual(/** @type {unknown} */ (info), /** @type {unknown} */ ([
-        {message: 'Creating TDLib client', data: {useTestDc: true, hasDatabaseDirectory: false, hasFilesDirectory: false}},
+        {message: 'Creating TDLib client', data: {useTestDc: true, profile: 'test-dc'}},
         {message: 'TDLib authorization state changed', data: {state: 'authorizationStateWaitPhoneNumber', useTestDc: true, authorizationStateDetails: '{"step":"phoneNumberRequired"}'}},
         {message: 'TDLib authentication request sent', data: {requestType: 'setAuthenticationPhoneNumber'}},
         {message: 'TDLib authorization state changed', data: {state: 'authorizationStateWaitCode', useTestDc: true}},

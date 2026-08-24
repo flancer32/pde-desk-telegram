@@ -15,6 +15,7 @@ Documents at this level map architecture into implementation constraints, source
 - `AGENTS.md` — level definition for `ctx/docs/code/`.
 - `overview.md` — product code boundary, code responsibilities, and code invariants.
 - `testing.md` — test strategy, required checks, and validation expectations.
+- `tdlib-adapter.md` — TDLib configuration, storage derivation, lifecycle mapping, and verification.
 
 ## Level Boundary
 

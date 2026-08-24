@@ -35,7 +35,7 @@ Never pass Telegram credentials, login details, TDLib session paths, raw TDLib r
 ## Trusted Configuration and Session Setup
 
 The package reads `PDE_DESK_TELEGRAM` cfg namespace.
-Current keys include `API_ID`, `API_HASH`, `TDJSON_PATH`, `DATABASE_DIRECTORY`, `FILES_DIRECTORY`, `USE_TEST_DC`, `SEND_TIMEOUT_MS`, `TEST_BOT_TOKEN`, `TEST_CHAT_ID`, and `PRODUCTION_ACCEPTANCE`.
+Current keys include `API_ID`, `API_HASH`, `TDJSON_PATH`, `TDLIB_DIRECTORY`, `USE_TEST_DC`, `SEND_TIMEOUT_MS`, `TEST_BOT_TOKEN`, `TEST_CHAT_ID`, and `PRODUCTION_ACCEPTANCE`.
 Supply configuration through host cfg lifecycle; do not use direct `process.env` reads.
 
 Keep credentials and persistent TDLib session data local.

@@ -36,12 +36,11 @@
 - Decision: deterministic unit tests use fake boundaries; Test DC integration and Production acceptance are opt-in and separate.
 - Consequence: skipped real Telegram checks are recorded as unexecuted, not passing.
 
-## Proposed TDLib root uses deterministic profile subtrees
+## TDLib root uses deterministic profile subtrees
 
-- Decision: a future approved configuration change will use one trusted `PDE_DESK_TELEGRAM__TDLIB_DIRECTORY` logical root and derive `test-dc/database`, `test-dc/files`, `production/database`, and `production/files` from `USE_TEST_DC`.
+- Decision: one trusted `PDE_DESK_TELEGRAM__TDLIB_DIRECTORY` logical root derives `test-dc/database`, `test-dc/files`, `production/database`, and `production/files` from `USE_TEST_DC`.
 - Rejected: two independent public `DATABASE_DIRECTORY` and `FILES_DIRECTORY` keys, because they can accidentally mix profiles or assign the wrong storage role.
-- Consequence: the future adapter must pass the two derived, distinct filesystem paths to TDLib and ensure Test DC and Production do not resolve to a shared profile path.
-- Status: proposed only; the current implementation still uses the existing two-key configuration.
+- Consequence: the adapter creates the selected subtree and passes the two derived, distinct filesystem paths to TDLib. Test DC and Production remain separate. Migration is destructive and requires an explicit operator or migration action; ordinary startup does not remove arbitrary paths.
 
 ## TDLib storage remains filesystem-backed opaque state
 

@@ -29,8 +29,7 @@ TeqFW CLI is authoritative for computed runtime facts.
 Package-owned state is typed configuration and ephemeral runtime coordination only.
 There is no package-owned Resource registry, token store, Delegation store, or audit store.
 
-The proposed `PDE_DESK_TELEGRAM__TDLIB_DIRECTORY` contract would make TDLib's durable state deterministically profile-scoped under `test-dc/{database,files}` or `production/{database,files}`.
-This is a proposed future contract, not current runtime behavior.
+`PDE_DESK_TELEGRAM__TDLIB_DIRECTORY` makes TDLib's durable state deterministically profile-scoped under `test-dc/{database,files}` or `production/{database,files}`. The selected subtree is created lazily by the plugin with private directory permissions; old state is not merged or deleted automatically.
 No database selected through `@teqfw/db`, nor any other package-owned or host database, can own or back this TDLib state.
 
 ## Change Discipline

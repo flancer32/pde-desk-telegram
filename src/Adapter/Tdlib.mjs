@@ -267,9 +267,10 @@ function normalizeSentMessage(message, expectedChatId, expectedText) {
  * @param {Pde_Desk_Telegram_Bridge_Tdl} deps.bridge
  * @param {Pde_Desk_Telegram_Config} deps.config
  * @param {TeqFw_Log_Provider} deps.logger
+ * @param {Pde_Desk_Telegram_Node_FsPromises} deps.fs
  * @returns {Pde_Desk_Telegram_Adapter_Tdlib}
  */
-export default function TdlibAdapter({bridge, config, logger}) {
+export default function TdlibAdapter({bridge, config, logger, fs}) {
     const log = logger.forSource('Pde_Desk_Telegram_Adapter_Tdlib');
     let client;
     let initPromise;
@@ -280,6 +281,7 @@ export default function TdlibAdapter({bridge, config, logger}) {
     const readyWaiters = [];
     let authorizationFlow;
     let authorizationFlowReject;
+    let closed = false;
 
     /**
      * @param {object} update
@@ -390,16 +392,28 @@ export default function TdlibAdapter({bridge, config, logger}) {
      * @returns {Promise<void>}
      */
     const initialize = async function() {
+        if (closed) throw makeError('TELEGRAM_ADAPTER_CLOSED', 'The Telegram adapter is closed.');
         if (client) return;
         if (initPromise) return initPromise;
         if (!config.apiId || !config.apiHash) {
             throw makeError('TELEGRAM_CONFIGURATION_MISSING', 'Telegram API credentials are not configured.');
         }
         initPromise = (async function() {
+            if (!config.tdlibDatabaseDirectory || !config.tdlibFilesDirectory) {
+                throw makeError('TELEGRAM_STORAGE_CONFIGURATION_MISSING', 'TDLib storage root is not configured.');
+            }
+            try {
+                for (const directory of [config.tdlibDatabaseDirectory, config.tdlibFilesDirectory]) {
+                    await fs.mkdir(directory, {recursive: true, mode: 0o700});
+                    await fs.chmod(directory, 0o700);
+                }
+            } catch (error) {
+                const safe = safeError(error, 'TELEGRAM_STORAGE_UNUSABLE');
+                throw makeError(safe.code, `TDLib storage is unusable: ${safe.message}`);
+            }
             log.info('Creating TDLib client', {
                 useTestDc: config.useTestDc,
-                hasDatabaseDirectory: Boolean(config.databaseDirectory),
-                hasFilesDirectory: Boolean(config.filesDirectory),
+                profile: config.tdlibProfile,
             });
             const tdlib = /** @type {{createClient: (options: object) => object}} */ (await bridge.load(config));
             const options = /** @type {Record<string, unknown>} */ ({
@@ -407,8 +421,8 @@ export default function TdlibAdapter({bridge, config, logger}) {
                 apiHash: config.apiHash,
                 useTestDc: config.useTestDc,
             });
-            if (config.databaseDirectory) options.databaseDirectory = config.databaseDirectory;
-            if (config.filesDirectory) options.filesDirectory = config.filesDirectory;
+            options.databaseDirectory = config.tdlibDatabaseDirectory;
+            options.filesDirectory = config.tdlibFilesDirectory;
             client = tdlib.createClient(options);
             const invoke = client.invoke.bind(client);
             client.invoke = async function(request) {
@@ -452,6 +466,7 @@ export default function TdlibAdapter({bridge, config, logger}) {
      * @returns {Promise<void>}
      */
     const waitUntilReady = async function() {
+        if (closed) throw makeError('TELEGRAM_ADAPTER_CLOSED', 'The Telegram adapter was closed.');
         if (authState?._ === READY_STATE) return;
         if (authState?._ && INTERACTIVE_STATES.has(authState._)) {
             throw makeError('TELEGRAM_NOT_READY', `Telegram authorization is required (${authState._}).`);
@@ -828,6 +843,7 @@ const askAuthorizationInput = async function(options, name, params) {
      * @returns {Promise<void>}
      */
     const close = async function() {
+        closed = true;
         const closedError = makeError('TELEGRAM_ADAPTER_CLOSED', 'The Telegram adapter was closed.');
         if (authorizationFlowReject) authorizationFlowReject(closedError);
         authorizationFlowReject = undefined;
@@ -838,6 +854,11 @@ const askAuthorizationInput = async function(options, name, params) {
         for (const timer of bufferedTimers.values()) clearTimeout(timer);
         bufferedTimers.clear();
         buffered.clear();
+        if (initPromise) {
+            try {
+                await initPromise;
+            } catch {}
+        }
         if (client && !client.isClosed()) await client.close();
         client = undefined;
         initPromise = undefined;
@@ -859,5 +880,6 @@ export const __deps__ = Object.freeze({
         bridge: 'Pde_Desk_Telegram_Bridge_Tdl$',
         config: 'Pde_Desk_Telegram_Config$',
         logger: 'TeqFw_Log_Provider$',
+        fs: 'node:fs/promises',
     }),
 });

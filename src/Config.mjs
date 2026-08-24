@@ -39,18 +39,34 @@ function booleanValue(value, fallback) {
 /**
  * @param {object} deps
  * @param {TeqFw_Cfg_Reader} deps.reader
+ * @param {TeqFw_Cli_Config=} deps.cliConfig
+ * @param {TeqFw_Cli_Node_Path=} deps.path
  * @returns {Pde_Desk_Telegram_Config}
  */
-export default function Config({reader}) {
+export default function Config({reader, cliConfig, path}) {
     const raw = reader.get(CONFIG_NAMESPACE);
+    const tdlibDirectory = optionalString(raw.TDLIB_DIRECTORY);
+    if (tdlibDirectory?.includes('\0')) {
+        throw new Error('Invalid TDLib directory configuration.');
+    }
+    if (tdlibDirectory && (!path || !cliConfig)) throw new Error('TDLib directory requires CLI application-root configuration.');
+    const tdlibRoot = tdlibDirectory
+        ? (path.isAbsolute(tdlibDirectory) ? tdlibDirectory : path.resolve(cliConfig.applicationRoot, tdlibDirectory))
+        : undefined;
+    const useTestDc = booleanValue(raw.USE_TEST_DC, false);
+    const tdlibProfile = useTestDc ? 'test-dc' : 'production';
+    const tdlibDatabaseDirectory = tdlibRoot ? path.join(tdlibRoot, tdlibProfile, 'database') : undefined;
+    const tdlibFilesDirectory = tdlibRoot ? path.join(tdlibRoot, tdlibProfile, 'files') : undefined;
     const sendTimeoutMs = positiveInteger(raw.SEND_TIMEOUT_MS) ?? DEFAULT_SEND_TIMEOUT_MS;
     return Object.freeze({
         apiId: positiveInteger(raw.API_ID),
         apiHash: optionalString(raw.API_HASH),
         tdjsonPath: optionalString(raw.TDJSON_PATH),
-        databaseDirectory: optionalString(raw.DATABASE_DIRECTORY),
-        filesDirectory: optionalString(raw.FILES_DIRECTORY),
-        useTestDc: booleanValue(raw.USE_TEST_DC, false),
+        tdlibDirectory: tdlibRoot,
+        tdlibProfile,
+        tdlibDatabaseDirectory,
+        tdlibFilesDirectory,
+        useTestDc,
         sendTimeoutMs,
         testBotToken: optionalString(raw.TEST_BOT_TOKEN),
         testChatId: optionalString(raw.TEST_CHAT_ID),
@@ -60,5 +76,5 @@ export default function Config({reader}) {
 }
 
 export const __deps__ = Object.freeze({
-    default: Object.freeze({reader: 'TeqFw_Cfg_Reader$'}),
+    default: Object.freeze({reader: 'TeqFw_Cfg_Reader$', cliConfig: 'TeqFw_Cli_Config$', path: 'node:path'}),
 });

@@ -17,6 +17,24 @@ export async function createHost({mocks = {}, loadConfig = true, loadEnvironment
     if (Object.keys(mocks).length > 0) {
         container.enableTestMode();
         for (const [token, value] of Object.entries(mocks)) container.register(token, value);
+        if (!mocks['TeqFw_Cli_Config$']) container.register('TeqFw_Cli_Config$', {
+            applicationRoot: projectRoot,
+            cwd: projectRoot,
+            argv: [],
+            dotenvPath: undefined,
+            dotenvExplicit: false,
+        });
+        if (!mocks['Pde_Sdk_Operation_Registry$']) container.register('Pde_Sdk_Operation_Registry$', {register() {}});
+    } else {
+        container.enableTestMode();
+        container.register('TeqFw_Cli_Config$', {
+            applicationRoot: projectRoot,
+            cwd: projectRoot,
+            argv: [],
+            dotenvPath: undefined,
+            dotenvExplicit: false,
+        });
+        container.register('Pde_Sdk_Operation_Registry$', {register() {}});
     }
     if (loadConfig) {
         const loader = await container.get('TeqFw_Cfg_Loader$');

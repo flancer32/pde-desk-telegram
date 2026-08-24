@@ -24,7 +24,7 @@ The plugin reads the `PDE_DESK_TELEGRAM` cfg namespace. Safe external keys are:
 
 - `API_ID`, `API_HASH` — Telegram application credentials.
 - `TDJSON_PATH` — optional path to `libtdjson`.
-- `DATABASE_DIRECTORY`, `FILES_DIRECTORY` — current, independent persistent TDLib filesystem paths. They remain current behavior until a separately approved implementation changes code and fixtures.
+- `TDLIB_DIRECTORY` — trusted logical TDLib storage root. Relative values resolve from the application root; absolute values remain absolute. The plugin lazily creates private `test-dc` or `production` database/files children.
 - `USE_TEST_DC` — Test DC selection.
 - `SEND_TIMEOUT_MS` — terminal send confirmation timeout.
 - `TEST_BOT_TOKEN` — optional BotFather-issued secret credential used only by explicit Bot API acceptance composition; it is not a Resource Connection, bot ID, chat ID, or Operation ID.
@@ -34,11 +34,11 @@ The plugin reads the `PDE_DESK_TELEGRAM` cfg namespace. Safe external keys are:
 
 The CLI loads host-default cfg sources, the application-root dotenv file, and explicit process environment once; later sources take precedence. Use `--dotenv-file` only to choose a dotenv file relative to the application root. The plugin does not read `process.env` directly. `api_hash`, `TEST_BOT_TOKEN`, login codes, 2FA passwords, authorization keys, and TDLib session state must remain local and unlogged.
 
-## Proposed TDLib Storage Root — Not Implemented
+## TDLib Storage Root
 
-The proposed future canonical key is `PDE_DESK_TELEGRAM__TDLIB_DIRECTORY`.
+The canonical key is `PDE_DESK_TELEGRAM__TDLIB_DIRECTORY`.
 It is a trusted logical filesystem root, not a Desk operation value and not a TDLib database connection string.
-When separately implemented, `USE_TEST_DC` will choose exactly one profile:
+`USE_TEST_DC` chooses exactly one profile:
 
 ```text
 PDE_DESK_TELEGRAM__TDLIB_DIRECTORY/
@@ -50,9 +50,7 @@ PDE_DESK_TELEGRAM__TDLIB_DIRECTORY/
     └── files/
 ```
 
-`USE_TEST_DC=true` will derive `<root>/test-dc/database` and `<root>/test-dc/files`.
-`USE_TEST_DC=false` will derive `<root>/production/database` and `<root>/production/files`.
-The future adapter must pass those distinct derived paths as TDLib's `databaseDirectory` and `filesDirectory`; it must not pass the root for both roles.
+`USE_TEST_DC=true` derives `<root>/test-dc/database` and `<root>/test-dc/files`; false derives the production equivalents. The adapter creates those directories and passes them distinctly to TDLib; it never passes the root for both roles.
 Test DC and Production must never resolve to the same root, and their state must never be copied or reused across profiles.
 
 The host/deployment owns physical placement, provisioning, ownership, permissions, writability, encryption at rest, backup/restore, and retention of TDLib state.
@@ -69,7 +67,7 @@ The current package does not require a Container configurator. If a future root 
 
 Run `npm exec -- teq pde:desk:telegram:authorize` after configuring the current TDLib user-identity environment. This command belongs to the `pde:desk:telegram` namespace; TeqFW CLI uses `:` as the project convention between opaque command-id parts. TDLib handles the interactive phone/code/optional-2FA flow and persists ready authorization in the selected database/files roots. Normal Desk operations never perform interactive secret collection.
 
-Under the current two-key implementation, deployments must configure physically separate Test DC and Production roots. The repository's `var/` directory and `.env` are ignored by Git. Do not copy a Test DC session into Production or the reverse.
+The repository's `var/` directory and `.env` are ignored by Git. Do not copy a Test DC session into Production or the reverse. Old layouts may be removed only by an explicitly scoped destructive migration; ordinary startup does not delete arbitrary paths.
 
 ## Operational Constraints
 

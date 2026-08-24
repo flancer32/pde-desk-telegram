@@ -5,18 +5,12 @@
 
 ## Current Source Mapping
 
-- `src/Config.mjs` reads the trusted `PDE_DESK_TELEGRAM` namespace, normalizes current configuration, and exposes `databaseDirectory`, `filesDirectory`, and `useTestDc` to the adapter.
-- `src/Adapter/Tdlib.mjs` validates presence of Telegram application credentials, obtains the bridge, creates the client, orchestrates readiness and Telegram authorization, normalizes outcomes, redacts sensitive diagnostics, and closes the client.
+- `src/Config.mjs` reads the trusted `PDE_DESK_TELEGRAM` namespace, resolves `TDLIB_DIRECTORY` relative to `TeqFw_Cli_Config$.applicationRoot` (or preserves an absolute path), selects `test-dc`/`production`, and exposes the two derived children.
+- `src/Adapter/Tdlib.mjs` validates credentials and storage, creates and hardens the selected directories, obtains the bridge, passes distinct `databaseDirectory`/`filesDirectory` paths to TDLib, orchestrates readiness and authorization, normalizes outcomes, redacts diagnostics, and closes the client.
 - `src/Bridge/Tdl.mjs` receives `tdl` and `prebuilt-tdlib` through DI, chooses `TDJSON_PATH` or the prebuilt library, configures `tdl` once, and returns the configured bridge.
 - `src/Lifecycle.mjs` registers Desk operation descriptors at startup and delegates TDLib shutdown to the adapter at TeqFW host shutdown.
 
-The current adapter builds `tdl.createClient()` options from `apiId`, `apiHash`, and `useTestDc`; when current configuration provides them, it passes `databaseDirectory` and `filesDirectory` as separate filesystem options.
-This is the existing two-key behavior, not an implemented `TDLIB_DIRECTORY` contract.
-
-## Proposed Derivation — Not Implemented
-
-After separate approval, `src/Config.mjs` would parse and validate trusted `PDE_DESK_TELEGRAM__TDLIB_DIRECTORY`, then select `test-dc` when `USE_TEST_DC=true` and `production` otherwise.
-The future configuration/adapter boundary would derive:
+The adapter derives:
 
 ```text
 root = TDLIB_DIRECTORY
@@ -25,7 +19,7 @@ databaseDirectory = <root>/<profile>/database
 filesDirectory = <root>/<profile>/files
 ```
 
-`src/Adapter/Tdlib.mjs` would still call `tdl.createClient()` with two distinct derived filesystem paths:
+`src/Adapter/Tdlib.mjs` calls `tdl.createClient()` with two distinct derived filesystem paths:
 
 ```js
 tdl.createClient({
@@ -37,8 +31,7 @@ tdl.createClient({
 });
 ```
 
-The logical root must never be supplied as both path options.
-The implementation must guarantee that Test DC and Production resolve to different profile paths, while allowing each derived path to be a symlink, bind mount, or mounted volume selected by the trusted host.
+The logical root is never supplied as either path option. Test DC and Production resolve to different profile paths. Host-selected symlinks, bind mounts, and volumes remain valid because the plugin treats the derived values as ordinary filesystem paths. Migration from old layouts is explicit and destructive; startup does not delete or merge state.
 
 ## Deliberately Excluded From TDLib Calls
 
@@ -53,7 +46,7 @@ No `@teqfw/db` backend, nor any other database, may be inserted as a TDLib stora
 - `test/unit/tdlib-adapter.test.mjs` covers client initialization through a fake TDLib boundary, authorization/readiness, normalized outcomes, and safe diagnostics.
 - `test/unit/bridge-tdl.test.mjs` covers DI-provided `tdl`/prebuilt TDLib loading and one-library-path configuration.
 - `test/unit/lifecycle.test.mjs` covers registration at startup and adapter shutdown delegation.
-- `test/integration/tdlib-test-dc.test.mjs` is the opt-in real TDLib Test DC path and currently requires the existing separate configuration directories.
-- `test/acceptance/production.test.mjs` is the opt-in real Production TDLib acceptance path and currently requires the existing separate configuration directories.
+- `test/integration/tdlib-test-dc.test.mjs` is the opt-in real TDLib Test DC path and requires the canonical root.
+- `test/acceptance/production.test.mjs` is the opt-in real Production TDLib acceptance path and requires the canonical root.
 
-No listed test currently verifies the proposed root derivation, because this documentation task deliberately does not implement or test that future configuration contract.
+Unit and plugin verification cover configuration projection, root/profile derivation, lazy private directory creation, distinct fake-TDLib paths, and invalid storage handling.

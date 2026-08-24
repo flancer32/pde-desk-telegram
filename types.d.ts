@@ -2,12 +2,15 @@ declare global {
   type Pde_Desk_Telegram_Node_FsPromises = typeof import("node:fs/promises");
   type Pde_Desk_Telegram_Node_Path = typeof import("node:path");
   type Pde_Desk_Telegram_ErrorData = Readonly<{code: string, message: string}>;
+  type Pde_Sdk_Operation_Registry = Readonly<{register: (descriptor: Pde_Sdk_Operation_Descriptor) => void}>;
   type Pde_Desk_Telegram_Config = Readonly<{
     apiId?: number,
     apiHash?: string,
     tdjsonPath?: string,
-    databaseDirectory?: string,
-    filesDirectory?: string,
+    tdlibDirectory?: string,
+    tdlibProfile: 'test-dc'|'production',
+    tdlibDatabaseDirectory?: string,
+    tdlibFilesDirectory?: string,
     useTestDc: boolean,
     sendTimeoutMs: number,
     testBotToken?: string,
