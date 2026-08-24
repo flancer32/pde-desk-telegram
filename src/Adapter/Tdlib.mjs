@@ -367,7 +367,6 @@ export default function TdlibAdapter({bridge, config, logger, fs}) {
     const onUpdate = function(update) {
         if (!update || typeof update !== 'object') return;
         const type = tdlibType(update);
-        log.debug('TDLib update received', {type, payload: safeTdlibJson(update)});
         recordAuthorization(update);
         recordMessageUpdate(update);
         if (type === 'updateAuthorizationState') {
@@ -424,6 +423,7 @@ export default function TdlibAdapter({bridge, config, logger, fs}) {
             options.databaseDirectory = config.tdlibDatabaseDirectory;
             options.filesDirectory = config.tdlibFilesDirectory;
             client = tdlib.createClient(options);
+            log.info('TDLib client created', {profile: config.tdlibProfile, useTestDc: config.useTestDc});
             const invoke = client.invoke.bind(client);
             client.invoke = async function(request) {
                 const type = tdlibType(request);
@@ -456,6 +456,13 @@ export default function TdlibAdapter({bridge, config, logger, fs}) {
         try {
             await initPromise;
         } catch (error) {
+            const safe = safeError(error, 'TDLIB_INITIALIZATION_FAILED');
+            log.error('TDLib initialization failed', {
+                code: safe.code,
+                message: safe.message,
+                profile: config.tdlibProfile,
+                useTestDc: config.useTestDc,
+            });
             initPromise = undefined;
             client = undefined;
             throw error;
