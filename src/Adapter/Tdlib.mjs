@@ -606,6 +606,13 @@ export default function TdlibAdapter({bridge, config, logger, fs}) {
             if (flow.settled) return;
             flow.queue = flow.queue.then(() => processState(state)).catch(async function(error) {
                 const safe = safeAuthorizationError(error, 'TELEGRAM_AUTHORIZATION_FAILED');
+                log.error('TDLib authorization flow failed', {
+                    code: safe.code,
+                    message: safe.message,
+                    state: authState?._,
+                    useTestDc: config.useTestDc,
+                    profile: config.tdlibProfile,
+                });
                 await options.onState(Object.freeze({state: 'failed', error: safeError(safe, 'TELEGRAM_AUTHORIZATION_FAILED')}));
                 flow.reject(safe);
             });
