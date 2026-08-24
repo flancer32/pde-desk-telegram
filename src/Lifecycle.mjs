@@ -8,6 +8,7 @@
 /**
  * @param {object} deps
  * @param {Pde_Desk_Telegram_Adapter_Tdlib} deps.adapter
+ * @param {Pde_Desk_Telegram_Service_ResourceConnectionRouter} deps.router
  * @param {Pde_Desk_Telegram_Api_Desk} deps.desk
  * @param {Pde_Sdk_Operation_Registry} deps.registry
  * @param {TeqFw_Web_Back_PipelineEngine} deps.pipeline
@@ -17,15 +18,17 @@
  * @param {Pde_Desk_Telegram_Service_Authorization} deps.authorization
  * @returns {TeqFw_Cli_Api_Plugin}
  */
-export default function Lifecycle({adapter, desk, registry, pipeline, staticHandler, staticSource, authorizationHandler, authorization}) {
+export default function Lifecycle({adapter, router, desk, registry, pipeline, staticHandler, staticSource, authorizationHandler, authorization}) {
     return {
         onStartup: async function() {
+            router.bind('telegram:primary', {kind: 'user', adapter});
             for (const descriptor of desk.operations()) registry.register(descriptor);
             await staticHandler.init({sources: staticSource.create()});
             pipeline.addHandler(authorizationHandler);
         },
         onShutdown: async function() {
             authorization.shutdown();
+            router.unbind('telegram:primary');
             await adapter.close();
         },
     };
@@ -34,6 +37,7 @@ export default function Lifecycle({adapter, desk, registry, pipeline, staticHand
 export const __deps__ = Object.freeze({
     default: Object.freeze({
         adapter: 'Pde_Desk_Telegram_Adapter_Tdlib$',
+        router: 'Pde_Desk_Telegram_Service_ResourceConnectionRouter$',
         desk: 'Pde_Desk_Telegram_Api_Desk$',
         registry: 'Pde_Sdk_Operation_Registry$',
         pipeline: 'TeqFw_Web_Back_PipelineEngine$',

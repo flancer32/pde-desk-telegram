@@ -17,6 +17,7 @@ function makeError(code, message) {
 /** @returns {Pde_Desk_Telegram_Service_ResourceConnectionRouter} */
 export default function ResourceConnectionRouter() {
     const bindings = new Map();
+    const DEFAULT_RESOURCE_CONNECTION = 'telegram:primary';
 
     /**
      * @param {string} resourceConnection
@@ -42,10 +43,10 @@ export default function ResourceConnectionRouter() {
      * @returns {Pde_Desk_Telegram_Adapter_Any}
      */
     const resolve = function(resourceConnection, operationId) {
-        if (typeof resourceConnection !== 'string' || resourceConnection.length === 0) {
-            throw makeError('TELEGRAM_RESOURCE_CONNECTION_REQUIRED', 'A selected Resource Connection is required.');
-        }
-        const binding = bindings.get(resourceConnection);
+        const selected = typeof resourceConnection === 'string' && resourceConnection.length > 0
+            ? resourceConnection
+            : DEFAULT_RESOURCE_CONNECTION;
+        const binding = bindings.get(selected);
         if (!binding) throw makeError('TELEGRAM_RESOURCE_CONNECTION_NOT_CONFIGURED', 'The selected Resource Connection is not configured for Telegram.');
         const method = operationId === 'telegram.account.getMe' ? 'getMe' : operationId === 'telegram.message.send' ? 'sendMessage' : undefined;
         if (!method || typeof binding.adapter[method] !== 'function') {

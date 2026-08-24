@@ -15,7 +15,7 @@ In deployed integration Runtime validates token, establishes trusted Client cont
 - `src/Api/Desk.mjs` — public DI-resolved Desk facade.
 - `src/Service/Desk.mjs` — operation descriptors, validation, dispatch, and outcome wrapping.
 - `src/Service/Telegram.mjs` — Resource Connection-aware capability normalization.
-- `src/Service/ResourceConnectionRouter.mjs` — ephemeral explicit Resource Connection binding and capability routing.
+- `src/Service/ResourceConnectionRouter.mjs` — ephemeral Resource Connection binding and capability routing; the configured TDLib user adapter is registered as the default `telegram:primary` connection and is selected when an invocation omits `resourceConnection`.
 - `src/Adapter/BotApi.mjs` — minimal Bot API `getMe`/`sendMessage` adapter over built-in `fetch`.
 - `src/Adapter/Tdlib.mjs` — TDLib client creation, authorization readiness, command calls, update correlation, and cleanup.
 - `src/Bridge/Tdl.mjs` — lazy Node.js bridge configuration for `tdl` and `prebuilt-tdlib`.

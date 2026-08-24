@@ -22,6 +22,7 @@ test('CLI lifecycle keeps startup lazy and closes the adapter during shutdown', 
     }));
     const lifecycle = Lifecycle({
         adapter,
+        router: /** @type {any} */ ({bind() {}, unbind() {}}),
         desk,
         registry,
         pipeline: /** @type {any} */ ({addHandler() {}}),

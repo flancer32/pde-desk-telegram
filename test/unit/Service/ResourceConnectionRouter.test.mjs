@@ -31,9 +31,17 @@ test('Resource Connection router rejects missing, duplicate, and unsupported bin
     assert.throws(() => router.bind('invalid', /** @type {Pde_Desk_Telegram_Resource_Connection_Router_Binding} */ (/** @type {unknown} */ ({kind: 'user'}))), {code: 'TELEGRAM_RESOURCE_CONNECTION_BINDING_INVALID'});
     router.bind(USER_RESOURCE_CONNECTION, {kind: 'user', adapter});
     assert.throws(() => router.bind(USER_RESOURCE_CONNECTION, {kind: 'user', adapter}), {code: 'TELEGRAM_RESOURCE_CONNECTION_ALREADY_BOUND'});
-    assert.throws(() => router.resolve(undefined, 'telegram.account.getMe'), {code: 'TELEGRAM_RESOURCE_CONNECTION_REQUIRED'});
+    assert.throws(() => router.resolve(undefined, 'telegram.account.getMe'), {code: 'TELEGRAM_RESOURCE_CONNECTION_NOT_CONFIGURED'});
     assert.throws(() => router.resolve('unknown-fixture-resource-connection', 'telegram.account.getMe'), {code: 'TELEGRAM_RESOURCE_CONNECTION_NOT_CONFIGURED'});
     assert.throws(() => router.resolve(USER_RESOURCE_CONNECTION, 'telegram.unknown'), {code: 'TELEGRAM_CAPABILITY_UNSUPPORTED'});
+});
+
+test('Resource Connection router selects the default Telegram connection when omitted', () => {
+    const router = ResourceConnectionRouter();
+    const adapter = createAdapter('10');
+    router.bind('telegram:primary', {kind: 'user', adapter});
+
+    assert.equal(router.resolve(undefined, 'telegram.account.getMe'), adapter);
 });
 
 test('Resource Connection router rejects a selected adapter without the operation method', () => {
