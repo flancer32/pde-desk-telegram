@@ -9,15 +9,16 @@ The transitional local harness may use legacy two-argument facade.
 Canonical package path is shared descriptor handler flow:
 
 1. TeqFW host resolves `Pde_Desk_Telegram_Api_Desk$` through namespace metadata/DI.
-2. `operations()` returns descriptors for `telegram.account.getMe`, `telegram.contact.list`, and `telegram.message.send`.
+2. `operations()` returns descriptors for account, contact, chat list/get/search/history, and send operations.
 3. In deployed integration, Runtime supplies already authorized operation input plus `Desk Invocation.resourceConnection` and its safe authorization result separately. The send permission may target the exact `telegram:chat:<chatId>` Resource or the wildcard `telegram:chat:*`; the concrete `chatId` is still explicit input.
 4. Desk rejects undeclared operation/invalid input, resolves exact Resource Connection binding, and checks selected adapter compatibility.
 5. `telegram.account.getMe` calls TDLib or Bot API and returns normalized account identity.
-6. `telegram.message.send` calls selected adapter. TDLib result is pending evidence; Bot API response is terminal evidence.
-7. Correlated TDLib success returns final message identity and `success` outcome.
-8. TDLib failure/deletion returns `failed` outcome.
-9. Timeout/missing terminal evidence returns `uncertain`, removes correlation, and never resends.
-10. Lifecycle plugin closes native TDLib resources during TeqFW host shutdown.
+6. TDLib chat reads load/consume known chat updates, call chat/history commands as needed, and return stable chat/message DTOs; Bot API connections report technical incompatibility.
+7. `telegram.message.send` calls selected adapter. TDLib result is pending evidence; Bot API response is terminal evidence.
+8. Correlated TDLib success returns final message identity and `success` outcome.
+9. TDLib failure/deletion returns `failed` outcome.
+10. Timeout/missing terminal evidence returns `uncertain`, removes correlation, and never resends.
+11. Lifecycle plugin closes native TDLib resources during TeqFW host shutdown.
 
 ## Owner Web Telegram Setup
 

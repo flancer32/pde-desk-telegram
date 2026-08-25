@@ -9,7 +9,7 @@ This native-ESM TeqFW package contributes a DI plugin and a Runtime-hosted Owner
 Runtime path is DI-resolved public Desk facade, Telegram Capability service, TDLib/Bot API adapter, and trusted Desk configuration/session boundary.
 `@flancer32/pde-runtime` is separate; interoperability uses `@flancer32/pde-sdk` without dependency on Runtime implementation/transport.
 
-Current executable slice exposes `telegram.account.getMe` and `telegram.message.send`.
+Current executable slice exposes account identity, contact list, chat list/get/search/history, and plain-text send operations.
 Desk Invocation routes each operation through TDLib user or Bot API bot binding.
 Bot credentials and persistent TDLib state stay outside shared Desk contract.
 
@@ -33,8 +33,8 @@ Its direct local facade is trusted test/setup scaffolding, not a target Client b
 ## Implemented Blocks
 
 - **Desk facade** — DI token `Pde_Desk_Telegram_Api_Desk$`; declares known operations and delegates execution.
-- **Telegram capability service** — validates operation-specific input and normalizes account/send outcomes without global authorization logic.
-- **TDLib adapter** — user connection, authorization readiness, `getMe`/`sendMessage`, terminal update correlation, and cleanup.
+- **Telegram capability service** — validates operation-specific input and normalizes account/contact/chat/history/send outcomes without global authorization logic.
+- **TDLib adapter** — user connection, authorization readiness, chat update-derived view, account/contact/chat/history commands, terminal send correlation, and cleanup.
 - **Bot API adapter** — credential-bound `getMe`/`sendMessage`, redaction, normalization, and uncertain-send handling.
 - **Resource Connection routing seam** — explicit non-persistent binding from opaque Owner Resource Connection to adapter, with no fallback/substitution.
 - **Trusted configuration/session boundary** — `PDE_DESK_TELEGRAM` configuration and TDLib database/files state.

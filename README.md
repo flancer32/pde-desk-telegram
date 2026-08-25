@@ -20,10 +20,14 @@ It is not Client identity, an OAuth token, a Delegation, or a Telegram credentia
 
 ## Current operations
 
-This executable slice implements three operations for supported Resource Connection-specific mechanisms:
+This executable slice implements seven operations for supported Resource Connection-specific mechanisms:
 
 - `telegram.account.getMe`
 - `telegram.contact.list` (TDLib user connections only)
+- `telegram.chat.list` (TDLib user connections only)
+- `telegram.chat.get` (TDLib user connections only)
+- `telegram.chat.search` (TDLib user connections only)
+- `telegram.chat.history` (TDLib user connections only)
 - `telegram.message.send`
 
 The package is a milestone toward broader Telegram Resource representation, not a permanent limit on Telegram Capabilities.
@@ -54,11 +58,31 @@ const outcome = await desk.execute('telegram.message.send', {
 
 Each descriptor declares a Desk operation plus the Capability/Resource it needs, not permission to use it.
 `telegram.contact.list` has no input and uses the `telegram:contacts` Resource. It returns normalized contact user profiles from a TDLib user connection; Bot API connections report `TELEGRAM_CAPABILITY_UNSUPPORTED`.
+Chat reads use TDLib user connections only: `telegram.chat.list` and `telegram.chat.search` use `telegram:chat:*`; `telegram.chat.get` and `telegram.chat.history` use `telegram:chat:<chatId>`. Their successful chat DTO is `{chatId, type, title}`, where `type` is `private`, `basicGroup`, `supergroup`, `channel`, or (when present) `secret`.
+`telegram.chat.list` accepts optional `limit` (1–100, default 50), loads the TDLib main chat list, and returns its currently known ordered chats. `telegram.chat.search` requires a non-empty `query` and searches TDLib-known chats by title/display name; it does not perform a general public-directory search. `telegram.chat.history` accepts `chatId`, optional `beforeMessageId`, and optional `limit` (1–100, default 50). Messages are newest first; use returned `nextBeforeMessageId` as the next request's `beforeMessageId`. Each normalized history message has `chatId`, `messageId`, Unix-second `date`, and `contentType`; sender IDs and `text` are present only when TDLib provides them.
 Canonical descriptor handlers return `{operation, status, result?, error?}`. A successful contact outcome has `result.totalCount` and `result.contacts`; every contact has a required stable `userId` and optional public profile fields.
 For `telegram.message.send`, Runtime may grant either the exact resource `telegram:chat:<chatId>` or the operation-wide wildcard `telegram:chat:*`. The concrete `chatId` remains explicit operation input and is still validated by the Desk.
 Runtime may project an operation as an MCP tool, but an MCP tool list never authorizes it.
 The Desk validates operation input, routes the selected Owner Resource Connection to TDLib or Bot API, and does not expose raw adapters or session material.
 `execute(operation, input)` without invocation remains a transitional local-harness compatibility path.
+
+### Chat examples
+
+```js
+const chats = await desk.execute('telegram.chat.list', {limit: 20}, invocation);
+const found = await desk.execute('telegram.chat.search', {query: 'Project', limit: 10}, invocation);
+const history = await desk.execute('telegram.chat.history', {
+    chatId: found.result.chats[0].chatId,
+    limit: 50,
+}, invocation);
+const next = history.result.nextBeforeMessageId
+    ? await desk.execute('telegram.chat.history', {
+        chatId: history.result.chatId,
+        beforeMessageId: history.result.nextBeforeMessageId,
+        limit: 50,
+    }, invocation)
+    : undefined;
+```
 
 ## Trusted Telegram setup
 
@@ -109,7 +133,7 @@ Runtime integration tests cover Owner authentication/Session, OAuth, token valid
 
 Telegram application credentials, login codes, 2FA passwords, authorization keys, and reusable TDLib session state remain inside the trusted Desk/host side.
 The TDLib persistent database contains reusable Telegram session material and must be stored only on a trusted host.
-The Desk accepts explicit operation data only (`chatId` and plain `text` for sending). Contact listing returns stable user IDs and public profile fields only.
+The Desk accepts explicit operation data only (stable IDs, bounded limits, search query, and plain send text). Contact listing returns stable user IDs and public profile fields only; chat and history reads return normalized DTOs rather than raw TDLib objects.
 Clients and AI-visible integrations never receive these secrets merely because they invoke a PDE Capability.
 
 ## License

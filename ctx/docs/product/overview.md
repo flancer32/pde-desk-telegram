@@ -46,6 +46,7 @@ Current executable slice supports:
 - a TDLib-backed Telegram user connection;
 - a Bot API-backed bot connection supplied by trusted composition;
 - `telegram.account.getMe` and `telegram.message.send`;
+- TDLib user-only contact and chat reads (`telegram.contact.list`, `telegram.chat.list`, `telegram.chat.get`, `telegram.chat.search`, and `telegram.chat.history`);
 - explicit Desk Invocation with `resourceConnection` outside operation input; and
 - Test DC, Bot API acceptance, and Production acceptance boundaries.
 

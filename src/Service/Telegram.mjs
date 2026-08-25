@@ -7,7 +7,12 @@
 
 const ACCOUNT_OPERATION = 'telegram.account.getMe';
 const CONTACTS_OPERATION = 'telegram.contact.list';
+const CHAT_LIST_OPERATION = 'telegram.chat.list';
+const CHAT_GET_OPERATION = 'telegram.chat.get';
+const CHAT_SEARCH_OPERATION = 'telegram.chat.search';
+const CHAT_HISTORY_OPERATION = 'telegram.chat.history';
 const SEND_OPERATION = 'telegram.message.send';
+const CHAT_TYPES = new Set(['private', 'basicGroup', 'supergroup', 'channel', 'secret']);
 
 /**
  * @param {string} code
@@ -52,6 +57,45 @@ function configurationFailure(code) {
 }
 
 /**
+ * @param {unknown} value
+ * @returns {boolean}
+ */
+function validChat(value) {
+    const source = value && typeof value === 'object' ? /** @type {{chatId?: unknown, type?: unknown, title?: unknown}} */ (value) : undefined;
+    return Boolean(source) && stableId(source.chatId) && typeof source.type === 'string' && CHAT_TYPES.has(source.type) && typeof source.title === 'string';
+}
+
+/**
+ * @param {unknown} value
+ * @param {string} chatId
+ * @returns {boolean}
+ */
+function validHistoryMessage(value, chatId) {
+    const source = value && typeof value === 'object'
+        ? /** @type {{chatId?: unknown, messageId?: unknown, date?: unknown, contentType?: unknown, senderUserId?: unknown, senderChatId?: unknown, text?: unknown}} */ (value)
+        : undefined;
+    if (!source || source.chatId !== chatId || !stableId(source.messageId)
+        || !Number.isSafeInteger(source.date) || typeof source.contentType !== 'string') return false;
+    return (source.senderUserId === undefined || stableId(source.senderUserId))
+        && (source.senderChatId === undefined || stableId(source.senderChatId))
+        && (source.text === undefined || typeof source.text === 'string');
+}
+
+/**
+ * @param {string} operation
+ * @returns {string}
+ */
+function failureCode(operation) {
+    if (operation === ACCOUNT_OPERATION) return 'TELEGRAM_GET_ME_FAILED';
+    if (operation === CONTACTS_OPERATION) return 'TELEGRAM_GET_CONTACTS_FAILED';
+    if (operation === CHAT_LIST_OPERATION) return 'TELEGRAM_LIST_CHATS_FAILED';
+    if (operation === CHAT_GET_OPERATION) return 'TELEGRAM_GET_CHAT_FAILED';
+    if (operation === CHAT_SEARCH_OPERATION) return 'TELEGRAM_SEARCH_CHATS_FAILED';
+    if (operation === CHAT_HISTORY_OPERATION) return 'TELEGRAM_GET_CHAT_HISTORY_FAILED';
+    return 'TELEGRAM_SEND_FAILED';
+}
+
+/**
  * @param {object} adapter
  * @param {string} operation
  * @param {object} input
@@ -72,6 +116,29 @@ async function executeWithAdapter(adapter, operation, input) {
             totalCount: typeof contacts.totalCount === 'number' ? contacts.totalCount : contacts.contacts.length,
             contacts: Object.freeze(contacts.contacts.map((item) => Object.freeze({...item}))),
         })};
+    }
+    if (operation === CHAT_LIST_OPERATION || operation === CHAT_SEARCH_OPERATION) {
+        const response = /** @type {{chats?: unknown}} */ (await (operation === CHAT_LIST_OPERATION ? adapter.listChats(input) : adapter.searchChats(input)));
+        if (!response || !Array.isArray(response.chats) || !response.chats.every(validChat)) {
+            return {status: 'failed', error: {code: 'ADAPTER_INVALID_RESULT', message: 'The adapter returned an invalid chats result.'}};
+        }
+        return {status: 'success', result: Object.freeze({chats: Object.freeze(response.chats.map((chat) => Object.freeze({...chat})))})};
+    }
+    if (operation === CHAT_GET_OPERATION) {
+        const chat = await adapter.getChat(input);
+        if (!validChat(chat)) return {status: 'failed', error: {code: 'ADAPTER_INVALID_RESULT', message: 'The adapter returned an invalid chat result.'}};
+        return {status: 'success', result: Object.freeze({...chat})};
+    }
+    if (operation === CHAT_HISTORY_OPERATION) {
+        const response = /** @type {{chatId?: unknown, messages?: unknown, nextBeforeMessageId?: unknown}} */ (await adapter.getChatHistory(input));
+        if (!response || response.chatId !== input.chatId || !Array.isArray(response.messages)
+            || !response.messages.every((message) => validHistoryMessage(message, input.chatId))
+            || (response.nextBeforeMessageId !== undefined && !stableId(response.nextBeforeMessageId))) {
+            return {status: 'failed', error: {code: 'ADAPTER_INVALID_RESULT', message: 'The adapter returned an invalid chat history result.'}};
+        }
+        const result = {chatId: input.chatId, messages: Object.freeze(response.messages.map((message) => Object.freeze({...message})))};
+        if (response.nextBeforeMessageId !== undefined) result.nextBeforeMessageId = response.nextBeforeMessageId;
+        return {status: 'success', result: Object.freeze(result)};
     }
     const outcome = /** @type {{status?: unknown, result?: object, error?: unknown}} */ (await adapter.sendMessage(input));
     if (!outcome || typeof outcome !== 'object') {
@@ -109,7 +176,7 @@ export default function TelegramService({router, adapter}) {
             const selected = router.resolve(invocation?.resourceConnection, operation);
             return await executeWithAdapter(selected, operation, input);
         } catch (error) {
-            const normalized = safeError(error, operation === ACCOUNT_OPERATION ? 'TELEGRAM_GET_ME_FAILED' : operation === CONTACTS_OPERATION ? 'TELEGRAM_GET_CONTACTS_FAILED' : 'TELEGRAM_SEND_FAILED');
+            const normalized = safeError(error, failureCode(operation));
             return {
                 status: configurationFailure(normalized.code) ? 'unavailable' : 'failed',
                 error: normalized,
@@ -127,7 +194,7 @@ export default function TelegramService({router, adapter}) {
         try {
             return await executeWithAdapter(adapter, operation, input);
         } catch (error) {
-            const normalized = safeError(error, operation === ACCOUNT_OPERATION ? 'TELEGRAM_GET_ME_FAILED' : operation === CONTACTS_OPERATION ? 'TELEGRAM_GET_CONTACTS_FAILED' : 'TELEGRAM_SEND_FAILED');
+            const normalized = safeError(error, failureCode(operation));
             return {
                 status: configurationFailure(normalized.code) ? 'unavailable' : 'failed',
                 error: normalized,

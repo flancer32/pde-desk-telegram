@@ -40,6 +40,8 @@ TDLib owns its persistent database format and schema, Telegram authorization key
 The Desk must not read, modify, migrate, interpret, or expose TDLib's internal database schema or filesystem layout.
 The TDLib database and files directories are opaque trusted TDLib state, not application-managed database connections.
 
+For `telegram.chat.list`, the adapter asks TDLib to load the main chat list and derives a bounded in-process view from `updateNewChat`, title, and position updates. This view is not a second source of truth or durable registry: TDLib remains authoritative and the view is discarded on close. Search uses TDLib `searchChats` over known chats; it is not a public-directory lookup. History uses TDLib `getChatHistory` and returns a normalized reverse-chronological page with an optional oldest-message cursor.
+
 PostgreSQL, `@teqfw/db` with any of its possible database backends, or another RDBMS may independently serve future host or application metadata, audit, or resource-registry needs.
 They are outside the TDLib storage contract and must never be presented to TDLib as, adapted into, or used to replace its `databaseDirectory` or `filesDirectory` filesystem paths.
 

@@ -6,9 +6,9 @@
 ## Current Blocks
 
 - **Shared Desk-operation boundary** — public facade declares `Operation Descriptor` values with operation ID, schemas, and handlers receiving Desk Invocation. Two-argument `execute(operation, input)` is transitional local compatibility.
-- **Telegram Capability layer** — owns `telegram.account.getMe` / `telegram.message.send`, input validation, dispatch, and normalized outcomes. It does not authorize Clients.
-- **TDLib adapter** — owns TDLib commands/updates, readiness, QR-only Telegram setup, pending-message correlation, and conversion of TDLib structures.
-- **Bot API adapter** — owns Bot API `getMe`/`sendMessage`, credential redaction, normalization, and uncertain network-send outcomes.
+- **Telegram Capability layer** — owns account/contact/chat/history/send input validation, dispatch, and normalized outcomes. It does not authorize Clients.
+- **TDLib adapter** — owns TDLib commands/updates, ephemeral known-chat view, readiness, QR-only Telegram setup, pending-message correlation, and conversion of TDLib structures.
+- **Bot API adapter** — owns Bot API `getMe`/`sendMessage`, credential redaction, normalization, and uncertain network-send outcomes; contact/chat reads are unsupported.
 - **Resource Connection routing seam** — ephemeral explicit `resourceConnection` mapping to user/bot adapter with no discovery, default, fallback, or authorization decision.
 - **Trusted configuration/session boundary** — application credentials and TDLib database/files state, never Desk input/result.
 - **Owner web boundary contribution** — package-owned `/desk/telegram/` static source and protected QR/SSE/2FA handler; Runtime performs Owner authentication and CSRF.

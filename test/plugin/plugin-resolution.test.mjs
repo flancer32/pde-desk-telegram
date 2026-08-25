@@ -12,6 +12,10 @@ function fakeAdapter() {
         async getMe() {
             return {userId: '42', firstName: 'Ada'};
         },
+        async listChats() { return {chats: [{chatId: '42', type: 'private', title: 'Ada'}]}; },
+        async getChat(input) { return {chatId: input.chatId, type: 'private', title: 'Ada'}; },
+        async searchChats() { return {chats: [{chatId: '42', type: 'private', title: 'Ada'}]}; },
+        async getChatHistory(input) { return {chatId: input.chatId, messages: []}; },
         async sendMessage(input) {
             return {status: 'success', result: {chatId: input.chatId, messageId: '7', senderUserId: '42', text: input.text}};
         },
@@ -28,7 +32,10 @@ test('real TeqFW namespace metadata resolves the public Desk service through DI'
         assert.equal(config.useTestDc, false);
         const desk = await host.container.get(host.deskToken);
         assert.equal(Object.isFrozen(desk), true);
-        assert.deepEqual(desk.operations().map((item) => item.operationId), ['telegram.account.getMe', 'telegram.contact.list', 'telegram.message.send']);
+        assert.deepEqual(desk.operations().map((item) => item.operationId), [
+            'telegram.account.getMe', 'telegram.contact.list', 'telegram.message.send', 'telegram.chat.list',
+            'telegram.chat.get', 'telegram.chat.search', 'telegram.chat.history',
+        ]);
         for (const descriptor of desk.operations()) {
             assert.equal(typeof descriptor.operationId, 'string');
             assert.equal(typeof descriptor.inputSchema, 'object');
@@ -39,6 +46,8 @@ test('real TeqFW namespace metadata resolves the public Desk service through DI'
         assert.deepEqual(identity.result, {userId: '42', firstName: 'Ada'});
         const sent = await desk.execute('telegram.message.send', {chatId: '123', text: 'plugin test'});
         assert.deepEqual(sent.result, {chatId: '123', messageId: '7', senderUserId: '42', text: 'plugin test'});
+        const listed = await desk.execute('telegram.chat.list', {limit: 2});
+        assert.deepEqual(listed.result, {chats: [{chatId: '42', type: 'private', title: 'Ada'}]});
         const router = await host.container.get(ROUTER_TOKEN);
         router.bind('plugin-test-fixture-resource-connection', {kind: 'user', adapter});
         const canonical = await desk.execute('telegram.account.getMe', {}, {resourceConnection: 'plugin-test-fixture-resource-connection'});

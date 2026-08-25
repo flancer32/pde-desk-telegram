@@ -26,7 +26,7 @@ It is not Client identity, access token, Delegation, Credential, or Session.
 
 ## Current Executable Iteration
 
-The package implements `telegram.account.getMe` and `telegram.message.send` through explicit TDLib user or Bot API bot bindings.
+The package implements account identity and plain-text sending through TDLib user or Bot API bot bindings. TDLib user bindings additionally implement contact and known-chat list/get/search/history reads; Bot API bindings report those reads as unsupported.
 Bindings are Desk-internal and in-memory; generic Resource discovery, persistence, and canonical selector format are not implemented.
 
 A trusted local harness can call the transitional facade directly for setup/tests.

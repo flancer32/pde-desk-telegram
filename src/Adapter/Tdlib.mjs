@@ -236,6 +236,81 @@ function normalizeUser(user) {
 }
 
 /**
+ * @param {unknown} chat
+ * @returns {Pde_Desk_Telegram_Chat}
+ */
+function normalizeChat(chat) {
+    if (!chat || typeof chat !== 'object') throw makeError('TDLIB_INVALID_CHAT', 'TDLib returned an invalid chat.');
+    const source = /** @type {{_?: unknown, id?: unknown, title?: unknown, type?: {_: unknown, is_channel?: unknown}}} */ (chat);
+    const chatId = idString(source.id);
+    if (source._ !== 'chat' || !chatId || typeof source.title !== 'string') {
+        throw makeError('TDLIB_INVALID_CHAT', 'TDLib returned a chat without a stable identifier, title, or type.');
+    }
+    let type;
+    switch (source.type?._) {
+        case 'chatTypePrivate': type = 'private'; break;
+        case 'chatTypeBasicGroup': type = 'basicGroup'; break;
+        case 'chatTypeSupergroup': type = source.type.is_channel === true ? 'channel' : 'supergroup'; break;
+        case 'chatTypeSecret': type = 'secret'; break;
+        default: throw makeError('TDLIB_INVALID_CHAT', 'TDLib returned a chat with an unsupported type.');
+    }
+    return Object.freeze({chatId, type: /** @type {Pde_Desk_Telegram_Chat_Type} */ (type), title: source.title});
+}
+
+/**
+ * @param {unknown} content
+ * @returns {string}
+ */
+function messageContentType(content) {
+    const type = tdlibType(content);
+    switch (type) {
+        case 'messageText': return 'text';
+        case 'messageAnimation': return 'animation';
+        case 'messageAudio': return 'audio';
+        case 'messageDocument': return 'document';
+        case 'messagePhoto': return 'photo';
+        case 'messageSticker': return 'sticker';
+        case 'messageVideo': return 'video';
+        case 'messageVideoNote': return 'videoNote';
+        case 'messageVoiceNote': return 'voiceNote';
+        case 'messageLocation': return 'location';
+        case 'messageContact': return 'contact';
+        case 'messagePoll': return 'poll';
+        default: return 'other';
+    }
+}
+
+/**
+ * @param {unknown} message
+ * @param {string} expectedChatId
+ * @returns {Pde_Desk_Telegram_History_Message}
+ */
+function normalizeHistoryMessage(message, expectedChatId) {
+    if (!message || typeof message !== 'object') throw makeError('TDLIB_INVALID_HISTORY', 'TDLib returned an invalid history message.');
+    const source = /** @type {{_?: unknown, id?: unknown, chat_id?: unknown, date?: unknown, sender_id?: {_: unknown, user_id?: unknown, chat_id?: unknown}, content?: {_: unknown, text?: {text?: unknown}}}} */ (message);
+    const messageId = idString(source.id);
+    const chatId = idString(source.chat_id);
+    if (source._ !== 'message' || !messageId || chatId !== expectedChatId || !Number.isSafeInteger(source.date)) {
+        throw makeError('TDLIB_INVALID_HISTORY', 'TDLib returned an uncorrelatable history message.');
+    }
+    const result = {chatId, messageId, date: /** @type {number} */ (source.date), contentType: messageContentType(source.content)};
+    const senderUserId = source.sender_id?._ === 'messageSenderUser' ? idString(source.sender_id.user_id) : undefined;
+    const senderChatId = source.sender_id?._ === 'messageSenderChat' ? idString(source.sender_id.chat_id) : undefined;
+    if (senderUserId) result.senderUserId = senderUserId;
+    if (senderChatId) result.senderChatId = senderChatId;
+    if (source.content?._ === 'messageText' && typeof source.content.text?.text === 'string') result.text = source.content.text.text;
+    return Object.freeze(result);
+}
+
+/**
+ * @param {unknown} error
+ * @returns {boolean}
+ */
+function chatsFullyLoaded(error) {
+    return Boolean(error && typeof error === 'object' && /** @type {{code?: unknown}} */ (error).code === 404);
+}
+
+/**
  * @param {unknown} message
  * @param {string} expectedChatId
  * @param {string} expectedText
@@ -277,6 +352,8 @@ export default function TdlibAdapter({bridge, config, logger, fs}) {
     const pending = new Map();
     const buffered = new Map();
     const bufferedTimers = new Map();
+    const chats = new Map();
+    const chatPositions = new Map();
     const readyWaiters = [];
     let authorizationFlow;
     let authorizationFlowReject;
@@ -360,6 +437,74 @@ export default function TdlibAdapter({bridge, config, logger, fs}) {
     };
 
     /**
+     * @param {unknown} position
+     * @returns {string|undefined}
+     */
+    const mainChatOrder = function(position) {
+        if (!position || typeof position !== 'object') return undefined;
+        const source = /** @type {{list?: {_: unknown}, order?: unknown}} */ (position);
+        return source.list?._ === 'chatListMain' && typeof source.order === 'string' && /^-?\d+$/.test(source.order)
+            ? source.order
+            : undefined;
+    };
+
+    /**
+     * @param {unknown} chat
+     * @returns {Pde_Desk_Telegram_Chat}
+     */
+    const rememberChat = function(chat) {
+        const normalized = normalizeChat(chat);
+        chats.set(normalized.chatId, normalized);
+        const positions = /** @type {{positions?: unknown}} */ (chat).positions;
+        if (Array.isArray(positions)) {
+            let order;
+            for (const position of positions) {
+                const candidate = mainChatOrder(position);
+                if (candidate !== undefined) order = candidate;
+            }
+            if (order === undefined || order === '0') chatPositions.delete(normalized.chatId);
+            else chatPositions.set(normalized.chatId, order);
+        }
+        return normalized;
+    };
+
+    /**
+     * @param {object} update
+     * @returns {void}
+     */
+    const recordChatUpdate = function(update) {
+        if (update._ === 'updateNewChat') {
+            try {
+                rememberChat(update.chat);
+            } catch (error) {
+                const safe = safeError(error, 'TDLIB_INVALID_CHAT_UPDATE');
+                log.error('TDLib returned an invalid chat update', safe);
+            }
+            return;
+        }
+        const chatId = idString(update.chat_id);
+        if (!chatId) return;
+        if (update._ === 'updateChatTitle' && typeof update.title === 'string') {
+            const previous = chats.get(chatId);
+            if (previous) chats.set(chatId, Object.freeze({...previous, title: update.title}));
+        }
+        if (update._ === 'updateChatPosition') {
+            const order = mainChatOrder(update.position);
+            if (order === undefined || order === '0') chatPositions.delete(chatId);
+            else chatPositions.set(chatId, order);
+        }
+        if (update._ === 'updateChatLastMessage' && Array.isArray(update.positions)) {
+            let order;
+            for (const position of update.positions) {
+                const candidate = mainChatOrder(position);
+                if (candidate !== undefined) order = candidate;
+            }
+            if (order === undefined || order === '0') chatPositions.delete(chatId);
+            else chatPositions.set(chatId, order);
+        }
+    };
+
+    /**
      * @param {object} update
      * @returns {void}
      */
@@ -368,6 +513,7 @@ export default function TdlibAdapter({bridge, config, logger, fs}) {
         const type = tdlibType(update);
         recordAuthorization(update);
         recordMessageUpdate(update);
+        recordChatUpdate(update);
         if (type === 'updateAuthorizationState') {
             authorizationFlow?.enqueue(update.authorization_state);
         }
@@ -774,6 +920,93 @@ export default function TdlibAdapter({bridge, config, logger, fs}) {
     };
 
     /**
+     * @param {Pde_Desk_Telegram_Chat_List_Input} input
+     * @returns {Promise<Pde_Desk_Telegram_Chat_List_Result>}
+     */
+    const listChats = async function(input) {
+        await ensureReady();
+        try {
+            await client.invoke({_: 'loadChats', limit: input.limit});
+        } catch (error) {
+            if (!chatsFullyLoaded(error)) {
+                const safe = safeError(error, 'TELEGRAM_LIST_CHATS_FAILED');
+                throw makeError(safe.code, safe.message);
+            }
+        }
+        const ordered = [...chatPositions.entries()]
+            .sort(([leftId, leftOrder], [rightId, rightOrder]) => {
+                const order = BigInt(rightOrder) - BigInt(leftOrder);
+                if (order !== 0n) return order > 0n ? 1 : -1;
+                const id = BigInt(rightId) - BigInt(leftId);
+                return id === 0n ? 0 : id > 0n ? 1 : -1;
+            })
+            .slice(0, input.limit)
+            .map(([chatId]) => chats.get(chatId))
+            .filter(Boolean);
+        return Object.freeze({chats: Object.freeze(ordered)});
+    };
+
+    /**
+     * @param {Pde_Desk_Telegram_Chat_Get_Input} input
+     * @returns {Promise<Pde_Desk_Telegram_Chat>}
+     */
+    const getChat = async function(input) {
+        await ensureReady();
+        try {
+            return rememberChat(await client.invoke({_: 'getChat', chat_id: input.chatId}));
+        } catch (error) {
+            const safe = safeError(error, 'TELEGRAM_GET_CHAT_FAILED');
+            throw makeError(safe.code, safe.message);
+        }
+    };
+
+    /**
+     * @param {Pde_Desk_Telegram_Chat_Search_Input} input
+     * @returns {Promise<Pde_Desk_Telegram_Chat_List_Result>}
+     */
+    const searchChats = async function(input) {
+        await ensureReady();
+        try {
+            const found = await client.invoke({_: 'searchChats', query: input.query, limit: input.limit});
+            if (!found || found._ !== 'chats' || !Array.isArray(found.chat_ids)) {
+                throw makeError('TDLIB_INVALID_CHATS', 'TDLib returned an invalid chat search result.');
+            }
+            const result = await Promise.all(found.chat_ids.map(async (chatId) => getChat({chatId: idString(chatId) ?? ''})));
+            return Object.freeze({chats: Object.freeze(result)});
+        } catch (error) {
+            const safe = safeError(error, 'TELEGRAM_SEARCH_CHATS_FAILED');
+            throw makeError(safe.code, safe.message);
+        }
+    };
+
+    /**
+     * @param {Pde_Desk_Telegram_Chat_History_Input} input
+     * @returns {Promise<Pde_Desk_Telegram_History_Result>}
+     */
+    const getChatHistory = async function(input) {
+        await ensureReady();
+        try {
+            const response = await client.invoke({
+                _: 'getChatHistory',
+                chat_id: input.chatId,
+                from_message_id: input.beforeMessageId ?? '0',
+                offset: input.beforeMessageId ? -1 : 0,
+                limit: input.limit,
+            });
+            if (!response || response._ !== 'messages' || !Array.isArray(response.messages)) {
+                throw makeError('TDLIB_INVALID_HISTORY', 'TDLib returned an invalid chat history.');
+            }
+            const messages = response.messages.filter(Boolean).map((message) => normalizeHistoryMessage(message, input.chatId));
+            const result = {chatId: input.chatId, messages: Object.freeze(messages)};
+            if (messages.length > 0) result.nextBeforeMessageId = messages.at(-1).messageId;
+            return Object.freeze(result);
+        } catch (error) {
+            const safe = safeError(error, 'TELEGRAM_GET_CHAT_HISTORY_FAILED');
+            throw makeError(safe.code, safe.message);
+        }
+    };
+
+    /**
      * @returns {Promise<string>}
      */
     const getSelfChatId = async function() {
@@ -813,6 +1046,8 @@ export default function TdlibAdapter({bridge, config, logger, fs}) {
         for (const timer of bufferedTimers.values()) clearTimeout(timer);
         bufferedTimers.clear();
         buffered.clear();
+        chats.clear();
+        chatPositions.clear();
         if (initPromise) {
             try {
                 await initPromise;
@@ -831,7 +1066,7 @@ export default function TdlibAdapter({bridge, config, logger, fs}) {
         return authState?._ === READY_STATE;
     };
 
-    return Object.freeze({initialize, startQrAuthorization, submitAuthorizationPassword, cancelAuthorization, getMe, getContacts, sendMessage, getSelfChatId, cleanupAcceptanceMessage, close, isReady});
+    return Object.freeze({initialize, startQrAuthorization, submitAuthorizationPassword, cancelAuthorization, getMe, getContacts, listChats, getChat, searchChats, getChatHistory, sendMessage, getSelfChatId, cleanupAcceptanceMessage, close, isReady});
 }
 
 export const __deps__ = Object.freeze({

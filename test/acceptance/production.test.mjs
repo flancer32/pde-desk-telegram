@@ -19,7 +19,10 @@ test('production acceptance starts at TeqFW host and sends only to Owner Saved M
         return;
     }
     const desk = await host.container.get(host.deskToken);
-    assert.deepEqual(desk.operations().map((item) => item.id), ['telegram.account.getMe', 'telegram.contact.list', 'telegram.message.send']);
+    assert.deepEqual(desk.operations().map((item) => item.id), [
+        'telegram.account.getMe', 'telegram.contact.list', 'telegram.message.send', 'telegram.chat.list',
+        'telegram.chat.get', 'telegram.chat.search', 'telegram.chat.history',
+    ]);
     const identity = await desk.execute('telegram.account.getMe');
     if (identity.status !== 'success') {
         t.skip(`not executed: Production session is not authorized or TDLib is unavailable (${identity.error?.code ?? identity.status})`);

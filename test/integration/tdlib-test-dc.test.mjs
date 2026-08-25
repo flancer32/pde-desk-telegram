@@ -24,6 +24,20 @@ test('real TDLib Test DC path runs through the public Desk service', async (t) =
         t.skip(`not executed: Test DC session is not authorized or TDLib is unavailable (${identity.error?.code ?? identity.status})`);
         return;
     }
+    const listed = await desk.execute('telegram.chat.list', {limit: 10});
+    assert.equal(listed.status, 'success');
+    const search = await desk.execute('telegram.chat.search', {
+        query: identity.result.firstName ?? identity.result.userId,
+        limit: 10,
+    });
+    assert.equal(search.status, 'success');
+    const adapter = await host.container.get(host.adapterToken);
+    const selfChatId = await adapter.getSelfChatId();
+    const chat = await desk.execute('telegram.chat.get', {chatId: selfChatId});
+    assert.equal(chat.status, 'success');
+    assert.equal(chat.result.chatId, selfChatId);
+    const history = await desk.execute('telegram.chat.history', {chatId: selfChatId, limit: 10});
+    assert.equal(history.status, 'success');
     const text = `pde-telegram-test-dc-${randomUUID()}`;
     const sent = await desk.execute('telegram.message.send', {chatId: config.testChatId, text});
     if (sent.status !== 'success') {

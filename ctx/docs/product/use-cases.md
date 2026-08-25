@@ -28,8 +28,14 @@ Desk rejects undeclared/invalid operation data without Telegram execution.
 
 ## Current Iteration: Send Plain Text
 
-Current slice exposes `telegram.account.getMe` and `telegram.message.send` through selected TDLib user or Bot API bot connection, plus `telegram.contact.list` through TDLib user connections.
+Current slice exposes `telegram.account.getMe` and `telegram.message.send` through selected TDLib user or Bot API bot connection, plus `telegram.contact.list` and chat list/get/search/history through TDLib user connections.
 `resourceConnection` is passed through Desk Invocation, never as operation input or credential data.
+
+## Current Iteration: Read Known Chats and History
+
+- **Goal:** let an authorized Client inspect known Telegram chats and their message history through the selected user Resource Connection.
+- **Expected outcome:** chat DTOs expose only stable chat ID, normalized type, and title; history exposes normalized newest-first message data and an optional cursor.
+- **Boundary:** list/search use operation-wide `telegram:chat:*`; get/history use exact `telegram:chat:<chatId>`. Bot connections are technically unsupported. TDLib determines known-chat state and history; the Desk neither provides a public directory nor stores a parallel durable cache.
 
 ## Use-Case Invariants
 

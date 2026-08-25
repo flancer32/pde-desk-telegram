@@ -103,6 +103,63 @@ test('contact listing reads IDs and resolves normalized user profiles', async ()
     await result.adapter.close();
 });
 
+test('chat operations normalize TDLib chats, search, and cursor-based history', async () => {
+    const result = createAdapter();
+    const chat = (id, type, title, order) => ({
+        _: 'chat', id, type, title,
+        positions: order === undefined ? [] : [{_: 'chatPosition', list: {_: 'chatListMain'}, order, is_pinned: false}],
+    });
+    const known = new Map([
+        ['1', chat('1', {_: 'chatTypePrivate', user_id: '1'}, 'Ada', '10')],
+        ['-2', chat('-2', {_: 'chatTypeBasicGroup', basic_group_id: '2'}, 'Study group', '20')],
+        ['-3', chat('-3', {_: 'chatTypeSupergroup', supergroup_id: '3', is_channel: false}, 'Project', '30')],
+        ['-1004', chat('-1004', {_: 'chatTypeSupergroup', supergroup_id: '4', is_channel: true}, 'News', '40')],
+    ]);
+    result.client.setInvokeHandler(async (request) => {
+        if (request._ === 'loadChats') {
+            for (const item of known.values()) result.client.emit('update', {_: 'updateNewChat', chat: item});
+            return {_: 'ok'};
+        }
+        if (request._ === 'getChat') return known.get(String(request.chat_id));
+        if (request._ === 'searchChats') return {_: 'chats', total_count: 2, chat_ids: ['1', '-1004']};
+        if (request._ === 'getChatHistory') return {_: 'messages', total_count: 2, messages: [
+            {_: 'message', id: '20', chat_id: request.chat_id, date: 1700000020, sender_id: {_: 'messageSenderChat', chat_id: '-1004'}, content: {_: 'messagePhoto'}},
+            {_: 'message', id: '19', chat_id: request.chat_id, date: 1700000019, sender_id: {_: 'messageSenderUser', user_id: '7'}, content: {_: 'messageText', text: {text: 'older'}}},
+        ]};
+        if (request._ === 'getAuthorizationState') return {_: 'authorizationStateReady'};
+        return request._ === 'getMe' ? {id: '42'} : {};
+    });
+    await result.adapter.initialize();
+    result.client.emit('update', {_: 'updateAuthorizationState', authorization_state: {_: 'authorizationStateReady'}});
+    await delay(0);
+
+    assert.deepEqual(await result.adapter.listChats({limit: 4}), {chats: [
+        {chatId: '-1004', type: 'channel', title: 'News'},
+        {chatId: '-3', type: 'supergroup', title: 'Project'},
+        {chatId: '-2', type: 'basicGroup', title: 'Study group'},
+        {chatId: '1', type: 'private', title: 'Ada'},
+    ]});
+    assert.deepEqual(await result.adapter.getChat({chatId: '-2'}), {chatId: '-2', type: 'basicGroup', title: 'Study group'});
+    assert.deepEqual(await result.adapter.searchChats({query: 'a', limit: 2}), {chats: [
+        {chatId: '1', type: 'private', title: 'Ada'},
+        {chatId: '-1004', type: 'channel', title: 'News'},
+    ]});
+    assert.deepEqual(await result.adapter.getChatHistory({chatId: '-1004', beforeMessageId: '21', limit: 2}), {
+        chatId: '-1004',
+        messages: [
+            {chatId: '-1004', messageId: '20', date: 1700000020, senderChatId: '-1004', contentType: 'photo'},
+            {chatId: '-1004', messageId: '19', date: 1700000019, senderUserId: '7', contentType: 'text', text: 'older'},
+        ],
+        nextBeforeMessageId: '19',
+    });
+    assert.deepEqual(result.client.invocations.filter(({_}) => _ === 'loadChats' || _ === 'searchChats' || _ === 'getChatHistory'), [
+        {_: 'loadChats', limit: 4},
+        {_: 'searchChats', query: 'a', limit: 2},
+        {_: 'getChatHistory', chat_id: '-1004', from_message_id: '21', offset: -1, limit: 2},
+    ]);
+    await result.adapter.close();
+});
+
 test('TDLib getMe omits optional identity fields that Telegram does not provide', async () => {
     const result = createAdapter();
     result.client.setInvokeHandler(async (request) => {

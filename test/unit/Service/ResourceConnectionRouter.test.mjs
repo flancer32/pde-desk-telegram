@@ -9,6 +9,10 @@ function createAdapter(identity) {
     const user = {
         async getMe() { return {userId: identity}; },
         async getContacts() { return {totalCount: 0, contacts: []}; },
+        async listChats() { return {chats: []}; },
+        async getChat(input) { return {chatId: input.chatId, type: 'private', title: 'Test'}; },
+        async searchChats() { return {chats: []}; },
+        async getChatHistory(input) { return {chatId: input.chatId, messages: []}; },
         async sendMessage(input) { return {status: 'success', result: {chatId: input.chatId, messageId: '11', senderUserId: identity, text: input.text}}; },
     };
     return user;
@@ -23,6 +27,10 @@ test('Resource Connection router resolves the selected adapter for a supported o
 
     assert.equal(router.resolve(USER_RESOURCE_CONNECTION, 'telegram.account.getMe'), user);
     assert.equal(router.resolve(USER_RESOURCE_CONNECTION, 'telegram.contact.list'), user);
+    assert.equal(router.resolve(USER_RESOURCE_CONNECTION, 'telegram.chat.list'), user);
+    assert.equal(router.resolve(USER_RESOURCE_CONNECTION, 'telegram.chat.get'), user);
+    assert.equal(router.resolve(USER_RESOURCE_CONNECTION, 'telegram.chat.search'), user);
+    assert.equal(router.resolve(USER_RESOURCE_CONNECTION, 'telegram.chat.history'), user);
     assert.equal(router.resolve(BOT_RESOURCE_CONNECTION, 'telegram.message.send'), bot);
 });
 
@@ -38,6 +46,7 @@ test('Resource Connection router rejects missing, duplicate, and unsupported bin
     assert.throws(() => router.resolve('unknown-fixture-resource-connection', 'telegram.account.getMe'), {code: 'TELEGRAM_RESOURCE_CONNECTION_NOT_CONFIGURED'});
     assert.throws(() => router.resolve(USER_RESOURCE_CONNECTION, 'telegram.unknown'), {code: 'TELEGRAM_CAPABILITY_UNSUPPORTED'});
     assert.throws(() => router.resolve(BOT_RESOURCE_CONNECTION, 'telegram.contact.list'), {code: 'TELEGRAM_CAPABILITY_UNSUPPORTED'});
+    assert.throws(() => router.resolve(BOT_RESOURCE_CONNECTION, 'telegram.chat.history'), {code: 'TELEGRAM_CAPABILITY_UNSUPPORTED'});
 });
 
 test('Resource Connection router selects the default Telegram connection when omitted', () => {

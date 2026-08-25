@@ -7,6 +7,7 @@
 
 - **Typed configuration** — Telegram connection settings projected from `PDE_DESK_TELEGRAM`; configuration values themselves are not a durable package store.
 - **TDLib client and pending correlation** — client references, authorization/readiness coordination, and pending-send correlation are package-managed ephemeral process state.
+- **Known-chat view** — ephemeral TDLib-update-derived chat DTOs and main-list positions, rebuilt from TDLib updates/load requests and discarded on adapter close.
 - **Explicit Resource-connection bindings** — in-memory mapping from opaque `resourceConnection` to user/bot adapter capability; no discovery, persistence, default, or fallback.
 - **Execution outcome** — safe normalized account/message result, failure, or uncertainty.
 - **Pending send correlation** — ephemeral chat/temporary-message mapping removed on success, failure, deletion/loss, timeout, or close.
