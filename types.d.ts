@@ -1,9 +1,23 @@
 declare global {
+  type TeqFw_Web_Back_Pipeline_RequestContext = {
+    request: {url?: string, method?: string, headers?: Record<string, unknown>, on: Function, once: Function},
+    response: {headersSent?: boolean, writableEnded?: boolean, writeHead: Function, write: Function, end: Function, once: Function},
+    data: Record<string, unknown>,
+    completed?: boolean,
+  };
+  type TeqFw_Web_Back_PipelineEngine = Readonly<{addHandler: (handler: object) => void}>;
+  type TeqFw_Web_Back_Handler_Static = Readonly<{init: (options: object) => Promise<void>}>;
+  type TeqFw_Web_Back_Dto_Source = object;
+  type TeqFw_Web_Back_Dto_Source__Factory = Readonly<{create: (options: object) => TeqFw_Web_Back_Dto_Source}>;
+  type TeqFw_Web_Back_Dto_Info__Factory = Readonly<{create: (options: object) => object}>;
+  type TeqFw_Web_Back_Enum_Stage = Readonly<{PROCESS: string}>;
   type Pde_Desk_Telegram_Node_FsPromises = typeof import("node:fs/promises");
   type Pde_Desk_Telegram_Node_Path = typeof import("node:path");
   type Pde_Desk_Telegram_ErrorData = Readonly<{code: string, message: string}>;
+  type Pde_Desk_Telegram_SafeAuthorizationError = Readonly<{code: string, message: string}>;
   type Pde_Desk_Telegram_QrAuthorizationOptions = Readonly<{onState: (state: object) => void|Promise<void>}>;
   type Pde_Desk_Telegram_AuthorizationPasswordResult = Readonly<{accepted: boolean, error?: Pde_Desk_Telegram_ErrorData}>;
+  type Pde_Desk_Telegram_AuthorizationSnapshot = Readonly<{state: string, qrRevision?: number, error?: Pde_Desk_Telegram_ErrorData}>;
   type Pde_Sdk_Operation_Registry = Readonly<{register: (descriptor: Pde_Sdk_Operation_Descriptor) => void}>;
   type Pde_Desk_Telegram_Config = Readonly<{
     apiId?: number,
@@ -40,6 +54,7 @@ declare global {
     submitAuthorizationPassword: (password: string) => Promise<Pde_Desk_Telegram_AuthorizationPasswordResult>,
     cancelAuthorization: () => void,
     getMe: () => Promise<Pde_Desk_Telegram_Identity>,
+    getContacts: () => Promise<Pde_Desk_Telegram_Contacts_Result>,
     sendMessage: (input: object) => Promise<Pde_Desk_Telegram_DeskOutcome>,
     getSelfChatId: () => Promise<string>,
     cleanupAcceptanceMessage: (chatId: string, messageId: string) => Promise<void>,
@@ -47,11 +62,11 @@ declare global {
     isReady: () => boolean,
   }>;
   type Pde_Desk_Telegram_Service_Authorization = Readonly<{
-    start: (ownerKey: string) => Promise<object>,
-    get: (ownerKey: string) => object,
+    start: (ownerKey: string) => Promise<Pde_Desk_Telegram_AuthorizationSnapshot>,
+    get: (ownerKey: string) => Pde_Desk_Telegram_AuthorizationSnapshot,
     subscribe: (ownerKey: string, listener: (snapshot: object) => void) => () => void,
     qr: (ownerKey: string) => Promise<Buffer>,
-    submitPassword: (ownerKey: string, password: unknown) => Promise<object>,
+    submitPassword: (ownerKey: string, password: unknown) => Promise<Pde_Desk_Telegram_AuthorizationPasswordResult>,
     cancel: (ownerKey: string) => void,
     shutdown: () => void,
   }>;
@@ -61,8 +76,9 @@ declare global {
   }>;
   type Pde_Desk_Telegram_Adapter_BotApi = Pde_Desk_Telegram_Adapter_Any;
   type Pde_Desk_Telegram_Identity = Readonly<{userId: string, username?: string, firstName?: string, lastName?: string, isBot?: boolean}>;
+  type Pde_Desk_Telegram_Contacts_Result = Readonly<{totalCount: number, contacts: ReadonlyArray<Pde_Desk_Telegram_Identity>} >;
   type Pde_Desk_Telegram_Message_Input = Readonly<{chatId?: unknown, text?: unknown}>;
-  type Pde_Desk_Telegram_OperationResult = Readonly<{userId?: string, username?: string, firstName?: string, lastName?: string, chatId?: string, messageId?: string, senderUserId?: string, text?: string}>;
+  type Pde_Desk_Telegram_OperationResult = Readonly<{userId?: string, username?: string, firstName?: string, lastName?: string, chatId?: string, messageId?: string, senderUserId?: string, text?: string, totalCount?: number, contacts?: ReadonlyArray<Pde_Desk_Telegram_Identity>} >;
   type Pde_Desk_Telegram_DeskOutcome = Readonly<{status: string, result?: Pde_Desk_Telegram_OperationResult, error?: Pde_Desk_Telegram_ErrorData}>;
   type Pde_Desk_Telegram_Service_Telegram = Readonly<{
     getMe: () => Promise<Pde_Desk_Telegram_DeskOutcome>,

@@ -6,6 +6,7 @@
  */
 
 const ACCOUNT_OPERATION = 'telegram.account.getMe';
+const CONTACTS_OPERATION = 'telegram.contact.list';
 const SEND_OPERATION = 'telegram.message.send';
 
 /**
@@ -62,6 +63,16 @@ async function executeWithAdapter(adapter, operation, input) {
         if (!identity || !stableId(identity.userId)) throw makeError('ADAPTER_INVALID_RESULT', 'The adapter returned an invalid account identity.');
         return {status: 'success', result: Object.freeze({...identity})};
     }
+    if (operation === CONTACTS_OPERATION) {
+        const contacts = /** @type {{totalCount?: unknown, contacts?: unknown}} */ (await adapter.getContacts());
+        if (!contacts || !Array.isArray(contacts.contacts) || !contacts.contacts.every((item) => item && typeof item === 'object' && stableId(item.userId))) {
+            return {status: 'failed', error: {code: 'ADAPTER_INVALID_RESULT', message: 'The adapter returned an invalid contacts result.'}};
+        }
+        return {status: 'success', result: Object.freeze({
+            totalCount: typeof contacts.totalCount === 'number' ? contacts.totalCount : contacts.contacts.length,
+            contacts: Object.freeze(contacts.contacts.map((item) => Object.freeze({...item}))),
+        })};
+    }
     const outcome = /** @type {{status?: unknown, result?: object, error?: unknown}} */ (await adapter.sendMessage(input));
     if (!outcome || typeof outcome !== 'object') {
         return {status: 'failed', error: {code: 'ADAPTER_INVALID_RESULT', message: 'The adapter returned no send outcome.'}};
@@ -98,7 +109,7 @@ export default function TelegramService({router, adapter}) {
             const selected = router.resolve(invocation?.resourceConnection, operation);
             return await executeWithAdapter(selected, operation, input);
         } catch (error) {
-            const normalized = safeError(error, operation === ACCOUNT_OPERATION ? 'TELEGRAM_GET_ME_FAILED' : 'TELEGRAM_SEND_FAILED');
+            const normalized = safeError(error, operation === ACCOUNT_OPERATION ? 'TELEGRAM_GET_ME_FAILED' : operation === CONTACTS_OPERATION ? 'TELEGRAM_GET_CONTACTS_FAILED' : 'TELEGRAM_SEND_FAILED');
             return {
                 status: configurationFailure(normalized.code) ? 'unavailable' : 'failed',
                 error: normalized,
@@ -116,7 +127,7 @@ export default function TelegramService({router, adapter}) {
         try {
             return await executeWithAdapter(adapter, operation, input);
         } catch (error) {
-            const normalized = safeError(error, operation === ACCOUNT_OPERATION ? 'TELEGRAM_GET_ME_FAILED' : 'TELEGRAM_SEND_FAILED');
+            const normalized = safeError(error, operation === ACCOUNT_OPERATION ? 'TELEGRAM_GET_ME_FAILED' : operation === CONTACTS_OPERATION ? 'TELEGRAM_GET_CONTACTS_FAILED' : 'TELEGRAM_SEND_FAILED');
             return {
                 status: configurationFailure(normalized.code) ? 'unavailable' : 'failed',
                 error: normalized,

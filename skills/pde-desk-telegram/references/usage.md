@@ -21,7 +21,7 @@ Each descriptor has `operationId`, `inputSchema`, `outputSchema`, and a handler.
 Current `resourceConnection` is supplied through Desk Invocation, never operation input, and denotes an Owner Resource Connection—not Client identity, OAuth token, Delegation, or credential.
 The old `execute(operation, input)` form is transitional local-harness compatibility.
 
-At the documented package version, `telegram.account.getMe` takes no input and `telegram.message.send` requires exactly `chatId` and non-empty plain `text`.
+At the documented package version, `telegram.account.getMe` and `telegram.contact.list` take no input, while `telegram.message.send` requires exactly `chatId` and non-empty plain `text`. `telegram.contact.list` is supported only by TDLib user connections and returns normalized public user profiles.
 Verify those facts in the installed version before coupling a host to them.
 
 ## PDE Access Rule

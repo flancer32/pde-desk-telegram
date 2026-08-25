@@ -20,9 +20,10 @@ It is not Client identity, an OAuth token, a Delegation, or a Telegram credentia
 
 ## Current operations
 
-This executable slice implements the same two operations for supported Resource Connection-specific mechanisms:
+This executable slice implements three operations for supported Resource Connection-specific mechanisms:
 
 - `telegram.account.getMe`
+- `telegram.contact.list` (TDLib user connections only)
 - `telegram.message.send`
 
 The package is a milestone toward broader Telegram Resource representation, not a permanent limit on Telegram Capabilities.
@@ -52,6 +53,7 @@ const outcome = await desk.execute('telegram.message.send', {
 ```
 
 Each descriptor declares a Desk operation plus the Capability/Resource it needs, not permission to use it.
+`telegram.contact.list` has no input and uses the `telegram:contacts` Resource. It returns normalized contact user profiles from a TDLib user connection; Bot API connections report `TELEGRAM_CAPABILITY_UNSUPPORTED`.
 For `telegram.message.send`, Runtime may grant either the exact resource `telegram:chat:<chatId>` or the operation-wide wildcard `telegram:chat:*`. The concrete `chatId` remains explicit operation input and is still validated by the Desk.
 Runtime may project an operation as an MCP tool, but an MCP tool list never authorizes it.
 The Desk validates operation input, routes the selected Owner Resource Connection to TDLib or Bot API, and does not expose raw adapters or session material.
@@ -106,7 +108,7 @@ Runtime integration tests cover Owner authentication/Session, OAuth, token valid
 
 Telegram application credentials, login codes, 2FA passwords, authorization keys, and reusable TDLib session state remain inside the trusted Desk/host side.
 The TDLib persistent database contains reusable Telegram session material and must be stored only on a trusted host.
-The Desk accepts explicit operation data only (`chatId` and plain `text` for sending).
+The Desk accepts explicit operation data only (`chatId` and plain `text` for sending). Contact listing returns stable user IDs and public profile fields only.
 Clients and AI-visible integrations never receive these secrets merely because they invoke a PDE Capability.
 
 ## License

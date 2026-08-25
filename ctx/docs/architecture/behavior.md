@@ -9,7 +9,7 @@ The transitional local harness may use legacy two-argument facade.
 Canonical package path is shared descriptor handler flow:
 
 1. TeqFW host resolves `Pde_Desk_Telegram_Api_Desk$` through namespace metadata/DI.
-2. `operations()` returns descriptors for `telegram.account.getMe` and `telegram.message.send`.
+2. `operations()` returns descriptors for `telegram.account.getMe`, `telegram.contact.list`, and `telegram.message.send`.
 3. In deployed integration, Runtime supplies already authorized operation input plus `Desk Invocation.resourceConnection` and its safe authorization result separately. The send permission may target the exact `telegram:chat:<chatId>` Resource or the wildcard `telegram:chat:*`; the concrete `chatId` is still explicit input.
 4. Desk rejects undeclared operation/invalid input, resolves exact Resource Connection binding, and checks selected adapter compatibility.
 5. `telegram.account.getMe` calls TDLib or Bot API and returns normalized account identity.

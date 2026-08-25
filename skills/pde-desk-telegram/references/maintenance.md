@@ -23,3 +23,5 @@ Preserve deterministic send outcomes: after uncertain dispatch, do not retry aut
 Run relevant deterministic checks before real Telegram integration/acceptance; report a skipped real test as unexecuted.
 
 Keep this skill version-matched to its package: update it when public tokens, operation contracts, configuration, CLI behavior, security boundaries, or verification guidance change.
+
+The current contact-reading Capability is `telegram.contact.list` over `telegram:contacts`. It is TDLib user-only, has no input, returns stable user IDs and public profile fields, and must not expose phone numbers, raw TDLib objects, or private session data.

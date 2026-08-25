@@ -48,7 +48,10 @@ export default function ResourceConnectionRouter() {
             : DEFAULT_RESOURCE_CONNECTION;
         const binding = bindings.get(selected);
         if (!binding) throw makeError('TELEGRAM_RESOURCE_CONNECTION_NOT_CONFIGURED', 'The selected Resource Connection is not configured for Telegram.');
-        const method = operationId === 'telegram.account.getMe' ? 'getMe' : operationId === 'telegram.message.send' ? 'sendMessage' : undefined;
+        if (operationId === 'telegram.contact.list' && binding.kind !== 'user') {
+            throw makeError('TELEGRAM_CAPABILITY_UNSUPPORTED', 'The selected Telegram Resource Connection does not support contact listing.');
+        }
+        const method = operationId === 'telegram.account.getMe' ? 'getMe' : operationId === 'telegram.contact.list' ? 'getContacts' : operationId === 'telegram.message.send' ? 'sendMessage' : undefined;
         if (!method || typeof binding.adapter[method] !== 'function') {
             throw makeError('TELEGRAM_CAPABILITY_UNSUPPORTED', 'The selected Telegram Resource Connection does not support this operation.');
         }

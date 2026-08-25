@@ -28,7 +28,7 @@ Desk rejects undeclared/invalid operation data without Telegram execution.
 
 ## Current Iteration: Send Plain Text
 
-Current slice exposes `telegram.account.getMe` and `telegram.message.send` through selected TDLib user or Bot API bot connection.
+Current slice exposes `telegram.account.getMe` and `telegram.message.send` through selected TDLib user or Bot API bot connection, plus `telegram.contact.list` through TDLib user connections.
 `resourceConnection` is passed through Desk Invocation, never as operation input or credential data.
 
 ## Use-Case Invariants

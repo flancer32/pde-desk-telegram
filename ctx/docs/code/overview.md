@@ -16,7 +16,7 @@ In deployed integration Runtime validates token, establishes trusted Client cont
 - `src/Service/Desk.mjs` — operation descriptors, validation, dispatch, and outcome wrapping.
 - `src/Service/Telegram.mjs` — Resource Connection-aware capability normalization.
 - `src/Service/ResourceConnectionRouter.mjs` — ephemeral Resource Connection binding and capability routing; the configured TDLib user adapter is registered as the default `telegram:primary` connection and is selected when an invocation omits `resourceConnection`.
-- `src/Adapter/BotApi.mjs` — minimal Bot API `getMe`/`sendMessage` adapter over built-in `fetch`.
+- `src/Adapter/BotApi.mjs` — minimal Bot API `getMe`/`sendMessage` adapter over built-in `fetch`; contact listing is not supported by Bot API bindings.
 - `src/Adapter/Tdlib.mjs` — TDLib client creation, authorization readiness, command calls, update correlation, and cleanup.
 - `src/Bridge/Tdl.mjs` — lazy Node.js bridge configuration for `tdl` and `prebuilt-tdlib`.
 - `src/Config.mjs` — typed `@teqfw/cfg` namespace projection.
@@ -32,6 +32,7 @@ All DI-managed source modules use explicit canonical `__deps__`, default factory
 - Canonical Desk Invocation contains selected non-secret Owner Resource Connection (`resourceConnection`) and Runtime-created safe authorization result separately from public operation input. Neither is a raw access token, credential, Owner Session, or Client-supplied Delegation. The two-argument legacy facade is transitional only.
 - Every descriptor supplies stable Capability/Resource metadata: account identity maps to `telegram:account`; sending maps to the concrete normalized `telegram:chat:<chatId>` Resource. Runtime may authorize that exact Resource or the operation-wide `telegram:chat:*` wildcard before calling the handler. The concrete `chatId` remains explicit operation input and is validated by the Desk.
 - `telegram.message.send` accepts only a stable integer chat identifier and non-empty plain text.
+- `telegram.contact.list` accepts no input, uses `telegram:contacts`, and is supported only by TDLib user connections. It returns normalized public user profiles, not raw TDLib objects.
 - JavaScript-safe lossless Telegram identifiers are normalized to strings.
 - Public success requires final message identity, target chat, sender user ID, and exact text from correlated TDLib evidence.
 - Unknown operations, invalid input, malformed adapter results, and unready sessions are deterministic failures.

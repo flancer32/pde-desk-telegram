@@ -100,13 +100,13 @@ function safeError(error, fallbackCode) {
 /**
  * @param {unknown} error
  * @param {string} fallbackCode
- * @returns {Error}
+ * @returns {Pde_Desk_Telegram_SafeAuthorizationError}
  */
 function safeAuthorizationError(error, fallbackCode) {
     const safe = safeError(error, fallbackCode);
     const source = error && typeof error === 'object' ? /** @type {{code?: unknown}} */ (error) : {};
     const code = typeof source.code === 'string' ? source.code : safe.code;
-    return makeError(code, safe.message);
+    return {code, message: safe.message};
 }
 
 /**
@@ -757,6 +757,24 @@ export default function TdlibAdapter({bridge, config, logger, fs}) {
     };
 
     /**
+     * @returns {Promise<object>}
+     */
+    const getContacts = async function() {
+        await ensureReady();
+        try {
+            const contacts = await client.invoke({_: 'getContacts'});
+            if (!contacts || contacts._ !== 'users' || !Array.isArray(contacts.user_ids)) {
+                throw makeError('TDLIB_INVALID_CONTACTS', 'TDLib returned an invalid contacts list.');
+            }
+            const users = await Promise.all(contacts.user_ids.map(async (userId) => normalizeUser(await client.invoke({_: 'getUser', user_id: userId}))));
+            return Object.freeze({totalCount: typeof contacts.total_count === 'number' ? contacts.total_count : users.length, contacts: Object.freeze(users)});
+        } catch (error) {
+            const safe = safeError(error, 'TELEGRAM_GET_CONTACTS_FAILED');
+            throw makeError(safe.code, safe.message);
+        }
+    };
+
+    /**
      * @returns {Promise<string>}
      */
     const getSelfChatId = async function() {
@@ -814,7 +832,7 @@ export default function TdlibAdapter({bridge, config, logger, fs}) {
         return authState?._ === READY_STATE;
     };
 
-    return Object.freeze({initialize, startQrAuthorization, submitAuthorizationPassword, cancelAuthorization, getMe, sendMessage, getSelfChatId, cleanupAcceptanceMessage, close, isReady});
+    return Object.freeze({initialize, startQrAuthorization, submitAuthorizationPassword, cancelAuthorization, getMe, getContacts, sendMessage, getSelfChatId, cleanupAcceptanceMessage, close, isReady});
 }
 
 export const __deps__ = Object.freeze({

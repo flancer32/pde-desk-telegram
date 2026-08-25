@@ -26,6 +26,16 @@ test('Telegram service normalizes legacy adapter identity and unavailable state'
     assert.deepEqual(await unavailable.getMe(), {status: 'unavailable', error: {code: 'TELEGRAM_NOT_READY', message: 'not ready'}});
 });
 
+test('Telegram service normalizes contact profiles', async () => {
+    const telegram = TelegramService({adapter: adapter({async getContacts() {
+        return {totalCount: 2, contacts: [{userId: '7', username: 'ada', firstName: 'Ada'}]};
+    }})});
+    assert.deepEqual(await telegram.executeLegacy('telegram.contact.list', {}), {
+        status: 'success',
+        result: {totalCount: 2, contacts: [{userId: '7', username: 'ada', firstName: 'Ada'}]},
+    });
+});
+
 test('Telegram service rejects malformed adapter success', async () => {
     const telegram = TelegramService({adapter: adapter({async sendMessage() { return {status: 'success', result: {chatId: '1'}}; }})});
     const result = await telegram.send({chatId: '1', text: 'hello'});

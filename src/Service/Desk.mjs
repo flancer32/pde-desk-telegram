@@ -6,9 +6,11 @@
  */
 
 const ACCOUNT_OPERATION = 'telegram.account.getMe';
+const CONTACTS_OPERATION = 'telegram.contact.list';
 const SEND_OPERATION = 'telegram.message.send';
 
 const ACCOUNT_INPUT_SCHEMA = Object.freeze({type: 'object', additionalProperties: false, properties: Object.freeze({})});
+const CONTACTS_INPUT_SCHEMA = ACCOUNT_INPUT_SCHEMA;
 const SEND_INPUT_SCHEMA = Object.freeze({
     type: 'object',
     additionalProperties: false,
@@ -37,6 +39,13 @@ const SEND_OUTPUT_SCHEMA = Object.freeze({
         text: Object.freeze({type: 'string'}),
     }),
 });
+const CONTACTS_OUTPUT_SCHEMA = /** @type {Pde_Sdk_Operation_Schema} */ (/** @type {unknown} */ (Object.freeze({
+    type: 'object',
+    properties: Object.freeze({
+        totalCount: Object.freeze({type: 'number'}),
+        contacts: Object.freeze({type: 'array'}),
+    }),
+})));
 
 /**
  * @param {string} code
@@ -73,8 +82,8 @@ function chatId(value) {
  * @returns {Record<string, unknown>}
  */
 function validateInput(operationId, input) {
-    if (operationId === ACCOUNT_OPERATION) {
-        if (input !== undefined && (!plainObject(input) || Object.keys(input).length > 0)) throw makeError('INVALID_INPUT', 'telegram.account.getMe does not accept input.');
+    if (operationId === ACCOUNT_OPERATION || operationId === CONTACTS_OPERATION) {
+        if (input !== undefined && (!plainObject(input) || Object.keys(input).length > 0)) throw makeError('INVALID_INPUT', `${operationId} does not accept input.`);
         return {};
     }
     if (!plainObject(input)) throw makeError('INVALID_INPUT', 'telegram.message.send input must be an object.');
@@ -100,6 +109,7 @@ function descriptor(operationId, schema, outputSchema, title, description, teleg
         capabilityId: operationId,
         resource: (input) => {
             if (operationId === ACCOUNT_OPERATION) return 'telegram:account';
+            if (operationId === CONTACTS_OPERATION) return 'telegram:contacts';
             const stableChatId = chatId(input.chatId);
             return stableChatId ? `telegram:chat:${stableChatId}` : 'telegram:invalid-chat';
         },
@@ -137,6 +147,7 @@ function descriptor(operationId, schema, outputSchema, title, description, teleg
 export default function DeskService({telegram}) {
     const descriptors = Object.freeze([
         descriptor(ACCOUNT_OPERATION, ACCOUNT_INPUT_SCHEMA, ACCOUNT_OUTPUT_SCHEMA, 'Get Telegram account identity', 'Get the account identity through the selected Telegram Resource Connection.', telegram),
+        descriptor(CONTACTS_OPERATION, CONTACTS_INPUT_SCHEMA, CONTACTS_OUTPUT_SCHEMA, 'List Telegram contacts', 'List the contacts of the selected Telegram user Resource Connection.', telegram),
         descriptor(SEND_OPERATION, SEND_INPUT_SCHEMA, SEND_OUTPUT_SCHEMA, 'Send a Telegram text message', 'Send plain text through the selected Telegram Resource Connection.', telegram),
     ]);
     const byId = new Map(descriptors.map((item) => [item.operationId, item]));
@@ -172,11 +183,13 @@ export default function DeskService({telegram}) {
         if (typeof operationId !== 'string') throw makeError('UNKNOWN_OPERATION', 'Operation identifier must be a string.');
         if (!byId.has(operationId)) throw makeError('UNKNOWN_OPERATION', `Unknown Desk operation: ${operationId}.`);
         const normalized = validateInput(operationId, input);
-        const legacyTelegram = /** @type {{executeLegacy?: (operation: string, value: object) => Promise<object>, getMe?: () => Promise<object>, send?: (value: object) => Promise<object>}} */ (telegram);
+        const legacyTelegram = /** @type {{executeLegacy?: (operation: string, value: object) => Promise<object>, getMe?: () => Promise<object>, getContacts?: () => Promise<object>, send?: (value: object) => Promise<object>}} */ (telegram);
         const result = legacyTelegram.executeLegacy
             ? await legacyTelegram.executeLegacy(operationId, normalized)
             : operationId === ACCOUNT_OPERATION
                 ? await legacyTelegram.getMe()
+                : operationId === CONTACTS_OPERATION
+                    ? await legacyTelegram.getContacts()
                 : await legacyTelegram.send(normalized);
         return Object.freeze({operation: operationId, ...result});
     };
