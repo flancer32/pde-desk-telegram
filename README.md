@@ -54,6 +54,7 @@ const outcome = await desk.execute('telegram.message.send', {
 
 Each descriptor declares a Desk operation plus the Capability/Resource it needs, not permission to use it.
 `telegram.contact.list` has no input and uses the `telegram:contacts` Resource. It returns normalized contact user profiles from a TDLib user connection; Bot API connections report `TELEGRAM_CAPABILITY_UNSUPPORTED`.
+Canonical descriptor handlers return `{operation, status, result?, error?}`. A successful contact outcome has `result.totalCount` and `result.contacts`; every contact has a required stable `userId` and optional public profile fields.
 For `telegram.message.send`, Runtime may grant either the exact resource `telegram:chat:<chatId>` or the operation-wide wildcard `telegram:chat:*`. The concrete `chatId` remains explicit operation input and is still validated by the Desk.
 Runtime may project an operation as an MCP tool, but an MCP tool list never authorizes it.
 The Desk validates operation input, routes the selected Owner Resource Connection to TDLib or Bot API, and does not expose raw adapters or session material.

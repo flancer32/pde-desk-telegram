@@ -28,7 +28,7 @@ test('real TeqFW namespace metadata resolves the public Desk service through DI'
         assert.equal(config.useTestDc, false);
         const desk = await host.container.get(host.deskToken);
         assert.equal(Object.isFrozen(desk), true);
-        assert.deepEqual(desk.operations().map((item) => item.operationId), ['telegram.account.getMe', 'telegram.message.send']);
+        assert.deepEqual(desk.operations().map((item) => item.operationId), ['telegram.account.getMe', 'telegram.contact.list', 'telegram.message.send']);
         for (const descriptor of desk.operations()) {
             assert.equal(typeof descriptor.operationId, 'string');
             assert.equal(typeof descriptor.inputSchema, 'object');

@@ -6,7 +6,7 @@ function makeDesk(telegram) {
     return DeskService({telegram});
 }
 
-test('Desk declares and dispatches the two implemented operations', async () => {
+test('Desk declares and dispatches the three implemented operations', async () => {
     let received;
     const telegram = {
         getMe: async function() {
@@ -26,6 +26,37 @@ test('Desk declares and dispatches the two implemented operations', async () => 
     assert.equal(account.authorization.resource({}), 'telegram:account');
     assert.equal(contacts.authorization.resource({}), 'telegram:contacts');
     assert.equal(send.authorization.resource({chatId: '-100123'}), 'telegram:chat:-100123');
+    assert.deepEqual(contacts.outputSchema, {
+        type: 'object',
+        additionalProperties: false,
+        required: ['operation', 'status'],
+        properties: {
+            operation: {type: 'string'},
+            status: {type: 'string'},
+            result: {
+                type: 'object',
+                additionalProperties: false,
+                required: ['totalCount', 'contacts'],
+                properties: {
+                    totalCount: {type: 'number'},
+                    contacts: {
+                        type: 'array',
+                        items: {
+                            type: 'object',
+                            additionalProperties: false,
+                            required: ['userId'],
+                            properties: {
+                                userId: {type: 'string'}, username: {type: 'string'}, firstName: {type: 'string'}, lastName: {type: 'string'},
+                            },
+                        },
+                    },
+                },
+            },
+            error: {
+                type: 'object', additionalProperties: false, required: ['code', 'message'], properties: {code: {type: 'string'}, message: {type: 'string'}},
+            },
+        },
+    });
     assert.equal((await desk.execute('telegram.account.getMe')).status, 'success');
     const result = await desk.execute('telegram.message.send', {chatId: 123, text: 'hello'});
     assert.equal(result.status, 'success');

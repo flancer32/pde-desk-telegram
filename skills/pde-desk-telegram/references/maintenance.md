@@ -24,4 +24,4 @@ Run relevant deterministic checks before real Telegram integration/acceptance; r
 
 Keep this skill version-matched to its package: update it when public tokens, operation contracts, configuration, CLI behavior, security boundaries, or verification guidance change.
 
-The current contact-reading Capability is `telegram.contact.list` over `telegram:contacts`. It is TDLib user-only, has no input, returns stable user IDs and public profile fields, and must not expose phone numbers, raw TDLib objects, or private session data.
+The current contact-reading Capability is `telegram.contact.list` over `telegram:contacts`. It is TDLib user-only, has no input, returns the canonical `{operation, status, result?, error?}` outcome, and its successful result contains stable user IDs and public profile fields. It must not expose phone numbers, raw TDLib objects, or private session data.

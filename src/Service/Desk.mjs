@@ -22,6 +22,8 @@ const SEND_INPUT_SCHEMA = Object.freeze({
 });
 const ACCOUNT_OUTPUT_SCHEMA = Object.freeze({
     type: 'object',
+    additionalProperties: false,
+    required: Object.freeze(['userId']),
     properties: Object.freeze({
         userId: Object.freeze({type: 'string'}),
         username: Object.freeze({type: 'string'}),
@@ -32,6 +34,8 @@ const ACCOUNT_OUTPUT_SCHEMA = Object.freeze({
 });
 const SEND_OUTPUT_SCHEMA = Object.freeze({
     type: 'object',
+    additionalProperties: false,
+    required: Object.freeze(['chatId', 'messageId', 'senderUserId', 'text']),
     properties: Object.freeze({
         chatId: Object.freeze({type: 'string'}),
         messageId: Object.freeze({type: 'string'}),
@@ -39,13 +43,56 @@ const SEND_OUTPUT_SCHEMA = Object.freeze({
         text: Object.freeze({type: 'string'}),
     }),
 });
-const CONTACTS_OUTPUT_SCHEMA = /** @type {Pde_Sdk_Operation_Schema} */ (/** @type {unknown} */ (Object.freeze({
+const CONTACT_PROFILE_SCHEMA = Object.freeze({
     type: 'object',
+    additionalProperties: false,
+    required: Object.freeze(['userId']),
+    properties: Object.freeze({
+        userId: Object.freeze({type: 'string'}),
+        username: Object.freeze({type: 'string'}),
+        firstName: Object.freeze({type: 'string'}),
+        lastName: Object.freeze({type: 'string'}),
+    }),
+});
+const CONTACTS_OUTPUT_SCHEMA = Object.freeze({
+    type: 'object',
+    additionalProperties: false,
+    required: Object.freeze(['totalCount', 'contacts']),
     properties: Object.freeze({
         totalCount: Object.freeze({type: 'number'}),
-        contacts: Object.freeze({type: 'array'}),
+        contacts: Object.freeze({type: 'array', items: CONTACT_PROFILE_SCHEMA}),
     }),
-})));
+});
+const ERROR_OUTPUT_SCHEMA = Object.freeze({
+    type: 'object',
+    additionalProperties: false,
+    required: Object.freeze(['code', 'message']),
+    properties: Object.freeze({
+        code: Object.freeze({type: 'string'}),
+        message: Object.freeze({type: 'string'}),
+    }),
+});
+
+/**
+ * The canonical Desk handler returns an outcome envelope. Keep the descriptor
+ * schema aligned so Runtime validates and MCP projects the actual result.
+ *
+ * @param {Pde_Sdk_Operation_Schema} resultSchema
+ * @returns {Pde_Sdk_Operation_Schema}
+ */
+function outcomeSchema(resultSchema) {
+    return Object.freeze({
+        type: 'object',
+        additionalProperties: false,
+        required: Object.freeze(['operation', 'status']),
+        properties: Object.freeze({
+            operation: Object.freeze({type: 'string'}),
+            status: Object.freeze({type: 'string'}),
+            result: resultSchema,
+            error: ERROR_OUTPUT_SCHEMA,
+        }),
+    });
+}
 
 /**
  * @param {string} code
@@ -129,7 +176,7 @@ function descriptor(operationId, schema, outputSchema, title, description, teleg
         title,
         description,
         inputSchema: schema,
-        outputSchema,
+        outputSchema: outcomeSchema(outputSchema),
         annotations: Object.freeze({resourceConnectionAware: true}),
         // This metadata identifies the bounded Owner Resource. Runtime owns
         // the actual decision and only passes a safe authorization result to
