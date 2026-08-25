@@ -33,6 +33,7 @@ All DI-managed source modules use explicit canonical `__deps__`, default factory
 - Every descriptor supplies stable Capability/Resource metadata: account identity maps to `telegram:account`; sending maps to the concrete normalized `telegram:chat:<chatId>` Resource. Runtime may authorize that exact Resource or the operation-wide `telegram:chat:*` wildcard before calling the handler. The concrete `chatId` remains explicit operation input and is validated by the Desk.
 - `telegram.message.send` accepts only a stable integer chat identifier and non-empty plain text.
 - `telegram.contact.list` accepts no input, uses `telegram:contacts`, and is supported only by TDLib user connections. It returns normalized public user profiles, not raw TDLib objects.
+- A normalized Telegram identity always contains string `userId`. `username`, `firstName`, `lastName`, and `isBot` are optional typed fields: when Telegram does not provide one, the Desk omits its key rather than returning `undefined` or `null`. This keeps Desk output valid against the shared descriptor schema and its MCP projection.
 - JavaScript-safe lossless Telegram identifiers are normalized to strings.
 - Public success requires final message identity, target chat, sender user ID, and exact text from correlated TDLib evidence.
 - Unknown operations, invalid input, malformed adapter results, and unready sessions are deterministic failures.

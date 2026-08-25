@@ -228,12 +228,11 @@ function normalizeUser(user) {
     const source = /** @type {{id?: unknown, username?: unknown, first_name?: unknown, last_name?: unknown}} */ (user);
     const userId = idString(source.id);
     if (!userId) throw makeError('TDLIB_INVALID_USER', 'TDLib returned a user without a stable identifier.');
-    return Object.freeze({
-        userId,
-        username: typeof source.username === 'string' && source.username.length > 0 ? source.username : undefined,
-        firstName: typeof source.first_name === 'string' ? source.first_name : undefined,
-        lastName: typeof source.last_name === 'string' ? source.last_name : undefined,
-    });
+    const result = {userId};
+    if (typeof source.username === 'string' && source.username.length > 0) result.username = source.username;
+    if (typeof source.first_name === 'string') result.firstName = source.first_name;
+    if (typeof source.last_name === 'string') result.lastName = source.last_name;
+    return Object.freeze(result);
 }
 
 /**

@@ -91,8 +91,8 @@ test('contact listing reads IDs and resolves normalized user profiles', async ()
     assert.deepEqual(await result.adapter.getContacts(), {
         totalCount: 2,
         contacts: [
-            {userId: '7', username: 'user-7', firstName: 'Test', lastName: undefined},
-            {userId: '8', username: 'user-8', firstName: 'Test', lastName: undefined},
+            {userId: '7', username: 'user-7', firstName: 'Test'},
+            {userId: '8', username: 'user-8', firstName: 'Test'},
         ],
     });
     assert.deepEqual(result.client.invocations.filter(({_}) => _ === 'getContacts' || _ === 'getUser'), [
@@ -100,6 +100,20 @@ test('contact listing reads IDs and resolves normalized user profiles', async ()
         {_: 'getUser', user_id: '7'},
         {_: 'getUser', user_id: '8'},
     ]);
+    await result.adapter.close();
+});
+
+test('TDLib getMe omits optional identity fields that Telegram does not provide', async () => {
+    const result = createAdapter();
+    result.client.setInvokeHandler(async (request) => {
+        if (request._ === 'getAuthorizationState') return {_: 'authorizationStateReady'};
+        if (request._ === 'getMe') return {id: '42'};
+        return {};
+    });
+    await result.adapter.initialize();
+    result.client.emit('update', {_: 'updateAuthorizationState', authorization_state: {_: 'authorizationStateReady'}});
+    await delay(0);
+    assert.deepEqual(await result.adapter.getMe(), {userId: '42'});
     await result.adapter.close();
 });
 

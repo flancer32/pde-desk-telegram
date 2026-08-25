@@ -108,13 +108,11 @@ export default function BotApiAdapter({token, fetch}) {
         }
         const userId = idString(outcome.result.id);
         if (!userId) throw Object.assign(new Error('Telegram Bot API returned an identity without a stable identifier.'), {code: 'TELEGRAM_BOT_INVALID_IDENTITY'});
-        return Object.freeze({
-            userId,
-            username: typeof outcome.result.username === 'string' ? outcome.result.username : undefined,
-            firstName: typeof outcome.result.first_name === 'string' ? outcome.result.first_name : undefined,
-            lastName: typeof outcome.result.last_name === 'string' ? outcome.result.last_name : undefined,
-            isBot: true,
-        });
+        const result = {userId, isBot: true};
+        if (typeof outcome.result.username === 'string') result.username = outcome.result.username;
+        if (typeof outcome.result.first_name === 'string') result.firstName = outcome.result.first_name;
+        if (typeof outcome.result.last_name === 'string') result.lastName = outcome.result.last_name;
+        return Object.freeze(result);
     };
 
     /**

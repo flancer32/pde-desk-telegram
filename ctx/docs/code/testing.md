@@ -21,7 +21,7 @@ Unit tests cover:
 - typed configuration projection of an optional test bot token and its absence without requiring a credential;
 - operation declaration and dispatch;
 - unknown operation, invalid identifier, empty text, extra-field, and invalid chat ID rejection;
-- normalized `getMe` success/unavailable outcomes;
+- normalized `getMe` success/unavailable outcomes, including omission of absent optional identity fields rather than `undefined` or `null`;
 - pending send → correlated `updateMessageSendSucceeded` → success;
 - pending send → `updateMessageSendFailed` → failure;
 - correlated pending-message deletion → terminal failure;

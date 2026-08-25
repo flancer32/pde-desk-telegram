@@ -21,7 +21,12 @@ test('Bot API getMe normalizes a bot identity', async () => {
         assert.match(url, new RegExp(`bot${TOKEN}/getMe$`));
         return response({ok: true, result: {id: 42, is_bot: true, username: 'unit_bot', first_name: 'Unit'}});
     });
-    assert.deepEqual(await adapter.getMe(), {userId: '42', username: 'unit_bot', firstName: 'Unit', lastName: undefined, isBot: true});
+    assert.deepEqual(await adapter.getMe(), {userId: '42', username: 'unit_bot', firstName: 'Unit', isBot: true});
+});
+
+test('Bot API getMe omits optional identity fields that Telegram does not provide', async () => {
+    const adapter = adapterWith(async () => response({ok: true, result: {id: 42, is_bot: true}}));
+    assert.deepEqual(await adapter.getMe(), {userId: '42', isBot: true});
 });
 
 test('Bot API getMe rejects malformed and API error responses without the token', async () => {
