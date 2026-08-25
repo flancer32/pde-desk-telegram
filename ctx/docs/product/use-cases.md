@@ -33,7 +33,7 @@ Current slice exposes `telegram.account.getMe` and `telegram.message.send` throu
 
 ## Use-Case Invariants
 
-- Implemented operation and Runtime permission remain distinct.
+- Implemented operation and Runtime permission remain distinct. The send permission may be granted for one contact as `telegram.message.send` over `telegram:chat:<chatId>`, or for all contacts with `telegram.message.send` over `telegram:chat:*`.
 - A request can select Owner Resource Connection but never credential/session/token or Delegation configuration.
 - Forwarded/direct local invocation does not prove deployed authorization.
 - Credentials remain inaccessible outside Desk trusted boundary.

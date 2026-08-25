@@ -10,7 +10,7 @@ Canonical package path is shared descriptor handler flow:
 
 1. TeqFW host resolves `Pde_Desk_Telegram_Api_Desk$` through namespace metadata/DI.
 2. `operations()` returns descriptors for `telegram.account.getMe` and `telegram.message.send`.
-3. In deployed integration, Runtime supplies already authorized operation input plus `Desk Invocation.resourceConnection` and its safe authorization result separately.
+3. In deployed integration, Runtime supplies already authorized operation input plus `Desk Invocation.resourceConnection` and its safe authorization result separately. The send permission may target the exact `telegram:chat:<chatId>` Resource or the wildcard `telegram:chat:*`; the concrete `chatId` is still explicit input.
 4. Desk rejects undeclared operation/invalid input, resolves exact Resource Connection binding, and checks selected adapter compatibility.
 5. `telegram.account.getMe` calls TDLib or Bot API and returns normalized account identity.
 6. `telegram.message.send` calls selected adapter. TDLib result is pending evidence; Bot API response is terminal evidence.
