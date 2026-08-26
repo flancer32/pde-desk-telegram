@@ -984,24 +984,68 @@ export default function TdlibAdapter({bridge, config, logger, fs}) {
      * @returns {Promise<Pde_Desk_Telegram_History_Result>}
      */
     const getChatHistory = async function(input) {
-        await ensureReady();
+        const request = Object.freeze({
+            _: 'getChatHistory',
+            chat_id: input.chatId,
+            from_message_id: input.beforeMessageId ?? '0',
+            offset: input.beforeMessageId ? -1 : 0,
+            limit: input.limit,
+        });
+        let requestStartedAt;
+        let responseType;
+        let responseMessageCount;
+        let firstMessageId;
+        let lastMessageId;
+        let nextBeforeMessageId;
         try {
-            const response = await client.invoke({
-                _: 'getChatHistory',
-                chat_id: input.chatId,
-                from_message_id: input.beforeMessageId ?? '0',
-                offset: input.beforeMessageId ? -1 : 0,
-                limit: input.limit,
-            });
+            await ensureReady();
+            requestStartedAt = Date.now();
+            const response = await client.invoke(request);
+            responseType = tdlibType(response);
+            responseMessageCount = Array.isArray(response?.messages) ? response.messages.length : undefined;
             if (!response || response._ !== 'messages' || !Array.isArray(response.messages)) {
                 throw makeError('TDLIB_INVALID_HISTORY', 'TDLib returned an invalid chat history.');
             }
-            const messages = response.messages.filter(Boolean).map((message) => normalizeHistoryMessage(message, input.chatId));
+            const messages = response.messages
+                .slice(0, input.limit)
+                .map((message) => normalizeHistoryMessage(message, input.chatId));
+            firstMessageId = messages.at(0)?.messageId;
+            lastMessageId = messages.at(-1)?.messageId;
             const result = {chatId: input.chatId, messages: Object.freeze(messages)};
-            if (messages.length > 0) result.nextBeforeMessageId = messages.at(-1).messageId;
+            if (lastMessageId) result.nextBeforeMessageId = lastMessageId;
+            nextBeforeMessageId = result.nextBeforeMessageId;
+            log.info('Telegram chat history completed', {
+                operation: 'telegram.chat.history',
+                chatId: input.chatId,
+                requestedLimit: input.limit,
+                beforeMessageId: input.beforeMessageId ?? null,
+                tdlibRequest: request,
+                responseType,
+                responseMessageCount,
+                firstMessageId: firstMessageId ?? null,
+                lastMessageId: lastMessageId ?? null,
+                nextBeforeMessageId: nextBeforeMessageId ?? null,
+                requestDurationMs: Date.now() - requestStartedAt,
+            });
             return Object.freeze(result);
         } catch (error) {
             const safe = safeError(error, 'TELEGRAM_GET_CHAT_HISTORY_FAILED');
+            log.error('Telegram chat history failed', {
+                operation: 'telegram.chat.history',
+                chatId: input.chatId,
+                requestedLimit: input.limit,
+                beforeMessageId: input.beforeMessageId ?? null,
+                tdlibRequest: request,
+                responseType,
+                responseMessageCount,
+                firstMessageId: firstMessageId ?? null,
+                lastMessageId: lastMessageId ?? null,
+                nextBeforeMessageId: nextBeforeMessageId ?? null,
+                requestDurationMs: requestStartedAt === undefined ? 0 : Date.now() - requestStartedAt,
+                code: safe.code,
+                message: safe.message,
+                err: safe,
+            });
             throw makeError(safe.code, safe.message);
         }
     };

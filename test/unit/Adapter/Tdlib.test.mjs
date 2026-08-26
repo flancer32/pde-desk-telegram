@@ -32,6 +32,7 @@ function createAdapter() {
     const client = createFakeClient();
     const info = [];
     const debug = [];
+    const errors = [];
     const config = {
         apiId: 1,
         apiHash: randomBytes(16).toString('hex'),
@@ -46,10 +47,10 @@ function createAdapter() {
     const logger = {forSource: () => ({
         info(message, data) { info.push({message, data}); },
         debug(message, data) { debug.push({message, data}); },
-        error() {},
+        error(message, data) { errors.push({message, data}); },
     })};
     const adapter = TdlibAdapter({bridge, config, fs, logger: /** @type {TeqFw_Log_Provider} */ (/** @type {unknown} */ (logger))});
-    return {adapter, client, info, debug};
+    return {adapter, client, info, debug, errors};
 }
 
 test('QR authorization requests a QR, replaces links, and exposes only trusted callbacks', async () => {
@@ -157,6 +158,112 @@ test('chat operations normalize TDLib chats, search, and cursor-based history', 
         {_: 'searchChats', query: 'a', limit: 2},
         {_: 'getChatHistory', chat_id: '-1004', from_message_id: '21', offset: -1, limit: 2},
     ]);
+    await result.adapter.close();
+});
+
+test('chat history logs safe cursor diagnostics and advances without duplicating a page', async () => {
+    const result = createAdapter();
+    const pages = new Map([
+        ['0:0', ['30', '29', '28']],
+        ['28:-1', ['27', '26', '25']],
+        ['25:-1', []],
+    ]);
+    result.client.setInvokeHandler(async (request) => {
+        if (request._ === 'getAuthorizationState') return {_: 'authorizationStateReady'};
+        if (request._ === 'getChatHistory') {
+            const messageIds = pages.get(`${request.from_message_id}:${request.offset}`) ?? [];
+            return {_: 'messages', messages: messageIds.map((id) => ({
+                _: 'message', id, chat_id: request.chat_id, date: Number(id),
+                sender_id: {_: 'messageSenderUser', user_id: '7'},
+                content: {_: 'messageText', text: {text: 'sensitive message body'}},
+            }))};
+        }
+        return request._ === 'getMe' ? {id: '42'} : {};
+    });
+    await result.adapter.initialize();
+    result.client.emit('update', {_: 'updateAuthorizationState', authorization_state: {_: 'authorizationStateReady'}});
+    await delay(0);
+
+    const first = await result.adapter.getChatHistory({chatId: '-1004', limit: 3});
+    const second = await result.adapter.getChatHistory({chatId: '-1004', beforeMessageId: first.nextBeforeMessageId, limit: 3});
+    const empty = await result.adapter.getChatHistory({chatId: '-1004', beforeMessageId: second.nextBeforeMessageId, limit: 3});
+
+    assert.deepEqual(first.messages.map(({messageId}) => messageId), ['30', '29', '28']);
+    assert.equal(first.nextBeforeMessageId, '28');
+    assert.deepEqual(second.messages.map(({messageId}) => messageId), ['27', '26', '25']);
+    assert.equal(second.nextBeforeMessageId, '25');
+    assert.deepEqual(empty, {chatId: '-1004', messages: []});
+    assert.equal(new Set([...first.messages, ...second.messages].map(({messageId}) => messageId)).size, 6);
+    assert.equal(first.messages.length <= 3 && second.messages.length <= 3 && empty.messages.length <= 3, true);
+    assert.deepEqual(result.client.invocations.filter(({_}) => _ === 'getChatHistory'), [
+        {_: 'getChatHistory', chat_id: '-1004', from_message_id: '0', offset: 0, limit: 3},
+        {_: 'getChatHistory', chat_id: '-1004', from_message_id: '28', offset: -1, limit: 3},
+        {_: 'getChatHistory', chat_id: '-1004', from_message_id: '25', offset: -1, limit: 3},
+    ]);
+    const historyLogs = result.info.filter(({message}) => message === 'Telegram chat history completed');
+    assert.equal(historyLogs.length, 3);
+    assert.deepEqual(historyLogs.map(({data}) => data), [
+        {
+            operation: 'telegram.chat.history', chatId: '-1004', requestedLimit: 3, beforeMessageId: null,
+            tdlibRequest: {_: 'getChatHistory', chat_id: '-1004', from_message_id: '0', offset: 0, limit: 3},
+            responseType: 'messages', responseMessageCount: 3, firstMessageId: '30', lastMessageId: '28', nextBeforeMessageId: '28', requestDurationMs: historyLogs[0].data.requestDurationMs,
+        },
+        {
+            operation: 'telegram.chat.history', chatId: '-1004', requestedLimit: 3, beforeMessageId: '28',
+            tdlibRequest: {_: 'getChatHistory', chat_id: '-1004', from_message_id: '28', offset: -1, limit: 3},
+            responseType: 'messages', responseMessageCount: 3, firstMessageId: '27', lastMessageId: '25', nextBeforeMessageId: '25', requestDurationMs: historyLogs[1].data.requestDurationMs,
+        },
+        {
+            operation: 'telegram.chat.history', chatId: '-1004', requestedLimit: 3, beforeMessageId: '25',
+            tdlibRequest: {_: 'getChatHistory', chat_id: '-1004', from_message_id: '25', offset: -1, limit: 3},
+            responseType: 'messages', responseMessageCount: 0, firstMessageId: null, lastMessageId: null, nextBeforeMessageId: null, requestDurationMs: historyLogs[2].data.requestDurationMs,
+        },
+    ]);
+    assert.equal(historyLogs.every(({data}) => Number.isSafeInteger(data.requestDurationMs) && data.requestDurationMs >= 0), true);
+    assert.equal(JSON.stringify(historyLogs).includes('sensitive message body'), false);
+    await result.adapter.close();
+});
+
+test('chat history bounds oversized pages and logs malformed response diagnostics safely', async () => {
+    const result = createAdapter();
+    const secret = randomBytes(18).toString('base64url');
+    result.client.setInvokeHandler(async (request) => {
+        if (request._ === 'getAuthorizationState') return {_: 'authorizationStateReady'};
+        if (request._ !== 'getChatHistory') return request._ === 'getMe' ? {id: '42'} : {};
+        if (request.from_message_id === '0') return {_: 'messages', messages: ['5', '4', '3'].map((id) => ({
+            _: 'message', id, chat_id: request.chat_id, date: Number(id), content: {_: 'messagePhoto'},
+        }))};
+        if (request.from_message_id === '4') return {_: 'messages', messages: [
+            {_: 'message', id: 'not-a-cursor', chat_id: request.chat_id, date: 4, content: {_: 'messageText', text: {text: secret}}},
+        ]};
+        throw Object.assign(new Error(`Telegram rejected token=${secret}`), {code: 401});
+    });
+    await result.adapter.initialize();
+    result.client.emit('update', {_: 'updateAuthorizationState', authorization_state: {_: 'authorizationStateReady'}});
+    await delay(0);
+
+    const bounded = await result.adapter.getChatHistory({chatId: '-1004', limit: 2});
+    assert.deepEqual(bounded.messages.map(({messageId}) => messageId), ['5', '4']);
+    assert.equal(bounded.nextBeforeMessageId, '4');
+    await assert.rejects(result.adapter.getChatHistory({chatId: '-1004', beforeMessageId: '4', limit: 2}), {
+        code: 'TELEGRAM_GET_CHAT_HISTORY_FAILED',
+    });
+    await assert.rejects(result.adapter.getChatHistory({chatId: '-1004', beforeMessageId: '3', limit: 2}), {
+        code: 'TELEGRAM_GET_CHAT_HISTORY_FAILED_401',
+    });
+
+    const success = result.info.find(({message}) => message === 'Telegram chat history completed');
+    assert.equal(success.data.responseMessageCount, 3);
+    assert.equal(success.data.lastMessageId, '4');
+    const malformed = result.errors.find(({message, data}) => message === 'Telegram chat history failed' && data.beforeMessageId === '4');
+    assert.equal(malformed.data.responseType, 'messages');
+    assert.equal(malformed.data.responseMessageCount, 1);
+    assert.equal(malformed.data.code, 'TELEGRAM_GET_CHAT_HISTORY_FAILED');
+    const failure = result.errors.find(({message, data}) => message === 'Telegram chat history failed' && data.beforeMessageId === '3');
+    assert.deepEqual(failure.data.tdlibRequest, {_: 'getChatHistory', chat_id: '-1004', from_message_id: '3', offset: -1, limit: 2});
+    assert.equal(failure.data.code, 'TELEGRAM_GET_CHAT_HISTORY_FAILED_401');
+    assert.equal(failure.data.message.includes(secret), false);
+    assert.equal(JSON.stringify(failure).includes(secret), false);
     await result.adapter.close();
 });
 

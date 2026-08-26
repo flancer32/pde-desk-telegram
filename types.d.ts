@@ -1,16 +1,4 @@
 declare global {
-  type TeqFw_Web_Back_Pipeline_RequestContext = {
-    request: {url?: string, method?: string, headers?: Record<string, unknown>, on: Function, once: Function},
-    response: {headersSent?: boolean, writableEnded?: boolean, writeHead: Function, write: Function, end: Function, once: Function},
-    data: Record<string, unknown>,
-    completed?: boolean,
-  };
-  type TeqFw_Web_Back_PipelineEngine = Readonly<{addHandler: (handler: object) => void}>;
-  type TeqFw_Web_Back_Handler_Static = Readonly<{init: (options: object) => Promise<void>}>;
-  type TeqFw_Web_Back_Dto_Source = object;
-  type TeqFw_Web_Back_Dto_Source__Factory = Readonly<{create: (options: object) => TeqFw_Web_Back_Dto_Source}>;
-  type TeqFw_Web_Back_Dto_Info__Factory = Readonly<{create: (options: object) => object}>;
-  type TeqFw_Web_Back_Enum_Stage = Readonly<{PROCESS: string}>;
   type Pde_Desk_Telegram_Node_FsPromises = typeof import("node:fs/promises");
   type Pde_Desk_Telegram_Node_Path = typeof import("node:path");
   type Pde_Desk_Telegram_ErrorData = Readonly<{code: string, message: string}>;
