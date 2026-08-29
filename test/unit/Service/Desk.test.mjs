@@ -22,19 +22,11 @@ test('Desk declares and dispatches the implemented operations', async () => {
         'telegram.account.getMe', 'telegram.contact.list', 'telegram.message.send', 'telegram.chat.list',
         'telegram.chat.get', 'telegram.chat.search', 'telegram.chat.history',
     ]);
-    const account = desk.operations()[0];
     const contacts = desk.operations()[1];
-    assert.equal(account.authorization.capabilityId, 'telegram.account.getMe');
-    assert.equal(account.authorization.resource({}), 'telegram:account');
-    assert.equal(contacts.authorization.resource({}), 'telegram:contacts');
-    const send = desk.operations()[2];
-    const chats = desk.operations()[3];
-    const chat = desk.operations()[4];
-    const history = desk.operations()[6];
-    assert.equal(chats.authorization.resource({}), 'telegram:chat:*');
-    assert.equal(chat.authorization.resource({chatId: '-100123'}), 'telegram:chat:-100123');
-    assert.equal(history.authorization.resource({chatId: '-100123'}), 'telegram:chat:-100123');
-    assert.equal(send.authorization.resource({chatId: '-100123'}), 'telegram:chat:-100123');
+    const contribution = desk.contribution();
+    assert.ok(contribution.capabilities.some(({capabilityId}) => capabilityId === 'telegram.messages.send'));
+    assert.equal((await contribution.authorize({operationId: 'telegram.message.send', input: {chatId: '-100123'}, delegations: []})).allowed, false);
+    assert.equal((await contribution.authorize({operationId: 'telegram.message.send', input: {chatId: '-100123'}, delegations: [{delegationId: 'd1', permission: {capabilityId: 'telegram.messages.send', data: {chatIds: ['-100123']}}}]})).allowed, true);
     assert.deepEqual(contacts.outputSchema, {
         type: 'object',
         additionalProperties: false,

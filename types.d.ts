@@ -6,7 +6,7 @@ declare global {
   type Pde_Desk_Telegram_QrAuthorizationOptions = Readonly<{onState: (state: object) => void|Promise<void>}>;
   type Pde_Desk_Telegram_AuthorizationPasswordResult = Readonly<{accepted: boolean, error?: Pde_Desk_Telegram_ErrorData}>;
   type Pde_Desk_Telegram_AuthorizationSnapshot = Readonly<{state: string, qrRevision?: number, error?: Pde_Desk_Telegram_ErrorData}>;
-  type Pde_Sdk_Operation_Registry = Readonly<{register: (descriptor: Pde_Sdk_Operation_Descriptor) => void}>;
+  type Pde_Desk_Telegram_Local_Invocation = Readonly<{resourceConnection?: string}>;
   type Pde_Desk_Telegram_Config = Readonly<{
     apiId?: number,
     apiHash?: string,
@@ -25,7 +25,7 @@ declare global {
   }>;
   type Pde_Desk_Telegram_Web_Static = import('./src/Web/Static.mjs').default;
   type Pde_Desk_Telegram_Web_Handler_Authorization = import('./src/Web/Handler/Authorization.mjs').default;
-  type Pde_Runtime_Web_OwnerGuard = Readonly<{
+  type Pde_Desk_Telegram_Web_PersonGuard = Readonly<{
     authenticate: (request: object) => Promise<{sessionKey: string}|undefined>,
     authorize: (request: object) => Promise<{sessionKey: string}|undefined>,
     isActive: (sessionKey: string) => Promise<boolean>,
@@ -83,8 +83,8 @@ declare global {
   type Pde_Desk_Telegram_DeskOutcome = Readonly<{status: string, result?: Pde_Desk_Telegram_OperationResult, error?: Pde_Desk_Telegram_ErrorData}>;
   type Pde_Desk_Telegram_Service_Telegram = Readonly<{
     getMe: () => Promise<Pde_Desk_Telegram_DeskOutcome>,
-    send: (input: object, invocation?: Pde_Sdk_Desk_Invocation) => Promise<Pde_Desk_Telegram_DeskOutcome>,
-    execute: (operation: Pde_Sdk_Operation_Id, input: object, invocation: Pde_Sdk_Desk_Invocation) => Promise<Pde_Desk_Telegram_DeskOutcome>,
+    send: (input: object, invocation?: Pde_Desk_Telegram_Local_Invocation) => Promise<Pde_Desk_Telegram_DeskOutcome>,
+    execute: (operation: Pde_Sdk_Operation_Id, input: object, invocation?: Pde_Desk_Telegram_Local_Invocation) => Promise<Pde_Desk_Telegram_DeskOutcome>,
     executeLegacy: (operation: Pde_Sdk_Operation_Id, input: object) => Promise<Pde_Desk_Telegram_DeskOutcome>,
   }>;
   type Pde_Desk_Telegram_Resource_Connection_Router_Binding = Readonly<{
@@ -92,15 +92,16 @@ declare global {
     adapter: Partial<Pde_Desk_Telegram_Adapter_Any>,
   }>;
   type Pde_Desk_Telegram_Service_ResourceConnectionRouter = Readonly<{
-    bind: (resourceConnection: Pde_Sdk_Resource_Connection, binding: Pde_Desk_Telegram_Resource_Connection_Router_Binding) => void,
-    resolve: (resourceConnection: Pde_Sdk_Resource_Connection|undefined, operationId: Pde_Sdk_Operation_Id) => Pde_Desk_Telegram_Adapter_Any,
-    unbind: (resourceConnection: Pde_Sdk_Resource_Connection) => void,
+    bind: (resourceConnection: string, binding: Pde_Desk_Telegram_Resource_Connection_Router_Binding) => void,
+    resolve: (resourceConnection: string|undefined, operationId: Pde_Sdk_Operation_Id) => Pde_Desk_Telegram_Adapter_Any,
+    unbind: (resourceConnection: string) => void,
   }>;
   type Pde_Desk_Telegram_Service_Desk = Readonly<{
     operations: () => ReadonlyArray<Pde_Sdk_Operation_Descriptor>,
     descriptors: () => ReadonlyArray<Pde_Sdk_Operation_Descriptor>,
-    invoke: (operation: Pde_Sdk_Operation_Id, input: Record<string, unknown>, invocation: Pde_Sdk_Desk_Invocation) => Promise<Pde_Desk_Telegram_DeskOutcome>,
-    execute: (operation: Pde_Sdk_Operation_Id, input?: object, invocation?: Pde_Sdk_Desk_Invocation) => Promise<Pde_Desk_Telegram_DeskOutcome>,
+    contribution: () => Pde_Sdk_Desk,
+    invoke: (operation: Pde_Sdk_Operation_Id, input: Record<string, unknown>) => Promise<Pde_Desk_Telegram_DeskOutcome>,
+    execute: (operation: Pde_Sdk_Operation_Id, input?: object) => Promise<Pde_Desk_Telegram_DeskOutcome>,
   }>;
   type Pde_Desk_Telegram_Api_Desk = Pde_Desk_Telegram_Service_Desk;
 }

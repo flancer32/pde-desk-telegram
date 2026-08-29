@@ -67,7 +67,7 @@ function sse(response, service, ownerGuard, ownerKey, log) {
 }
 
 export default class AuthorizationHandler {
-    /** @param {object} deps @param {TeqFw_Web_Back_Dto_Info__Factory} deps.dtoInfoFactory @param {TeqFw_Web_Back_Enum_Stage} deps.STAGE @param {Pde_Desk_Telegram_Service_Authorization} deps.authorization @param {Pde_Runtime_Web_OwnerGuard} deps.ownerGuard @param {TeqFw_Log_Provider} deps.logger */
+    /** @param {object} deps @param {TeqFw_Web_Back_Dto_Info__Factory} deps.dtoInfoFactory @param {TeqFw_Web_Back_Enum_Stage} deps.STAGE @param {Pde_Desk_Telegram_Service_Authorization} deps.authorization @param {Pde_Desk_Telegram_Web_PersonGuard} deps.ownerGuard @param {TeqFw_Log_Provider} deps.logger */
     constructor({dtoInfoFactory, STAGE, authorization, ownerGuard, logger}) {
         this.info = dtoInfoFactory.create({name: 'Pde_Desk_Telegram_Web_Handler_Authorization', stage: STAGE.PROCESS, before: ['TeqFw_Web_Back_Handler_Static']});
         const log = logger.forSource('Pde_Desk_Telegram_Web_Handler_Authorization');
@@ -133,4 +133,4 @@ function safeCode(value) {
     return typeof source.code === 'string' && /^[A-Z0-9_]+$/.test(source.code) ? source.code : 'TELEGRAM_AUTHORIZATION_FAILED';
 }
 
-export const __deps__ = Object.freeze({default: Object.freeze({dtoInfoFactory: 'TeqFw_Web_Back_Dto_Info__Factory$', STAGE: 'TeqFw_Web_Back_Enum_Stage$', authorization: 'Pde_Desk_Telegram_Service_Authorization$', ownerGuard: 'Pde_Runtime_Web_OwnerGuard$', logger: 'TeqFw_Log_Provider$'})});
+export const __deps__ = Object.freeze({default: Object.freeze({dtoInfoFactory: 'TeqFw_Web_Back_Dto_Info__Factory$', STAGE: 'TeqFw_Web_Back_Enum_Stage$', authorization: 'Pde_Desk_Telegram_Service_Authorization$', ownerGuard: 'Pde_Desk_Telegram_Web_PersonGuard$', logger: 'TeqFw_Log_Provider$'})});

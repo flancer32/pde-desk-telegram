@@ -2,7 +2,7 @@
 
 /**
  * @namespace Pde_Desk_Telegram_Lifecycle
- * @description Registers Telegram operations and protected Desk web resources before web startup.
+ * @description Registers the atomic Telegram Desk contribution and protected Desk web resources before web startup.
  */
 
 /**
@@ -10,7 +10,7 @@
  * @param {Pde_Desk_Telegram_Adapter_Tdlib} deps.adapter
  * @param {Pde_Desk_Telegram_Service_ResourceConnectionRouter} deps.router
  * @param {Pde_Desk_Telegram_Api_Desk} deps.desk
- * @param {Pde_Sdk_Operation_Registry} deps.registry
+ * @param {Pde_Sdk_Desk_Registry} deps.registry
  * @param {TeqFw_Web_Back_PipelineEngine} deps.pipeline
  * @param {TeqFw_Web_Back_Handler_Static} deps.staticHandler
  * @param {Pde_Desk_Telegram_Web_Static} deps.staticSource
@@ -19,15 +19,17 @@
  * @returns {TeqFw_Cli_Api_Plugin}
  */
 export default function Lifecycle({adapter, router, desk, registry, pipeline, staticHandler, staticSource, authorizationHandler, authorization}) {
+    let unregister;
     return {
         onStartup: async function() {
             router.bind('telegram:primary', {kind: 'user', adapter});
-            for (const descriptor of desk.operations()) registry.register(descriptor);
+            unregister = registry.register(desk.contribution());
             await staticHandler.init({sources: staticSource.create()});
             pipeline.addHandler(authorizationHandler);
         },
         onShutdown: async function() {
             authorization.shutdown();
+            unregister?.();
             router.unbind('telegram:primary');
             await adapter.close();
         },
@@ -39,7 +41,7 @@ export const __deps__ = Object.freeze({
         adapter: 'Pde_Desk_Telegram_Adapter_Tdlib$',
         router: 'Pde_Desk_Telegram_Service_ResourceConnectionRouter$',
         desk: 'Pde_Desk_Telegram_Api_Desk$',
-        registry: 'Pde_Sdk_Operation_Registry$',
+        registry: 'Pde_Sdk_Desk_Registry$',
         pipeline: 'TeqFw_Web_Back_PipelineEngine$',
         staticHandler: 'TeqFw_Web_Back_Handler_Static$',
         staticSource: 'Pde_Desk_Telegram_Web_Static$',

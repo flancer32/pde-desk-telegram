@@ -8,17 +8,14 @@ Do not create a parallel namespace mapping, import package `src/**` directly, or
 
 ```js
 const desk = await container.get('Pde_Desk_Telegram_Api_Desk$');
-const operations = desk.operations();
-const descriptor = operations.find((item) => item.operationId === 'telegram.message.send');
-const outcome = await descriptor.handler({
-    chatId: '-1001234567890',
-    text: 'Plain text',
-}, {resourceConnection: 'opaque-test-fixture'});
+const contribution = desk.contribution();
+const descriptor = contribution.operations.find((item) => item.operationId === 'telegram.message.send');
+const outcome = await descriptor.handler({chatId: '-1001234567890', text: 'Plain text'});
 ```
 
 `operations()` is the current machine-readable declaration of Desk operations.
 Each descriptor has `operationId`, `inputSchema`, `outputSchema`, and a handler.
-Current `resourceConnection` is supplied through Desk Invocation, never operation input, and denotes an Owner Resource Connection—not Client identity, OAuth token, Delegation, or credential.
+Telegram connection selection is private Desk configuration, never operation input or a shared SDK invocation value. It is not Client identity, OAuth token, Delegation, or credential.
 The old `execute(operation, input)` form is transitional local-harness compatibility.
 
 At the documented package version, `telegram.account.getMe` and `telegram.contact.list` take no input, while `telegram.message.send` requires exactly `chatId` and non-empty plain `text`. `telegram.chat.list` accepts optional bounded `limit`; `telegram.chat.get` requires `chatId`; `telegram.chat.search` requires non-empty `query` and optional bounded `limit`; `telegram.chat.history` requires `chatId` and accepts optional `beforeMessageId`/bounded `limit`. Canonical descriptor handlers return `{operation, status, result?, error?}`. Chat reads are TDLib user-only: list/search declare `telegram:chat:*`, whereas get/history declare concrete `telegram:chat:<chatId>`. For get/history and send, Runtime may authorize the exact Resource or `telegram:chat:*`; Resource masks are Runtime-wide and the Desk never evaluates them. A chat is `{chatId, type, title}`; history is newest-first normalized messages and an optional `nextBeforeMessageId` cursor. `telegram.contact.list` is supported only by TDLib user connections; its successful `result` has `totalCount` and `contacts`, and each contact has a required stable `userId` plus optional public profile fields.
@@ -26,9 +23,9 @@ Verify those facts in the installed version before coupling a host to them.
 
 ## PDE Access Rule
 
-A host exposing Desk operations to external Clients must validate the access token, establish trusted Client context, and obtain current Runtime Delegation approval before Desk invocation.
-This package does not perform that check.
-MCP tool discovery, possession of a Client credential, and `resourceConnection` never independently authorize a Telegram action.
+A host exposing Desk operations to external Clients must validate the access token, establish trusted Client context, select active Delegations, call `contribution.authorize`, and enforce its result before handler invocation.
+This package owns Capability/Permission semantics and performs that decision; Runtime owns enforcement.
+MCP tool discovery and possession of a Client credential never independently authorize a Telegram action.
 
 Never pass Telegram credentials, login details, TDLib session paths, raw TDLib requests, or secrets as Desk operation data.
 

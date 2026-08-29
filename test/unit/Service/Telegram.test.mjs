@@ -7,7 +7,7 @@ function adapter(value) {
 }
 
 function invocation(resourceConnection) {
-    return /** @type {Pde_Sdk_Desk_Invocation} */ ({
+    return /** @type {Pde_Desk_Telegram_Local_Invocation} */ ({
         resourceConnection,
         authorization: {
             clientId: 'https://runtime-test-client.example/metadata.json',

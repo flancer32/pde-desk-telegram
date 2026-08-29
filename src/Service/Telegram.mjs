@@ -167,12 +167,13 @@ export default function TelegramService({router, adapter}) {
     /**
      * @param {string} operation
      * @param {object} input
-     * @param {Pde_Sdk_Desk_Invocation} invocation
      * @returns {Promise<object>}
      */
     const execute = async function(operation, input, invocation) {
         try {
             if (!router) throw makeError('TELEGRAM_RESOURCE_CONNECTION_NOT_CONFIGURED', 'The Telegram Resource Connection router is not configured.');
+            // This selector is strictly internal to Telegram Desk. It is never
+            // present in an SDK Operation request or Runtime authorization.
             const selected = router.resolve(invocation?.resourceConnection, operation);
             return await executeWithAdapter(selected, operation, input);
         } catch (error) {
@@ -203,7 +204,6 @@ export default function TelegramService({router, adapter}) {
     };
 
     /**
-     * @param {Pde_Sdk_Desk_Invocation=} invocation
      * @returns {Promise<object>}
      */
     const getMe = function(invocation) {
@@ -212,7 +212,6 @@ export default function TelegramService({router, adapter}) {
 
     /**
      * @param {object} input
-     * @param {Pde_Sdk_Desk_Invocation=} invocation
      * @returns {Promise<object>}
      */
     const send = function(input, invocation) {

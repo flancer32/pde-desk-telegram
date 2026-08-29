@@ -264,37 +264,19 @@ function validateInput(operationId, input) {
  * @returns {Pde_Sdk_Operation_Descriptor}
  */
 function descriptor(operationId, schema, outputSchema, title, description, telegram) {
-    const authorization = Object.freeze({
-        capabilityId: operationId,
-        resource: (input) => {
-            if (operationId === ACCOUNT_OPERATION) return 'telegram:account';
-            if (operationId === CONTACTS_OPERATION) return 'telegram:contacts';
-            if (operationId === CHAT_LIST_OPERATION || operationId === CHAT_SEARCH_OPERATION) return 'telegram:chat:*';
-            const stableChatId = chatId(input.chatId);
-            return stableChatId ? `telegram:chat:${stableChatId}` : 'telegram:invalid-chat';
-        },
-    });
     /**
      * @param {Record<string, unknown>} input
-     * @param {Pde_Sdk_Desk_Invocation} invocation
      * @returns {Promise<object>}
      */
-    const handler = async function(input, invocation) {
-        return Object.freeze({operation: operationId, ...await telegram.execute(operationId, validateInput(operationId, input), invocation)});
+    const handler = async function(input) {
+        return Object.freeze({operation: operationId, ...await telegram.execute(operationId, validateInput(operationId, input))});
     };
     return Object.freeze({
         operationId,
-        // Transitional alias retained for old local harnesses; operationId is canonical.
-        id: operationId,
         title,
         description,
         inputSchema: schema,
         outputSchema: outcomeSchema(outputSchema),
-        annotations: Object.freeze({resourceConnectionAware: true}),
-        // This metadata identifies the bounded Owner Resource. Runtime owns
-        // the actual decision and only passes a safe authorization result to
-        // the handler after its current Delegation check succeeds.
-        authorization,
         handler,
     });
 }
@@ -306,15 +288,63 @@ function descriptor(operationId, schema, outputSchema, title, description, teleg
  */
 export default function DeskService({telegram}) {
     const descriptors = Object.freeze([
-        descriptor(ACCOUNT_OPERATION, ACCOUNT_INPUT_SCHEMA, ACCOUNT_OUTPUT_SCHEMA, 'Get Telegram account identity', 'Get the account identity through the selected Telegram Resource Connection.', telegram),
-        descriptor(CONTACTS_OPERATION, CONTACTS_INPUT_SCHEMA, CONTACTS_OUTPUT_SCHEMA, 'List Telegram contacts', 'List the contacts of the selected Telegram user Resource Connection.', telegram),
-        descriptor(SEND_OPERATION, SEND_INPUT_SCHEMA, SEND_OUTPUT_SCHEMA, 'Send a Telegram text message', 'Send plain text through the selected Telegram Resource Connection.', telegram),
-        descriptor(CHAT_LIST_OPERATION, CHAT_LIST_INPUT_SCHEMA, CHATS_OUTPUT_SCHEMA, 'List Telegram chats', 'List known chats from the selected Telegram user Resource Connection.', telegram),
+        descriptor(ACCOUNT_OPERATION, ACCOUNT_INPUT_SCHEMA, ACCOUNT_OUTPUT_SCHEMA, 'Get Telegram account identity', 'Get the account identity from this Desk\'s configured Telegram account.', telegram),
+        descriptor(CONTACTS_OPERATION, CONTACTS_INPUT_SCHEMA, CONTACTS_OUTPUT_SCHEMA, 'List Telegram contacts', 'List contacts from this Desk\'s configured Telegram user account.', telegram),
+        descriptor(SEND_OPERATION, SEND_INPUT_SCHEMA, SEND_OUTPUT_SCHEMA, 'Send a Telegram text message', 'Send plain text through this Desk\'s configured Telegram account.', telegram),
+        descriptor(CHAT_LIST_OPERATION, CHAT_LIST_INPUT_SCHEMA, CHATS_OUTPUT_SCHEMA, 'List Telegram chats', 'List known chats from this Desk\'s configured Telegram user account.', telegram),
         descriptor(CHAT_GET_OPERATION, CHAT_GET_INPUT_SCHEMA, CHAT_SCHEMA, 'Get Telegram chat', 'Get one known Telegram chat by its stable identifier.', telegram),
         descriptor(CHAT_SEARCH_OPERATION, CHAT_SEARCH_INPUT_SCHEMA, CHATS_OUTPUT_SCHEMA, 'Search Telegram chats', 'Search known Telegram chats by display name or title.', telegram),
         descriptor(CHAT_HISTORY_OPERATION, CHAT_HISTORY_INPUT_SCHEMA, HISTORY_OUTPUT_SCHEMA, 'Get Telegram chat history', 'Get normalized messages in reverse chronological order.', telegram),
     ]);
     const byId = new Map(descriptors.map((item) => [item.operationId, item]));
+    const capabilityByOperation = Object.freeze({
+        [ACCOUNT_OPERATION]: 'telegram.account.read',
+        [CONTACTS_OPERATION]: 'telegram.contacts.read',
+        [CHAT_LIST_OPERATION]: 'telegram.chats.read',
+        [CHAT_GET_OPERATION]: 'telegram.chats.read',
+        [CHAT_SEARCH_OPERATION]: 'telegram.chats.read',
+        [CHAT_HISTORY_OPERATION]: 'telegram.history.read',
+        [SEND_OPERATION]: 'telegram.messages.send',
+    });
+    const capabilities = Object.freeze([
+        ...new Set(Object.values(capabilityByOperation)),
+    ].map((capabilityId) => Object.freeze({
+        capabilityId,
+        title: capabilityId === 'telegram.messages.send' ? 'Send Telegram messages' : 'Read Telegram data',
+        description: capabilityId === 'telegram.messages.send'
+            ? 'Allows a Client to send messages to the chats selected by the Person.'
+            : 'Allows a Client to perform the associated Telegram read operations.',
+        permissionSchema: capabilityId === 'telegram.messages.send'
+            ? Object.freeze({type: 'object', properties: Object.freeze({chatIds: Object.freeze({type: 'array', items: Object.freeze({type: 'string'})})}), additionalProperties: false})
+            : Object.freeze({type: 'object', additionalProperties: false}),
+        normalizePermission: (input) => {
+            if (capabilityId !== 'telegram.messages.send') {
+                if (!plainObject(input) || Object.keys(input).length !== 0) throw makeError('INVALID_PERMISSION', 'Read permissions do not accept conditions.');
+                return Object.freeze({});
+            }
+            if (!plainObject(input)) throw makeError('INVALID_PERMISSION', 'Send permission must be an object.');
+            const ids = /** @type {{chatIds?: unknown}} */ (input).chatIds;
+            if (!Array.isArray(ids) || ids.length === 0 || !ids.every((value) => chatId(value))) throw makeError('INVALID_PERMISSION', 'chatIds must contain one or more stable chat identifiers.');
+            return Object.freeze({chatIds: Object.freeze([...new Set(ids.map((value) => chatId(value)))])});
+        },
+    })));
+    const publicDescriptors = descriptors;
+
+    /** @param {Pde_Sdk_Authorization_Request} request @returns {Pde_Sdk_Authorization_Decision} */
+    const authorize = (request) => {
+        const capabilityId = capabilityByOperation[request.operationId];
+        if (!capabilityId) return Object.freeze({allowed: false, reason: 'unknown-operation'});
+        const delegation = request.delegations.find(({permission}) => permission.capabilityId === capabilityId);
+        if (!delegation) return Object.freeze({allowed: false, reason: 'missing-capability-delegation'});
+        if (capabilityId !== 'telegram.messages.send') return Object.freeze({allowed: true, reason: 'read-capability-allowed', delegationIds: Object.freeze([delegation.delegationId])});
+        const requestedChatId = plainObject(request.input) ? chatId(/** @type {{chatId?: unknown}} */ (request.input).chatId) : undefined;
+        const permittedChatIds = delegation.permission.data && typeof delegation.permission.data === 'object'
+            ? /** @type {{chatIds?: unknown}} */ (delegation.permission.data).chatIds
+            : undefined;
+        if (!requestedChatId || !Array.isArray(permittedChatIds) || !permittedChatIds.includes(requestedChatId)) return Object.freeze({allowed: false, reason: 'chat-not-permitted'});
+        return Object.freeze({allowed: true, reason: 'chat-permitted', delegationIds: Object.freeze([delegation.delegationId])});
+    };
+    const contribution = Object.freeze({capabilities, operations: publicDescriptors, authorize});
 
     /** @returns {ReadonlyArray<Pde_Sdk_Operation_Descriptor>} */
     const operations = function() {
@@ -324,26 +354,22 @@ export default function DeskService({telegram}) {
     /**
      * @param {string} operationId
      * @param {Record<string, unknown>} input
-     * @param {Pde_Sdk_Desk_Invocation} invocation
      * @returns {Promise<Pde_Desk_Telegram_DeskOutcome>}
      */
-    const invoke = async function(operationId, input, invocation) {
+    const invoke = async function(operationId, input) {
         if (typeof operationId !== 'string') throw makeError('UNKNOWN_OPERATION', 'Operation identifier must be a string.');
         const item = byId.get(operationId);
         if (!item) throw makeError('UNKNOWN_OPERATION', `Unknown Desk operation: ${operationId}.`);
-        if (!invocation || typeof invocation !== 'object') throw makeError('INVALID_INVOCATION', 'Desk Invocation is required.');
-        return /** @type {Promise<Pde_Desk_Telegram_DeskOutcome>} */ (item.handler(validateInput(operationId, input), invocation));
+        return /** @type {Promise<Pde_Desk_Telegram_DeskOutcome>} */ (item.handler(validateInput(operationId, input)));
     };
 
     // Explicit compatibility facade for the pre-shared-contract local harness.
     /**
      * @param {string} operationId
      * @param {object=} input
-     * @param {Pde_Sdk_Desk_Invocation=} invocation
      * @returns {Promise<Pde_Desk_Telegram_DeskOutcome>}
      */
-    const execute = async function(operationId, input, invocation) {
-        if (invocation !== undefined) return invoke(operationId, input, invocation);
+    const execute = async function(operationId, input) {
         if (typeof operationId !== 'string') throw makeError('UNKNOWN_OPERATION', 'Operation identifier must be a string.');
         if (!byId.has(operationId)) throw makeError('UNKNOWN_OPERATION', `Unknown Desk operation: ${operationId}.`);
         const normalized = validateInput(operationId, input);
@@ -366,7 +392,7 @@ export default function DeskService({telegram}) {
         return Object.freeze({operation: operationId, ...result});
     };
 
-    return Object.freeze({operations, descriptors: operations, invoke, execute});
+    return Object.freeze({operations, descriptors: operations, contribution: () => contribution, invoke, execute});
 }
 
 export const __deps__ = Object.freeze({

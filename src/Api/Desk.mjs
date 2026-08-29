@@ -14,6 +14,7 @@ export default function DeskApi({service}) {
     return Object.freeze({
         operations: service.operations,
         descriptors: service.descriptors,
+        contribution: service.contribution,
         invoke: service.invoke,
         execute: service.execute,
     });

@@ -24,7 +24,7 @@ export async function createHost({mocks = {}, loadConfig = true, loadEnvironment
             dotenvPath: undefined,
             dotenvExplicit: false,
         });
-        if (!mocks['Pde_Sdk_Operation_Registry$']) container.register('Pde_Sdk_Operation_Registry$', {register() {}});
+        if (!mocks['Pde_Sdk_Desk_Registry$']) container.register('Pde_Sdk_Desk_Registry$', {register() { return () => {}; }, desks() { return []; }});
     } else {
         container.enableTestMode();
         container.register('TeqFw_Cli_Config$', {
@@ -34,7 +34,7 @@ export async function createHost({mocks = {}, loadConfig = true, loadEnvironment
             dotenvPath: undefined,
             dotenvExplicit: false,
         });
-        container.register('Pde_Sdk_Operation_Registry$', {register() {}});
+        container.register('Pde_Sdk_Desk_Registry$', {register() { return () => {}; }, desks() { return []; }});
     }
     const testDefaults = {
         'TeqFw_Web_Back_PipelineEngine$': {addHandler() {}},
@@ -42,6 +42,12 @@ export async function createHost({mocks = {}, loadConfig = true, loadEnvironment
         'Pde_Desk_Telegram_Web_Static$': {create: () => []},
         'Pde_Desk_Telegram_Web_Handler_Authorization$': {},
         'Pde_Desk_Telegram_Service_Authorization$': {shutdown() {}},
+        'Pde_Desk_Telegram_Web_PersonGuard$': {
+            authenticate: async () => undefined,
+            authorize: async () => undefined,
+            isActive: async () => false,
+            isUnsafe: () => false,
+        },
     };
     for (const [token, value] of Object.entries(testDefaults)) {
         if (!mocks[token]) container.register(token, value);
