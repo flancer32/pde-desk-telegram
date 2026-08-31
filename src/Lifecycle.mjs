@@ -15,10 +15,11 @@
  * @param {TeqFw_Web_Back_Handler_Static} deps.staticHandler
  * @param {Pde_Desk_Telegram_Web_Static} deps.staticSource
  * @param {Pde_Desk_Telegram_Web_Handler_Authorization} deps.authorizationHandler
+ * @param {Pde_Desk_Telegram_Web_Handler_Delegation} deps.delegationHandler
  * @param {Pde_Desk_Telegram_Service_Authorization} deps.authorization
  * @returns {TeqFw_Cli_Api_Plugin}
  */
-export default function Lifecycle({adapter, router, desk, registry, pipeline, staticHandler, staticSource, authorizationHandler, authorization}) {
+export default function Lifecycle({adapter, router, desk, registry, pipeline, staticHandler, staticSource, authorizationHandler, delegationHandler, authorization}) {
     let unregister;
     return {
         onStartup: async function() {
@@ -26,6 +27,7 @@ export default function Lifecycle({adapter, router, desk, registry, pipeline, st
             unregister = registry.register(desk.contribution());
             await staticHandler.init({sources: staticSource.create()});
             pipeline.addHandler(authorizationHandler);
+            pipeline.addHandler(delegationHandler);
         },
         onShutdown: async function() {
             authorization.shutdown();
@@ -46,6 +48,7 @@ export const __deps__ = Object.freeze({
         staticHandler: 'TeqFw_Web_Back_Handler_Static$',
         staticSource: 'Pde_Desk_Telegram_Web_Static$',
         authorizationHandler: 'Pde_Desk_Telegram_Web_Handler_Authorization$',
+        delegationHandler: 'Pde_Desk_Telegram_Web_Handler_Delegation$',
         authorization: 'Pde_Desk_Telegram_Service_Authorization$',
     }),
 });

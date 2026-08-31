@@ -31,6 +31,13 @@ Canonical package path is shared descriptor handler flow:
 This is setup-only.
 It does not create PDE Owner Session, authenticate an external Client, perform OAuth, or authorize a Desk operation.
 
+## Bounded Message Delegation Editor
+
+1. Dashboard creates an opaque configuration session for one connected Client and opens the Desk-declared component in its modal dialog.
+2. The component requests known Telegram chats through the protected Desk API.
+3. The Person selects one or more chats and confirms inside the component.
+4. The handler sends only selected stable chat IDs with the opaque session to Runtime's narrow completion service; Runtime validates, normalizes, stores, replaces, and audits the Delegation.
+
 ## Authorized Invocation Boundary
 
 1. Client requests Telegram Capability over Owner Resource through Runtime.

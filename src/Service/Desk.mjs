@@ -331,6 +331,10 @@ export default function DeskService({telegram}) {
         },
         operationIds: Object.freeze(Object.entries(capabilityByOperation).filter(([, candidate]) => candidate === capabilityId).map(([operationId]) => operationId)),
         authorizationRevision: 1,
+        delegationEditor: capabilityId === 'telegram.messages.send' ? Object.freeze({
+            module: '/desk/telegram/delegation-editor.js',
+            element: 'pde-telegram-message-delegation',
+        }) : undefined,
         unrestrictedPermission: Object.freeze({
             description: capabilityId === 'telegram.messages.send' ? 'Send messages to every chat available to this Desk.' : 'Read the complete declared Telegram surface.',
             create: () => capabilityId === 'telegram.messages.send' ? Object.freeze({allChats: true}) : Object.freeze({}),

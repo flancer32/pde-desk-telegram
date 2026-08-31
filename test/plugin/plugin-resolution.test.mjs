@@ -57,6 +57,9 @@ test('real TeqFW namespace metadata resolves the public Desk service through DI'
         const authorizationHandler = await host.container.get('Pde_Desk_Telegram_Web_Handler_Authorization$');
         assert.equal(typeof authorizationHandler.handle, 'function');
         assert.deepEqual(authorizationHandler.getRegistrationInfo().after, ['Pde_Runtime_Web_Handler_OwnerGuard']);
+        const delegationHandler = await host.container.get('Pde_Desk_Telegram_Web_Handler_Delegation$');
+        assert.equal(typeof delegationHandler.handle, 'function');
+        assert.deepEqual(delegationHandler.getRegistrationInfo().after, ['Pde_Runtime_Web_Handler_OwnerGuard']);
         const lifecycle = await host.container.get('Pde_Desk_Telegram_Lifecycle$');
         assert.equal(typeof lifecycle.onStartup, 'function');
         assert.equal(typeof lifecycle.onShutdown, 'function');

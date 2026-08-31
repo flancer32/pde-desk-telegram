@@ -25,6 +25,7 @@ declare global {
   }>;
   type Pde_Desk_Telegram_Web_Static = import('./src/Web/Static.mjs').default;
   type Pde_Desk_Telegram_Web_Handler_Authorization = import('./src/Web/Handler/Authorization.mjs').default;
+  type Pde_Desk_Telegram_Web_Handler_Delegation = import('./src/Web/Handler/Delegation.mjs').default;
   type Pde_Desk_Telegram_Bridge_Tdl = Readonly<{
     load: (config: Pde_Desk_Telegram_Config) => Promise<object>,
   }>;

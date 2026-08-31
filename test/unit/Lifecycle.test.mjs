@@ -24,6 +24,7 @@ test('CLI lifecycle keeps startup lazy and closes the adapter during shutdown', 
         staticHandler: /** @type {any} */ ({init: async () => {}}),
         staticSource: {create: () => []},
         authorizationHandler: /** @type {any} */ ({}),
+        delegationHandler: /** @type {any} */ ({}),
         authorization: /** @type {any} */ ({shutdown() {}}),
     });
 
