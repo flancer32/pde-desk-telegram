@@ -42,6 +42,7 @@ export async function createHost({mocks = {}, loadConfig = true, loadEnvironment
         'Pde_Desk_Telegram_Web_Static$': {create: () => []},
         'Pde_Desk_Telegram_Service_Authorization$': {shutdown() {}},
         'Pde_Runtime_Security_DelegationConfiguration$': {isAvailable() { return false; }, async complete() { throw new Error('Not configured.'); }},
+        'Pde_Runtime_Web_DelegationEditorRegistry$': {register() { return () => {}; }},
     };
     for (const [token, value] of Object.entries(testDefaults)) {
         if (!mocks[token]) container.register(token, value);

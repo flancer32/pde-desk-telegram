@@ -11,6 +11,7 @@
  * @param {Pde_Desk_Telegram_Service_ResourceConnectionRouter} deps.router
  * @param {Pde_Desk_Telegram_Api_Desk} deps.desk
  * @param {Pde_Sdk_Desk_Registry} deps.registry
+ * @param {{register: (editor: {deskId: string, capabilityId: string, module: string, element: string}) => () => void}} deps.editors
  * @param {TeqFw_Web_Back_PipelineEngine} deps.pipeline
  * @param {TeqFw_Web_Back_Handler_Static} deps.staticHandler
  * @param {Pde_Desk_Telegram_Web_Static} deps.staticSource
@@ -19,18 +20,21 @@
  * @param {Pde_Desk_Telegram_Service_Authorization} deps.authorization
  * @returns {TeqFw_Cli_Api_Plugin}
  */
-export default function Lifecycle({adapter, router, desk, registry, pipeline, staticHandler, staticSource, authorizationHandler, delegationHandler, authorization}) {
+export default function Lifecycle({adapter, router, desk, registry, editors, pipeline, staticHandler, staticSource, authorizationHandler, delegationHandler, authorization}) {
     let unregister;
+    let unregisterEditor;
     return {
         onStartup: async function() {
             router.bind('telegram:primary', {kind: 'user', adapter});
             unregister = registry.register(desk.contribution());
+            unregisterEditor = editors.register({deskId: 'telegram', capabilityId: 'telegram.messages.send', module: '/desk/telegram/delegation-editor.js', element: 'pde-telegram-message-delegation'});
             await staticHandler.init({sources: staticSource.create()});
             pipeline.addHandler(authorizationHandler);
             pipeline.addHandler(delegationHandler);
         },
         onShutdown: async function() {
             authorization.shutdown();
+            unregisterEditor?.();
             unregister?.();
             router.unbind('telegram:primary');
             await adapter.close();
@@ -44,6 +48,7 @@ export const __deps__ = Object.freeze({
         router: 'Pde_Desk_Telegram_Service_ResourceConnectionRouter$',
         desk: 'Pde_Desk_Telegram_Api_Desk$',
         registry: 'Pde_Sdk_Desk_Registry$',
+        editors: 'Pde_Runtime_Web_DelegationEditorRegistry$',
         pipeline: 'TeqFw_Web_Back_PipelineEngine$',
         staticHandler: 'TeqFw_Web_Back_Handler_Static$',
         staticSource: 'Pde_Desk_Telegram_Web_Static$',

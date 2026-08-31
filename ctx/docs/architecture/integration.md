@@ -31,7 +31,7 @@ The Telegram authorization handler orders itself after
 guard, check session storage, or enforce CSRF. Runtime must not name the
 Telegram handler; the same ordering contract applies to future Desk handlers.
 
-For bounded `telegram.messages.send`, the Desk contributes a same-origin ES web component. Runtime loads it into the Dashboard modal after creating an opaque, one-shot configuration session. The component receives no Client or Capability identifier. Its protected API validates the opaque session against the Runtime-provided Person-session key, lists safe chat labels, and submits selected stable chat IDs to Runtime's narrow completion service. Runtime owns the resulting Delegation replacement and audit record.
+For bounded `telegram.messages.send`, the lifecycle registers a same-origin ES web component with Runtime's protected editor registry. Runtime validates the target Desk Capability and loads the component into the Dashboard modal after creating an opaque, one-shot configuration session. The component receives no Client or Capability identifier. Its protected API validates the opaque session against the Runtime-provided Person-session key, lists safe chat labels, and submits selected stable chat IDs to Runtime's narrow completion service. Runtime owns the resulting Delegation replacement and audit record.
 
 ## Current Integration Fact
 
