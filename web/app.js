@@ -11,8 +11,8 @@ let eventSource;
 let lastRevision = 0;
 
 async function csrf() {
-    const response = await fetch('/api/v1/owner/session', {credentials: 'same-origin', cache: 'no-store'});
-    if (!response.ok) throw new Error('Owner Session is unavailable.');
+    const response = await fetch('/api/v1/control/session', {credentials: 'same-origin', cache: 'no-store'});
+    if (!response.ok) throw new Error('Person session is unavailable. Sign in to Dashboard and try again.');
     csrfToken = (await response.json()).csrfToken;
 }
 

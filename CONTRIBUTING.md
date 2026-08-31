@@ -3,7 +3,7 @@
 This experimental package is a Telegram Desk for Personal Digital Embassy.
 Before a substantial change, describe the Capability, Resource scope, side effects, failure modes, idempotency expectations, and security boundary in an issue.
 
-Do not use a Desk change to invent PDE Owner authentication/Session, trusted Client identity, OAuth, Delegation, or global authorization.
+Do not use a Desk change to invent PDE Person authentication/Session, trusted Client identity, OAuth, Delegation, or global authorization.
 Those belong to the consuming Runtime.
 The Desk must never expose Owner/external-system credentials, login codes, sessions, or other secrets to a Client, AI-visible context, or source control.
 

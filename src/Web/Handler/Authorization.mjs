@@ -2,7 +2,7 @@
 
 /**
  * @namespace Pde_Desk_Telegram_Web_Handler_Authorization
- * @description Serves the Runtime-protected Owner-only Telegram QR authorization API.
+ * @description Serves the Runtime-protected Person-only Telegram QR authorization API.
  */
 
 const PREFIX = '/api/v1/desk/telegram/authorization';

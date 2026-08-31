@@ -4,9 +4,13 @@
 
 ### Added
 
-- Owner-only server-rendered Telegram QR setup at `/desk/telegram/`, with
+- Person-protected server-rendered Telegram QR setup at `/desk/telegram/`, with
   protected SSE state updates and a one-time TDLib 2FA continuation.
 - Server-side QR encoding with no external QR service.
+
+### Fixed
+
+- Use the Runtime control-session endpoint and Person-facing terminology in Telegram QR setup.
 
 ### Removed
 
@@ -14,7 +18,7 @@
 
 ### Security
 
-- Telegram QR links/tokens, 2FA passwords, API credentials, Owner-session data,
+- Telegram QR links/tokens, 2FA passwords, API credentials, Person-session data,
   login codes, and private TDLib paths/state remain trusted-server secrets.
   QR lifetime is not guaranteed before acceptance measurement.
 

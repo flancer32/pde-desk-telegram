@@ -6,7 +6,7 @@ It is not an MCP tool, AI assistant, PDE Runtime, OAuth Authorization Server, or
 
 ## PDE boundary
 
-PDE Runtime authenticates the Owner for an Owner Session and handles the delegated-access boundary.
+PDE Runtime authenticates the represented Person for a Person Session and handles the delegated-access boundary.
 For each protected request, Runtime validates the access token, establishes trusted Client context, selects active Delegations, requires this Desk's authorization decision, and invokes an Operation only on allow.
 An access token is not a Delegation; a current Delegation can change or be revoked independently of token lifetime.
 
@@ -80,10 +80,10 @@ The package uses DI-resolved `tdl@8.1.0` and `prebuilt-tdlib@0.1008066.0` on Ubu
 TDLib application credentials and persistent database/files directories are trusted-side configuration.
 They never appear in Desk operation input/output or normal logs.
 
-The package contributes an Owner-only setup page at `/desk/telegram/` when hosted by
+The package contributes a Person-protected setup page at `/desk/telegram/` when hosted by
 `@flancer32/pde-runtime`. Runtime protects the page, its static assets, and the
-same-origin setup API with the Owner Session; unsafe API methods require the
-Owner CSRF token. Start authorization from that page, scan the server-rendered
+same-origin setup API with the Person Session; unsafe API methods require the
+Person CSRF token. Start authorization from that page, scan the server-rendered
 QR image in Telegram, and submit a 2FA password only if TDLib requests it.
 
 The Telegram QR link/token, Telegram application credentials, 2FA password,
@@ -96,7 +96,7 @@ generator. TDLib can refresh its QR link at any time; the Desk publishes a new
 opaque revision immediately. No minimum QR lifetime is guaranteed until a
 real Test DC/Production acceptance measurement proves one.
 
-This setup authenticates the Telegram user session. It is not PDE Owner
+This setup authenticates the Telegram user session. It is not PDE Person
 authentication, OAuth Client authorization, token issuance, Delegation, or
 delegated Capability execution.
 

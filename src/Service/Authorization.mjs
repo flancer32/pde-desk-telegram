@@ -101,7 +101,7 @@ export default function Authorization({adapter, qrEncoder, config, logger}) {
 
     /** @param {string} ownerKey @returns {Promise<object>} */
     const start = async function(ownerKey) {
-        if (typeof ownerKey !== 'string' || ownerKey.length === 0) throw error('OWNER_SESSION_REQUIRED', 'Owner Session is required.');
+        if (typeof ownerKey !== 'string' || ownerKey.length === 0) throw error('PERSON_SESSION_REQUIRED', 'A Person session is required.');
         if (active) {
             adapter.cancelAuthorization();
             update(active, 'cancelled', {error: {code: 'TELEGRAM_AUTHORIZATION_REPLACED'}});
@@ -143,7 +143,7 @@ export default function Authorization({adapter, qrEncoder, config, logger}) {
 
     /** @param {string} ownerKey @param {(value: object) => void} listener @returns {() => void} */
     const subscribe = function(ownerKey, listener) {
-        if (active && active.ownerKey !== ownerKey) throw error('TELEGRAM_AUTHORIZATION_BUSY', 'Another Owner Session owns the active Telegram authorization flow.');
+        if (active && active.ownerKey !== ownerKey) throw error('TELEGRAM_AUTHORIZATION_BUSY', 'Another Person session owns the active Telegram authorization flow.');
         const flow = active;
         if (!flow) {
             listener(Object.freeze({state: 'idle', qrRevision: 0}));
