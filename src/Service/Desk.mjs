@@ -323,9 +323,24 @@ export default function DeskService({telegram}) {
                 return Object.freeze({});
             }
             if (!plainObject(input)) throw makeError('INVALID_PERMISSION', 'Send permission must be an object.');
-            const ids = /** @type {{chatIds?: unknown}} */ (input).chatIds;
+            const sendPermission = /** @type {{chatIds?: unknown, allChats?: unknown}} */ (input);
+            if (sendPermission.allChats === true && Object.keys(input).length === 1) return Object.freeze({allChats: true});
+            const ids = sendPermission.chatIds;
             if (!Array.isArray(ids) || ids.length === 0 || !ids.every((value) => chatId(value))) throw makeError('INVALID_PERMISSION', 'chatIds must contain one or more stable chat identifiers.');
             return Object.freeze({chatIds: Object.freeze([...new Set(ids.map((value) => chatId(value)))])});
+        },
+        operationIds: Object.freeze(Object.entries(capabilityByOperation).filter(([, candidate]) => candidate === capabilityId).map(([operationId]) => operationId)),
+        authorizationRevision: 1,
+        unrestrictedPermission: Object.freeze({
+            description: capabilityId === 'telegram.messages.send' ? 'Send messages to every chat available to this Desk.' : 'Read the complete declared Telegram surface.',
+            create: () => capabilityId === 'telegram.messages.send' ? Object.freeze({allChats: true}) : Object.freeze({}),
+        }),
+        describePermission: (permission) => {
+            if (capabilityId !== 'telegram.messages.send') return Object.freeze({access: 'unrestricted', summary: 'All declared Telegram reads are allowed.'});
+            const data = permission && typeof permission === 'object' ? /** @type {{allChats?: unknown, chatIds?: unknown}} */ (permission) : {};
+            if (data.allChats === true) return Object.freeze({access: 'unrestricted', summary: 'Messages may be sent to all chats.'});
+            const count = Array.isArray(data.chatIds) ? data.chatIds.length : 0;
+            return Object.freeze({access: 'bounded', summary: `Messages may be sent to ${count} selected chat${count === 1 ? '' : 's'}.`});
         },
     })));
     const publicDescriptors = descriptors;
@@ -341,10 +356,12 @@ export default function DeskService({telegram}) {
         const permittedChatIds = delegation.permission.data && typeof delegation.permission.data === 'object'
             ? /** @type {{chatIds?: unknown}} */ (delegation.permission.data).chatIds
             : undefined;
-        if (!requestedChatId || !Array.isArray(permittedChatIds) || !permittedChatIds.includes(requestedChatId)) return Object.freeze({allowed: false, reason: 'chat-not-permitted'});
+        const unrestricted = delegation.permission.data && typeof delegation.permission.data === 'object'
+            && /** @type {{allChats?: unknown}} */ (delegation.permission.data).allChats === true;
+        if (!requestedChatId || (!unrestricted && (!Array.isArray(permittedChatIds) || !permittedChatIds.includes(requestedChatId)))) return Object.freeze({allowed: false, reason: 'chat-not-permitted'});
         return Object.freeze({allowed: true, reason: 'chat-permitted', delegationIds: Object.freeze([delegation.delegationId])});
     };
-    const contribution = Object.freeze({capabilities, operations: publicDescriptors, authorize});
+    const contribution = Object.freeze({deskId: 'telegram', title: 'Telegram', description: 'Read and send messages through the configured Telegram account.', capabilities, operations: publicDescriptors, authorize});
 
     /** @returns {ReadonlyArray<Pde_Sdk_Operation_Descriptor>} */
     const operations = function() {

@@ -27,6 +27,11 @@ test('Desk declares and dispatches the implemented operations', async () => {
     assert.ok(contribution.capabilities.some(({capabilityId}) => capabilityId === 'telegram.messages.send'));
     assert.equal((await contribution.authorize({operationId: 'telegram.message.send', input: {chatId: '-100123'}, delegations: []})).allowed, false);
     assert.equal((await contribution.authorize({operationId: 'telegram.message.send', input: {chatId: '-100123'}, delegations: [{delegationId: 'd1', permission: {capabilityId: 'telegram.messages.send', data: {chatIds: ['-100123']}}}]})).allowed, true);
+    const sendCapability = contribution.capabilities.find(({capabilityId}) => capabilityId === 'telegram.messages.send');
+    assert.deepEqual(sendCapability.unrestrictedPermission.create(), {allChats: true});
+    assert.deepEqual(sendCapability.normalizePermission({allChats: true}), {allChats: true});
+    assert.throws(() => sendCapability.normalizePermission({chatIds: []}));
+    assert.equal((await contribution.authorize({operationId: 'telegram.message.send', input: {chatId: '-100999'}, delegations: [{delegationId: 'd2', permission: {capabilityId: 'telegram.messages.send', data: {allChats: true}}}]})).allowed, true);
     assert.deepEqual(contacts.outputSchema, {
         type: 'object',
         additionalProperties: false,
