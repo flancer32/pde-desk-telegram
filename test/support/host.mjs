@@ -40,14 +40,7 @@ export async function createHost({mocks = {}, loadConfig = true, loadEnvironment
         'TeqFw_Web_Back_PipelineEngine$': {addHandler() {}},
         'TeqFw_Web_Back_Handler_Static$': {init: async () => {}},
         'Pde_Desk_Telegram_Web_Static$': {create: () => []},
-        'Pde_Desk_Telegram_Web_Handler_Authorization$': {},
         'Pde_Desk_Telegram_Service_Authorization$': {shutdown() {}},
-        'Pde_Desk_Telegram_Web_PersonGuard$': {
-            authenticate: async () => undefined,
-            authorize: async () => undefined,
-            isActive: async () => false,
-            isUnsafe: () => false,
-        },
     };
     for (const [token, value] of Object.entries(testDefaults)) {
         if (!mocks[token]) container.register(token, value);

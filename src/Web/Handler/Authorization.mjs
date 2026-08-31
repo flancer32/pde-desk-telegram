@@ -2,7 +2,7 @@
 
 /**
  * @namespace Pde_Desk_Telegram_Web_Handler_Authorization
- * @description Serves the protected Owner-only Telegram QR authorization API.
+ * @description Serves the Runtime-protected Owner-only Telegram QR authorization API.
  */
 
 const PREFIX = '/api/v1/desk/telegram/authorization';
@@ -37,15 +37,14 @@ function body(request) {
     });
 }
 
-/** @param {any} response @param {any} service @param {any} ownerGuard @param {string} ownerKey @param {any} log */
-function sse(response, service, ownerGuard, ownerKey, log) {
+/** @param {any} response @param {any} service @param {string} ownerKey */
+function sse(response, service, ownerKey) {
     response.writeHead(200, {'cache-control': 'no-store', 'content-type': 'text/event-stream; charset=utf-8', 'x-content-type-options': 'nosniff'});
     let closed = false;
     /** @type {() => void} */
     let unsubscribe = () => {};
-    let heartbeat;
     /** @returns {void} */
-    const close = () => { if (closed) return; closed = true; if (heartbeat) clearInterval(heartbeat); unsubscribe(); if (!response.writableEnded) response.end(); };
+    const close = () => { if (closed) return; closed = true; unsubscribe(); if (!response.writableEnded) response.end(); };
     /** @param {any} value @returns {void} */
     const send = (value) => {
         if (closed) return;
@@ -53,23 +52,18 @@ function sse(response, service, ownerGuard, ownerKey, log) {
         if (['ready', 'failed', 'expired', 'cancelled'].includes(value.state)) close();
     };
     unsubscribe = service.subscribe(ownerKey, send);
-    heartbeat = setInterval(async () => {
-        if (closed) return;
-        try {
-            if (!await ownerGuard.isActive(ownerKey)) { service.cancel(ownerKey); close(); return; }
-            if (!closed) response.write(': heartbeat\n\n');
-        } catch (cause) {
-            log.error('Telegram authorization SSE heartbeat failed', {code: safeCode(cause)});
-            close();
-        }
-    }, 15000);
     response.once('close', close);
 }
 
 export default class AuthorizationHandler {
-    /** @param {object} deps @param {TeqFw_Web_Back_Dto_Info__Factory} deps.dtoInfoFactory @param {TeqFw_Web_Back_Enum_Stage} deps.STAGE @param {Pde_Desk_Telegram_Service_Authorization} deps.authorization @param {Pde_Desk_Telegram_Web_PersonGuard} deps.ownerGuard @param {TeqFw_Log_Provider} deps.logger */
-    constructor({dtoInfoFactory, STAGE, authorization, ownerGuard, logger}) {
-        this.info = dtoInfoFactory.create({name: 'Pde_Desk_Telegram_Web_Handler_Authorization', stage: STAGE.PROCESS, before: ['TeqFw_Web_Back_Handler_Static']});
+    /** @param {object} deps @param {TeqFw_Web_Back_Dto_Info__Factory} deps.dtoInfoFactory @param {TeqFw_Web_Back_Enum_Stage} deps.STAGE @param {Pde_Desk_Telegram_Service_Authorization} deps.authorization @param {TeqFw_Log_Provider} deps.logger */
+    constructor({dtoInfoFactory, STAGE, authorization, logger}) {
+        this.info = dtoInfoFactory.create({
+            name: 'Pde_Desk_Telegram_Web_Handler_Authorization',
+            stage: STAGE.PROCESS,
+            after: ['Pde_Runtime_Web_Handler_OwnerGuard'],
+            before: ['TeqFw_Web_Back_Handler_Static'],
+        });
         const log = logger.forSource('Pde_Desk_Telegram_Web_Handler_Authorization');
         /** @param {TeqFw_Web_Back_Pipeline_RequestContext} context @returns {Promise<void>} */
         this.handle = async function(context) {
@@ -87,7 +81,7 @@ export default class AuthorizationHandler {
             }
             if (pathname === PREFIX + '/events' && context.request.method === 'GET') {
                 log.info('Telegram authorization events connected');
-                sse(context.response, authorization, ownerGuard, ownerKey, log);
+                sse(context.response, authorization, ownerKey);
                 context.completed = true;
                 return;
             }
@@ -133,4 +127,4 @@ function safeCode(value) {
     return typeof source.code === 'string' && /^[A-Z0-9_]+$/.test(source.code) ? source.code : 'TELEGRAM_AUTHORIZATION_FAILED';
 }
 
-export const __deps__ = Object.freeze({default: Object.freeze({dtoInfoFactory: 'TeqFw_Web_Back_Dto_Info__Factory$', STAGE: 'TeqFw_Web_Back_Enum_Stage$', authorization: 'Pde_Desk_Telegram_Service_Authorization$', ownerGuard: 'Pde_Desk_Telegram_Web_PersonGuard$', logger: 'TeqFw_Log_Provider$'})});
+export const __deps__ = Object.freeze({default: Object.freeze({dtoInfoFactory: 'TeqFw_Web_Back_Dto_Info__Factory$', STAGE: 'TeqFw_Web_Back_Enum_Stage$', authorization: 'Pde_Desk_Telegram_Service_Authorization$', logger: 'TeqFw_Log_Provider$'})});

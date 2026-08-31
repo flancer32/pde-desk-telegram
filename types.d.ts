@@ -25,12 +25,6 @@ declare global {
   }>;
   type Pde_Desk_Telegram_Web_Static = import('./src/Web/Static.mjs').default;
   type Pde_Desk_Telegram_Web_Handler_Authorization = import('./src/Web/Handler/Authorization.mjs').default;
-  type Pde_Desk_Telegram_Web_PersonGuard = Readonly<{
-    authenticate: (request: object) => Promise<{sessionKey: string}|undefined>,
-    authorize: (request: object) => Promise<{sessionKey: string}|undefined>,
-    isActive: (sessionKey: string) => Promise<boolean>,
-    isUnsafe: (method: string) => boolean,
-  }>;
   type Pde_Desk_Telegram_Bridge_Tdl = Readonly<{
     load: (config: Pde_Desk_Telegram_Config) => Promise<object>,
   }>;

@@ -31,3 +31,8 @@ QR с монотонной opaque revision, safe SSE snapshots, cancellation и 
 QR link/token и 2FA password остаются серверными секретами; браузер получает
 только safe state, identity и изображение, сгенерированное на сервере. Время
 жизни QR не гарантируется до acceptance measurement.
+
+Обработчик Telegram выполняется после Runtime Owner guard и получает только
+opaque `ownerSessionKey`. Он не создаёт и не запрашивает собственный guard;
+Runtime также не знает имени Telegram handler. Это позволяет будущим Desk
+использовать ту же защищённую web-границу.

@@ -25,6 +25,12 @@ contributes `/desk/telegram/`, its protected API, and safe same-origin SSE
 snapshots. The QR link is consumed only by a server-side encoder; the browser
 receives an opaque revision and an image, never the link/token.
 
+The Telegram authorization handler orders itself after
+`Pde_Runtime_Web_Handler_OwnerGuard` and uses only its opaque
+`context.data.ownerSessionKey`. It does not resolve or implement a Person/Owner
+guard, check session storage, or enforce CSRF. Runtime must not name the
+Telegram handler; the same ordering contract applies to future Desk handlers.
+
 ## Current Integration Fact
 
 Current package can be composed in a trusted test host without Runtime.

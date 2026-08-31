@@ -52,7 +52,7 @@
 
 - Decision: Runtime protects `/desk/**` and `/api/v1/desk/**` with the Owner Session and CSRF boundary; Telegram Desk owns the TDLib QR/2FA state machine and private QR rendering.
 - Rejected: exposing Telegram setup through OAuth, delegated MCP operations, Owner authentication internals, a CLI fallback, or an external QR service.
-- Consequence: the Desk receives only an opaque Owner-session key, safe request decisions, and no session storage, OAuth token, Client identity, Delegation policy, or credential.
+- Consequence: the Desk handler orders itself after the Runtime Owner guard and receives only an opaque Owner-session key, safe request decisions, and no session storage, OAuth token, Client identity, Delegation policy, or credential. Neither side names or resolves the other side's guard component.
 
 ## One active QR transaction
 
