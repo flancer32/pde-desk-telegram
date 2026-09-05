@@ -11,7 +11,7 @@
  * @param {Pde_Desk_Telegram_Service_ResourceConnectionRouter} deps.router
  * @param {Pde_Desk_Telegram_Api_Desk} deps.desk
  * @param {Pde_Sdk_Desk_Registry} deps.registry
- * @param {{register: (editor: {deskId: string, capabilityId: string, module: string, element: string}) => () => void}} deps.editors
+ * @param {any} deps.editors
  * @param {TeqFw_Web_Back_PipelineEngine} deps.pipeline
  * @param {TeqFw_Web_Back_Handler_Static} deps.staticHandler
  * @param {Pde_Desk_Telegram_Web_Static} deps.staticSource
@@ -27,7 +27,14 @@ export default function Lifecycle({adapter, router, desk, registry, editors, pip
         onStartup: async function() {
             router.bind('telegram:primary', {kind: 'user', adapter});
             unregister = registry.register(desk.contribution());
-            unregisterEditor = editors.register({deskId: 'telegram', capabilityId: 'telegram.messages.send', module: '/desk/telegram/delegation-editor.js', element: 'pde-telegram-message-delegation'});
+            unregisterEditor = editors.register({
+                version: 1,
+                deskId: 'telegram',
+                capabilityId: 'telegram.messages.send',
+                factory: 'Pde_Desk_Telegram_DelegationEditor_Factory$',
+                element: 'pde-telegram-message-delegation',
+                namespaces: [{prefix: 'Pde_Desk_Telegram_DelegationEditor_', root: '/desk/telegram/DelegationEditor/', ext: '.mjs'}],
+            });
             await staticHandler.init({sources: staticSource.create()});
             pipeline.addHandler(authorizationHandler);
             pipeline.addHandler(delegationHandler);
