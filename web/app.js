@@ -9,6 +9,19 @@ const identity = document.querySelector('#identity');
 let csrfToken;
 let eventSource;
 let lastRevision = 0;
+let pending = false;
+
+async function perform(action) {
+    if (pending) return;
+    pending = true;
+    for (const button of document.querySelectorAll('button')) button.disabled = true;
+    try { await action(); }
+    catch (error) { status.textContent = error instanceof Error ? error.message : 'Request failed.'; }
+    finally {
+        pending = false;
+        for (const button of document.querySelectorAll('button')) button.disabled = false;
+    }
+}
 
 async function csrf() {
     const response = await fetch('/api/v1/control/session', {credentials: 'same-origin', cache: 'no-store'});
@@ -43,11 +56,19 @@ function show(value) {
                         : value.state === 'cancelled'
                             ? 'Telegram authorization cancelled.'
                             : 'Telegram authorization is starting.';
+    const previousPasswordState = !form.hidden;
     qrPanel.hidden = value.state !== 'qr_ready';
+    if (qrPanel.hidden) {
+        qr.removeAttribute('src');
+        lastRevision = 0;
+    }
     form.hidden = value.state !== 'password_required';
+    if (form.hidden) password.value = '';
+    else if (!previousPasswordState) password.focus();
     cancel.hidden = !['starting', 'qr_ready', 'password_required'].includes(value.state);
     start.hidden = ['starting', 'qr_ready', 'password_required'].includes(value.state);
     identity.hidden = value.state !== 'ready';
+    start.textContent = value.state === 'ready' ? 'Reconnect Telegram' : 'Start QR authorization';
     if (value.state === 'ready') {
         identity.textContent = 'Authorized account: ' + [value.identity?.firstName, value.identity?.lastName].filter(Boolean).join(' ') + (value.identity?.username ? ' (@' + value.identity.username + ')' : '');
     }
@@ -70,22 +91,31 @@ function connect() {
     eventSource.onerror = () => { status.textContent = 'Authorization connection interrupted; reconnecting…'; };
 }
 
-start.addEventListener('click', async () => {
-    try { await csrf(); show(await post('/api/v1/desk/telegram/authorization')); connect(); }
-    catch (error) { status.textContent = error instanceof Error ? error.message : 'Request failed.'; }
-});
+start.addEventListener('click', () => perform(async () => {
+    status.textContent = 'Starting Telegram authorization…';
+    await csrf();
+    const value = await post('/api/v1/desk/telegram/authorization');
+    show(value);
+    if (['starting', 'qr_ready', 'password_required'].includes(value.state)) connect();
+}));
 
-cancel.addEventListener('click', async () => {
-    try { show(await post('/api/v1/desk/telegram/authorization/cancel')); }
-    catch (error) { status.textContent = error instanceof Error ? error.message : 'Request failed.'; }
-});
+cancel.addEventListener('click', () => perform(async () => {
+    show(await post('/api/v1/desk/telegram/authorization/cancel'));
+}).then(() => { if (!start.hidden) start.focus(); }));
 
-form.addEventListener('submit', async (event) => {
+form.addEventListener('submit', (event) => {
     event.preventDefault();
+    if (pending) return;
     const value = password.value;
     password.value = '';
-    try {
+    void perform(async () => {
+        status.textContent = 'Checking password…';
         const result = await post('/api/v1/desk/telegram/authorization/password', {password: value});
-        if (!result.accepted) status.textContent = 'The 2FA password was rejected; try again.';
-    } catch (error) { status.textContent = error instanceof Error ? error.message : 'Request failed.'; }
+        if (!result.accepted) {
+            status.textContent = 'The 2FA password was rejected; try again.';
+            password.focus();
+        }
+    });
 });
+
+window.addEventListener('pagehide', () => eventSource?.close());

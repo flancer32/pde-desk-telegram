@@ -1,7 +1,35 @@
-:root { color-scheme: light dark; font-family: system-ui, sans-serif; }
-body { margin: 0; padding: 2rem; }
-main { max-width: 32rem; margin: auto; }
-button, input { font: inherit; margin: .4rem 0; padding: .55rem .75rem; }
-figure { margin: 1.5rem 0; text-align: center; }
-img { background: white; padding: 1rem; max-width: min(320px, 80vw); }
-form { display: grid; gap: .4rem; margin-top: 1rem; }
+:root {
+  color-scheme: light;
+  font-family: system-ui, sans-serif;
+  color: #292922;
+  background: #f7f6f0;
+  line-height: 1.5;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; padding: 0 1rem; }
+main { max-width: 40rem; margin: 0 auto; padding: 1rem 0 max(1.5rem, env(safe-area-inset-bottom)); }
+a { color: #405b38; text-underline-offset: .2em; }
+.back { display: inline-flex; align-items: center; min-height: 44px; }
+header { padding: .5rem 0 1rem; }
+h1 { font-size: 1.75rem; line-height: 1.2; margin: 0 0 .4rem; letter-spacing: -.035em; }
+p { margin: 0; overflow-wrap: anywhere; }
+.muted, .note, figcaption { color: #626258; }
+.connection { border-block: 1px solid #d9d9cd; padding: 1rem 0; }
+#status { font-weight: 600; }
+#identity { margin-top: .5rem; overflow-wrap: anywhere; }
+.actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 1rem; }
+button, input { font: inherit; min-height: 44px; border: 1px solid #74796a; border-radius: .4rem; padding: .6rem .8rem; max-width: 100%; }
+button { background: #405b38; color: white; cursor: pointer; }
+button.secondary { background: transparent; color: #405b38; }
+button:disabled { opacity: .65; cursor: wait; }
+:focus-visible { outline: 3px solid #96712b; outline-offset: 3px; }
+figure { margin: 1rem 0 0; }
+img { display: block; background: white; width: 100%; max-width: 20rem; height: auto; margin: auto; }
+figcaption { margin-top: .75rem; }
+form { display: grid; gap: .5rem; margin-top: 1rem; }
+input { width: 100%; min-width: 0; background: white; color: inherit; }
+form button { justify-self: start; }
+.note { margin-top: 1rem; font-size: .9rem; }
+@media (min-width: 48rem) { main { padding-top: 2rem; } }
+@media (forced-colors: active) { button { border: 1px solid ButtonText; } }
