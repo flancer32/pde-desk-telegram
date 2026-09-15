@@ -1,7 +1,7 @@
 # Testing Overview
 
 - Path: `ctx/docs/code/testing.md`
-- Changed: `20260817`
+- Changed: `20260915`
 
 ## Test Structure
 
@@ -39,7 +39,7 @@ Unit tests cover:
 The plugin test uses namespace discovery, confirms the lifecycle plugin exposes
 no interactive CLI command, resolves the public Desk with a fake adapter, loads
 cfg through TeqFW, and calls both public operations. Runtime-host integration
-also proves the Owner guard protects Desk static/API/SSE/image boundaries.
+also proves the resource-aware DeskGuard protects Desk static/API/SSE/image boundaries.
 
 Web authorization unit tests use generated ephemeral values and never place
 QR links/tokens, API hashes, passwords, login codes, session material, or

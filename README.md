@@ -86,6 +86,13 @@ same-origin setup API with the Person Session; unsafe API methods require the
 Person CSRF token. Start authorization from that page, scan the server-rendered
 QR image in Telegram, and submit a 2FA password only if TDLib requests it.
 
+The setup handlers run after Runtime's `Pde_Runtime_Web_Handler_DeskGuard` and
+consume only the opaque `context.data.ownerSessionKey` for Principal setup
+requests. They do not resolve Runtime sessions or implement CSRF themselves.
+Delegation editor resources use Runtime's separate registered-editor boundary;
+the generic Principal or Trusted Person configuration endpoints complete the
+one-shot configuration session.
+
 The Telegram QR link/token, Telegram application credentials, 2FA password,
 login codes, authorization keys, reusable TDLib session state, Owner-session
 data, and private storage paths are secrets. They stay on the trusted server

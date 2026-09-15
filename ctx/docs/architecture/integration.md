@@ -1,7 +1,7 @@
 # Architecture Integration
 
 - Path: `ctx/docs/architecture/integration.md`
-- Changed: `20260824`
+- Changed: `20260915`
 
 ## Package Boundaries
 
@@ -10,7 +10,7 @@
 - **Telegram Desk** — resolves selected Owner Resource Connection, validates operation input, chooses technical adapter, executes, and returns safe outcome.
 - **TDLib / Telegram User API** — user-connection integration; TDLib is the authority for Telegram protocol communication, authorization, synchronization, and local Telegram state.
 - **Telegram Bot API** — bot-connection integration supplied through trusted configuration.
-- **Runtime web boundary** — protects the Owner-only Desk page and private Desk API; it is not external Client protocol.
+- **Runtime web boundary** — protects the package-owned Desk page and private setup API; it is not external Client protocol.
 
 ## Contract Rules
 
@@ -19,17 +19,21 @@ Desk must not duplicate generic access types or import Runtime source.
 `resourceConnection` is passed separately from operation input and remains opaque to Client protocols.
 Runtime must validate token, establish trusted Client context, and evaluate current Delegation before it forwards invocation to Desk; Desk receives only the safe authorization result and must not request/inspect an OAuth token or Owner Session.
 
-Runtime also protects `/desk/**` static resources and `/api/v1/desk/**` with
-the Owner Session and Owner CSRF for unsafe methods. The Telegram Desk
-contributes `/desk/telegram/`, its protected API, and safe same-origin SSE
-snapshots. The QR link is consumed only by a server-side encoder; the browser
-receives an opaque revision and an image, never the link/token.
+Runtime protects `/desk/**` static resources and `/api/v1/desk/**` through its
+resource-aware `DeskGuard`. The Telegram setup page and setup API remain
+Principal-only; the Desk contributes the package-owned static source, QR/SSE
+snapshot, and 2FA endpoints. Delegation editor resources, when registered by
+the lifecycle, may also be loaded by an active Trusted Person through the
+Runtime's actor-bound editor flow. The QR link is consumed only by a
+server-side encoder; the browser receives an opaque revision and an image,
+never the link/token.
 
-The Telegram authorization handler orders itself after
-`Pde_Runtime_Web_Handler_OwnerGuard` and uses only its opaque
-`context.data.ownerSessionKey`. It does not resolve or implement a Person/Owner
-guard, check session storage, or enforce CSRF. Runtime must not name the
-Telegram handler; the same ordering contract applies to future Desk handlers.
+The Telegram setup handlers order themselves after
+`Pde_Runtime_Web_Handler_DeskGuard` and use only the opaque
+`context.data.ownerSessionKey` for Principal setup APIs. They do not resolve or
+implement a human guard, check session storage, or enforce CSRF. Runtime must
+not name the Telegram handlers; the same ordering contract applies to future
+Desk handlers.
 
 For bounded `telegram.messages.send`, the lifecycle registers a same-origin ES web component with Runtime's protected editor registry. Runtime validates the target Desk Capability and loads the component into the Dashboard modal after creating an opaque, one-shot configuration session. The component receives no Client or Capability identifier. Its protected API validates the opaque session against the Runtime-provided Person-session key, lists safe chat labels, and submits selected stable chat IDs to Runtime's narrow completion service. Runtime owns the resulting Delegation replacement and audit record.
 

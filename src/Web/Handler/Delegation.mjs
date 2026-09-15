@@ -1,12 +1,15 @@
 // @ts-check
 
-/** @namespace Pde_Desk_Telegram_Web_Handler_Delegation */
+/**
+ * @namespace Pde_Desk_Telegram_Web_Handler_Delegation
+ * @description Completes the bounded Telegram message-send Permission configuration.
+ */
 
 const PATH = '/api/v1/desk/telegram/delegations/messages-send';
 const CAPABILITY = 'telegram.messages.send';
 const MAX_BODY_SIZE = 16384;
 
-/** @param {any} response @param {number} status @param {unknown} value */
+/** @param {any} response @param {number} status @param {unknown} value @returns {void} */
 function json(response, status, value) { response.writeHead(status, {'cache-control': 'no-store', 'content-type': 'application/json; charset=utf-8', 'x-content-type-options': 'nosniff'}); response.end(JSON.stringify(value)); }
 
 /** @param {any} request @returns {Promise<Record<string, unknown>|undefined>} */
@@ -14,6 +17,7 @@ function body(request) {
     if (!String(request.headers?.['content-type'] ?? '').toLowerCase().startsWith('application/json')) return Promise.resolve(undefined);
     return new Promise((resolve) => {
         const chunks = []; let size = 0; let finished = false;
+        /** @param {Record<string, unknown>|undefined} value @returns {void} */
         const finish = (value) => { if (!finished) { finished = true; resolve(value); } };
         request.on('data', (chunk) => { size += chunk.length; if (size <= MAX_BODY_SIZE) chunks.push(chunk); else finish(undefined); });
         request.once('error', () => finish(undefined));
@@ -22,10 +26,16 @@ function body(request) {
 }
 
 export default class DelegationHandler {
-    /** @param {{dtoInfoFactory: TeqFw_Web_Back_Dto_Info__Factory, STAGE: TeqFw_Web_Back_Enum_Stage, desk: Pde_Desk_Telegram_Api_Desk, configuration: {isAvailable: (request: {configurationSession: string, personSessionKey: string, capabilityId: string}) => boolean, complete: (request: {configurationSession: string, personSessionKey: string, capabilityId: string, permission: unknown}) => Promise<object>}}} deps */
+    /**
+     * @param {object} deps
+     * @param {TeqFw_Web_Back_Dto_Info__Factory} deps.dtoInfoFactory
+     * @param {TeqFw_Web_Back_Enum_Stage} deps.STAGE
+     * @param {Pde_Desk_Telegram_Api_Desk} deps.desk
+     * @param {any} deps.configuration
+     */
     constructor({dtoInfoFactory, STAGE, desk, configuration}) {
-        this.info = dtoInfoFactory.create({name: 'Pde_Desk_Telegram_Web_Handler_Delegation', stage: STAGE.PROCESS, after: ['Pde_Runtime_Web_Handler_OwnerGuard'], before: ['TeqFw_Web_Back_Handler_Static']});
-        /** @param {TeqFw_Web_Back_Pipeline_RequestContext} context */
+        this.info = dtoInfoFactory.create({name: 'Pde_Desk_Telegram_Web_Handler_Delegation', stage: STAGE.PROCESS, after: ['Pde_Runtime_Web_Handler_DeskGuard'], before: ['TeqFw_Web_Back_Handler_Static']});
+        /** @param {TeqFw_Web_Back_Pipeline_RequestContext} context @returns {Promise<void>} */
         this.handle = async function(context) {
             const url = new URL(context.request.url ?? '/', 'http://localhost');
             if (url.pathname !== PATH) return;
@@ -43,6 +53,7 @@ export default class DelegationHandler {
             } else json(context.response, 405, {error: 'method_not_allowed'});
             context.completed = true;
         };
+        /** @returns {TeqFw_Web_Back_Dto_Info} */
         this.getRegistrationInfo = function() { return this.info; };
     }
 }

@@ -61,7 +61,7 @@ export default class AuthorizationHandler {
         this.info = dtoInfoFactory.create({
             name: 'Pde_Desk_Telegram_Web_Handler_Authorization',
             stage: STAGE.PROCESS,
-            after: ['Pde_Runtime_Web_Handler_OwnerGuard'],
+            after: ['Pde_Runtime_Web_Handler_DeskGuard'],
             before: ['TeqFw_Web_Back_Handler_Static'],
         });
         const log = logger.forSource('Pde_Desk_Telegram_Web_Handler_Authorization');

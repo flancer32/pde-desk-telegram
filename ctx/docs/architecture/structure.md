@@ -1,7 +1,7 @@
 # Architecture Structure
 
 - Path: `ctx/docs/architecture/structure.md`
-- Changed: `20260821`
+- Changed: `20260915`
 
 ## Current Blocks
 
@@ -11,7 +11,7 @@
 - **Bot API adapter** — owns Bot API `getMe`/`sendMessage`, credential redaction, normalization, and uncertain network-send outcomes; contact/chat reads are unsupported.
 - **Resource Connection routing seam** — ephemeral explicit `resourceConnection` mapping to user/bot adapter with no discovery, default, fallback, or authorization decision.
 - **Trusted configuration/session boundary** — application credentials and TDLib database/files state, never Desk input/result.
-- **Owner web boundary contribution** — package-owned `/desk/telegram/` static source and protected QR/SSE/2FA handler; Runtime performs Owner authentication and CSRF.
+- **Runtime web boundary contribution** — package-owned `/desk/telegram/` static source and protected QR/SSE/2FA handlers; Runtime's `DeskGuard` performs human authentication and CSRF before the handlers run.
 - **Lifecycle plugin** — registers operations and web contributions during startup, then clears authorization state and closes the adapter during shutdown.
 - **Test harness boundary** — fakes, Test DC, and explicit Production acceptance; not PDE transport.
 - **Shared PDE contract boundary** — generic types from `@flancer32/pde-sdk`; package does not depend on Runtime, MCP, HTTP, or transport implementation.

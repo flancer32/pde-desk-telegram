@@ -167,6 +167,7 @@ export default function TelegramService({router, adapter}) {
     /**
      * @param {string} operation
      * @param {object} input
+     * @param {object} [invocation]
      * @returns {Promise<object>}
      */
     const execute = async function(operation, input, invocation) {
@@ -204,6 +205,7 @@ export default function TelegramService({router, adapter}) {
     };
 
     /**
+     * @param {object} [invocation]
      * @returns {Promise<object>}
      */
     const getMe = function(invocation) {
@@ -212,6 +214,7 @@ export default function TelegramService({router, adapter}) {
 
     /**
      * @param {object} input
+     * @param {object} [invocation]
      * @returns {Promise<object>}
      */
     const send = function(input, invocation) {

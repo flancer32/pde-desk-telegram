@@ -30,7 +30,7 @@ function pipeline() {
     });
 }
 
-test('Telegram authorization handler runs only after the Runtime Owner guard', async () => {
+test('Telegram authorization handler runs only after the Runtime Desk guard', async () => {
     const calls = [];
     const service = {
         subscribe(ownerKey, callback) {
@@ -47,7 +47,7 @@ test('Telegram authorization handler runs only after the Runtime Owner guard', a
     });
     const ownerGuard = {
         getRegistrationInfo() {
-            return {name: 'Pde_Runtime_Web_Handler_OwnerGuard', stage: 'PROCESS'};
+            return {name: 'Pde_Runtime_Web_Handler_DeskGuard', stage: 'PROCESS'};
         },
         async handle(context) {
             calls.push(['guard']);
@@ -64,7 +64,7 @@ test('Telegram authorization handler runs only after the Runtime Owner guard', a
     assert.deepEqual(calls, [['guard'], ['desk', 'opaque-owner-key']]);
 });
 
-test('bounded Telegram editor receives only an opaque session and completes after the Runtime guard', async () => {
+test('bounded Telegram editor receives only an opaque session and completes after the Runtime Desk guard', async () => {
     const completed = [];
     const handler = new DelegationHandler({
         dtoInfoFactory: {create: (value) => value}, STAGE: {PROCESS: 'PROCESS'},
@@ -75,7 +75,7 @@ test('bounded Telegram editor receives only an opaque session and completes afte
         },
     });
     const ownerGuard = {
-        getRegistrationInfo() { return {name: 'Pde_Runtime_Web_Handler_OwnerGuard', stage: 'PROCESS'}; },
+        getRegistrationInfo() { return {name: 'Pde_Runtime_Web_Handler_DeskGuard', stage: 'PROCESS'}; },
         async handle(context) { context.data.ownerSessionKey = 'person'; },
     };
     const item = pipeline(); item.addHandler(handler); item.addHandler(ownerGuard); item.lockHandlers();
@@ -95,7 +95,7 @@ test('bounded Telegram editor receives only an opaque session and completes afte
     assert.deepEqual(completed, [{configurationSession: 'opaque', personSessionKey: 'person', capabilityId: 'telegram.messages.send', permission: {chatIds: ['42']}}]);
 });
 
-test('an Owner guard completion prevents Telegram authorization handling', async () => {
+test('a Desk guard completion prevents Telegram authorization handling', async () => {
     let subscriptions = 0;
     const handler = new AuthorizationHandler({
         dtoInfoFactory: {create: (value) => value},
@@ -105,7 +105,7 @@ test('an Owner guard completion prevents Telegram authorization handling', async
     });
     const ownerGuard = {
         getRegistrationInfo() {
-            return {name: 'Pde_Runtime_Web_Handler_OwnerGuard', stage: 'PROCESS'};
+            return {name: 'Pde_Runtime_Web_Handler_DeskGuard', stage: 'PROCESS'};
         },
         async handle(context) {
             context.completed = true;
