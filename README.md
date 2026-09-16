@@ -97,7 +97,7 @@ The setup handlers run after Runtime's `Pde_Runtime_Web_Handler_DeskGuard` and
 consume only the opaque `context.data.ownerSessionKey` for Principal setup
 requests. They do not resolve Runtime sessions or implement CSRF themselves.
 Delegation editor resources use Runtime's separate registered-editor boundary;
-the generic Principal or Trusted Person configuration endpoints complete the
+the generic Principal or Delegate configuration endpoints complete the
 one-shot configuration session.
 
 The Telegram QR link/token, Telegram application credentials, 2FA password,

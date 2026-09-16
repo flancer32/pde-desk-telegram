@@ -41,7 +41,7 @@ function booleanValue(value, fallback) {
  * @param {object} deps
  * @param {TeqFw_Cfg_Reader} deps.reader
  * @param {TeqFw_Cli_Config=} deps.cliConfig
- * @param {TeqFw_Cli_Node_Path=} deps.path
+ * @param {typeof import('node:path')=} deps.path
  * @returns {Pde_Desk_Telegram_Config}
  */
 export default function Config({reader, cliConfig, path}) {

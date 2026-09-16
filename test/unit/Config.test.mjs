@@ -40,7 +40,7 @@ test('configuration resolves the canonical TDLib root from the application root'
     const reader = /** @type {TeqFw_Cfg_Reader} */ (/** @type {unknown} */ ({
         get() { return {TDLIB_DIRECTORY: './state', USE_TEST_DC: 'true'}; },
     }));
-    const config = Config({reader, path, cliConfig: /** @type {TeqFw_Cli_Config} */ ({applicationRoot: '/app', cwd: '/', argv: [], dotenvPath: undefined, dotenvExplicit: false})});
+    const config = Config({reader, path, cliConfig: /** @type {TeqFw_Cli_Config} */ (/** @type {unknown} */ ({applicationRoot: '/app', cwd: '/', argv: [], dotenvPath: undefined, dotenvExplicit: false}))});
     assert.equal(config.tdlibDirectory, '/app/state');
     assert.equal(config.tdlibProfile, 'test-dc');
     assert.equal(config.tdlibDatabaseDirectory, '/app/state/test-dc/database');
@@ -49,7 +49,7 @@ test('configuration resolves the canonical TDLib root from the application root'
 
 test('configuration preserves an absolute canonical TDLib root and selects production', () => {
     const reader = /** @type {TeqFw_Cfg_Reader} */ (/** @type {unknown} */ ({get() { return {TDLIB_DIRECTORY: '/var/lib/telegram'}; }}));
-    const config = Config({reader, path, cliConfig: /** @type {TeqFw_Cli_Config} */ ({applicationRoot: '/app', cwd: '/', argv: [], dotenvPath: undefined, dotenvExplicit: false})});
+    const config = Config({reader, path, cliConfig: /** @type {TeqFw_Cli_Config} */ (/** @type {unknown} */ ({applicationRoot: '/app', cwd: '/', argv: [], dotenvPath: undefined, dotenvExplicit: false}))});
     assert.equal(config.tdlibDirectory, '/var/lib/telegram');
     assert.equal(config.tdlibProfile, 'production');
     assert.equal(config.tdlibDatabaseDirectory, '/var/lib/telegram/production/database');

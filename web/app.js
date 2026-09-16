@@ -24,7 +24,7 @@ async function perform(action) {
 }
 
 async function csrf() {
-    const response = await fetch('/api/v1/control/session', {credentials: 'same-origin', cache: 'no-store'});
+    const response = await fetch('/api/v1/person/session', {credentials: 'same-origin', cache: 'no-store'});
     if (!response.ok) throw new Error('Person session is unavailable. Sign in to Dashboard and try again.');
     csrfToken = (await response.json()).csrfToken;
 }

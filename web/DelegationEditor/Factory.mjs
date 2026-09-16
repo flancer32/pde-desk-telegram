@@ -14,7 +14,7 @@ export default function Factory() {
         async load() {
             this.shadowRoot.replaceChildren(style(), message('Loading Telegram chats…'));
             try {
-                const session = await fetch('/api/v1/control/session', {credentials: 'same-origin', cache: 'no-store'});
+                const session = await fetch('/api/v1/person/session', {credentials: 'same-origin', cache: 'no-store'});
                 if (!session.ok) throw new Error('Person Session is unavailable.');
                 this.csrfToken = (await session.json()).csrfToken;
                 const response = await fetch(ENDPOINT + '?configurationSession=' + encodeURIComponent(this.configurationSession ?? ''), {credentials: 'same-origin', cache: 'no-store'});
