@@ -23,7 +23,7 @@ Verify those facts in the installed version before coupling a host to them.
 
 ## PDE Access Rule
 
-A host exposing Desk operations to external Clients must validate the access token, establish trusted Client context, select active Delegations, call `contribution.authorize`, and enforce its result before handler invocation.
+A host exposing Desk operations to external Clients must validate the access token, establish trusted Client context, select one authority layer, call `contribution.authorize`, and enforce its result before handler invocation.
 This package owns Capability/Permission semantics and performs that decision; Runtime owns enforcement.
 MCP tool discovery and possession of a Client credential never independently authorize a Telegram action.
 

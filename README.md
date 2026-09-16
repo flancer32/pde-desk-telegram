@@ -7,7 +7,7 @@ It is not an MCP tool, AI assistant, PDE Runtime, OAuth Authorization Server, or
 ## PDE boundary
 
 PDE Runtime authenticates the represented Person for a Person Session and handles the delegated-access boundary.
-For each protected request, Runtime validates the access token, establishes trusted Client context, selects active Delegations, requires this Desk's authorization decision, and invokes an Operation only on allow.
+For each protected request, Runtime validates the access token, establishes trusted Client context, selects one authority layer, requires this Desk's authorization decision, and invokes an Operation only on allow.
 An access token is not a Delegation; a current Delegation can change or be revoked independently of token lifetime.
 
 Trusted Client identity is established by Runtime from a validated access token; Runtime is not limited to one local Client-registration workflow.
@@ -40,8 +40,8 @@ A trusted TeqFW host can resolve `Pde_Desk_Telegram_Api_Desk$`:
 ```js
 const desk = await container.get('Pde_Desk_Telegram_Api_Desk$');
 const contribution = desk.contribution();
-// Runtime registers `contribution`, invokes its authorize callback with active
-// Delegations, and calls an Operation handler with input only after allow.
+// Runtime registers `contribution`, invokes its authorize callback with one
+// selected authority layer, and calls an Operation handler with input only after allow.
 ```
 
 The Desk declares Operations plus Capabilities such as `telegram.messages.send`. The Person configures a send Permission with allowed chat IDs; `authorize` compares the requested `input.chatId` with that private Permission data.
@@ -51,7 +51,7 @@ Chat reads use TDLib user connections only: `telegram.chat.list` and `telegram.c
 Canonical descriptor handlers return `{operation, status, result?, error?}`. A successful contact outcome has `result.totalCount` and `result.contacts`; every contact has a required stable `userId` and optional public profile fields.
 For `telegram.message.send`, the concrete `chatId` remains explicit Operation input and is validated and authorized by the Desk.
 Runtime may project an operation as an MCP tool, but an MCP tool list never authorizes it.
-The Desk validates operation input, authorizes it from its active Delegations,
+The Desk validates operation input, authorizes it from the selected authority layer,
 uses its private TDLib or Bot API configuration, and does not expose raw
 adapters or session material.
 `execute(operation, input)` without invocation remains a transitional local-harness compatibility path.

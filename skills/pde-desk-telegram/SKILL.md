@@ -12,7 +12,7 @@ This skill describes a Telegram Desk boundary; it does not define Person/Client 
 ## Package Boundary
 
 The package exposes a Telegram Desk, not an MCP tool or authorization service.
-In deployed PDE integration, Runtime validates Client access, establishes trusted Client context, selects active Delegations, then enforces this Desk's authorization decision before calling an Operation handler.
+In deployed PDE integration, Runtime validates Client access, establishes trusted Client context, selects one authority layer, then enforces this Desk's authorization decision before calling an Operation handler.
 The public DI facade is usable by trusted hosts and tests; direct local invocation is not Runtime-enforced external protocol access.
 
 Telegram account selection is private Desk configuration. It is not Client identity, an OAuth token, Delegation, or secret credential and never appears in an SDK Operation request.

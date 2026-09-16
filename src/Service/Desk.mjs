@@ -349,17 +349,18 @@ export default function DeskService({telegram}) {
     const authorize = (request) => {
         const capabilityId = capabilityByOperation[request.operationId];
         if (!capabilityId) return Object.freeze({allowed: false, reason: 'unknown-operation'});
-        const delegation = request.delegations.find(({permission}) => permission.capabilityId === capabilityId);
-        if (!delegation) return Object.freeze({allowed: false, reason: 'missing-capability-delegation'});
-        if (capabilityId !== 'telegram.messages.send') return Object.freeze({allowed: true, reason: 'read-capability-allowed', delegationIds: Object.freeze([delegation.delegationId])});
+        const layer = request.layer;
+        const permission = layer?.permission;
+        if (!permission || permission.capabilityId !== capabilityId) return Object.freeze({allowed: false, reason: 'missing-capability-delegation'});
+        if (capabilityId !== 'telegram.messages.send') return Object.freeze({allowed: true, reason: 'read-capability-allowed'});
         const requestedChatId = plainObject(request.input) ? chatId(/** @type {{chatId?: unknown}} */ (request.input).chatId) : undefined;
-        const permittedChatIds = delegation.permission.data && typeof delegation.permission.data === 'object'
-            ? /** @type {{chatIds?: unknown}} */ (delegation.permission.data).chatIds
+        const permittedChatIds = permission.data && typeof permission.data === 'object'
+            ? /** @type {{chatIds?: unknown}} */ (permission.data).chatIds
             : undefined;
-        const unrestricted = delegation.permission.data && typeof delegation.permission.data === 'object'
-            && /** @type {{allChats?: unknown}} */ (delegation.permission.data).allChats === true;
+        const unrestricted = permission.data && typeof permission.data === 'object'
+            && /** @type {{allChats?: unknown}} */ (permission.data).allChats === true;
         if (!requestedChatId || (!unrestricted && (!Array.isArray(permittedChatIds) || !permittedChatIds.includes(requestedChatId)))) return Object.freeze({allowed: false, reason: 'chat-not-permitted'});
-        return Object.freeze({allowed: true, reason: 'chat-permitted', delegationIds: Object.freeze([delegation.delegationId])});
+        return Object.freeze({allowed: true, reason: 'chat-permitted'});
     };
     const contribution = Object.freeze({deskId: 'telegram', title: 'Telegram', description: 'Read and send messages through the configured Telegram account.', capabilities, operations: publicDescriptors, authorize});
 
