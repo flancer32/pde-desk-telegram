@@ -281,13 +281,55 @@ function messageContentType(content) {
 }
 
 /**
+ * @param {unknown} value
+ * @returns {string|undefined}
+ */
+function formattedTextValue(value) {
+    if (!value || typeof value !== 'object') return undefined;
+    const source = /** @type {{text?: unknown}} */ (value);
+    return typeof source.text === 'string' ? source.text : undefined;
+}
+
+/**
+ * Return text for text messages and captions for media messages. TDLib keeps
+ * file metadata in the message content; this helper never downloads a file.
+ *
+ * @param {unknown} content
+ * @returns {string|undefined}
+ */
+function messageContentText(content) {
+    if (!content || typeof content !== 'object') return undefined;
+    const source = /** @type {{_?: unknown, text?: unknown, caption?: unknown}} */ (content);
+    return source._ === 'messageText'
+        ? formattedTextValue(source.text)
+        : formattedTextValue(source.caption);
+}
+
+/**
+ * @param {unknown} replyTo
+ * @returns {Pde_Desk_Telegram_Reply_To|undefined}
+ */
+function normalizeReplyTo(replyTo) {
+    if (!replyTo || typeof replyTo !== 'object' || tdlibType(replyTo) !== 'messageReplyToMessage') return undefined;
+    const source = /** @type {{chat_id?: unknown, message_id?: unknown, quote?: {text?: unknown}}} */ (replyTo);
+    const result = /** @type {{chatId?: string, messageId?: string, quote?: string}} */ ({});
+    const chatId = idString(source.chat_id);
+    const messageId = idString(source.message_id);
+    if (chatId && chatId !== '0') result.chatId = chatId;
+    if (messageId && messageId !== '0') result.messageId = messageId;
+    const quote = formattedTextValue(source.quote?.text);
+    if (quote !== undefined) result.quote = quote;
+    return Object.freeze(result);
+}
+
+/**
  * @param {unknown} message
  * @param {string} expectedChatId
  * @returns {Pde_Desk_Telegram_History_Message}
  */
 function normalizeHistoryMessage(message, expectedChatId) {
     if (!message || typeof message !== 'object') throw makeError('TDLIB_INVALID_HISTORY', 'TDLib returned an invalid history message.');
-    const source = /** @type {{_?: unknown, id?: unknown, chat_id?: unknown, date?: unknown, sender_id?: {_: unknown, user_id?: unknown, chat_id?: unknown}, content?: {_: unknown, text?: {text?: unknown}}}} */ (message);
+    const source = /** @type {{_?: unknown, id?: unknown, chat_id?: unknown, date?: unknown, sender_id?: {_: unknown, user_id?: unknown, chat_id?: unknown}, content?: {_: unknown, text?: {text?: unknown}, caption?: {text?: unknown}}, reply_to?: unknown}} */ (message);
     const messageId = idString(source.id);
     const chatId = idString(source.chat_id);
     if (source._ !== 'message' || !messageId || chatId !== expectedChatId || !Number.isSafeInteger(source.date)) {
@@ -298,7 +340,10 @@ function normalizeHistoryMessage(message, expectedChatId) {
     const senderChatId = source.sender_id?._ === 'messageSenderChat' ? idString(source.sender_id.chat_id) : undefined;
     if (senderUserId) result.senderUserId = senderUserId;
     if (senderChatId) result.senderChatId = senderChatId;
-    if (source.content?._ === 'messageText' && typeof source.content.text?.text === 'string') result.text = source.content.text.text;
+    const text = messageContentText(source.content);
+    if (text !== undefined) result.text = text;
+    const replyTo = normalizeReplyTo(source.reply_to);
+    if (replyTo) result.replyTo = replyTo;
     return Object.freeze(result);
 }
 
@@ -961,6 +1006,21 @@ export default function TdlibAdapter({bridge, config, logger, fs}) {
     };
 
     /**
+     * @param {Pde_Desk_Telegram_Message_Get_Input} input
+     * @returns {Promise<Pde_Desk_Telegram_History_Message>}
+     */
+    const getMessage = async function(input) {
+        await ensureReady();
+        try {
+            const message = await client.invoke({_: 'getMessage', chat_id: input.chatId, message_id: input.messageId});
+            return normalizeHistoryMessage(message, input.chatId);
+        } catch (error) {
+            const safe = safeError(error, 'TELEGRAM_GET_MESSAGE_FAILED');
+            throw makeError(safe.code, safe.message);
+        }
+    };
+
+    /**
      * @param {Pde_Desk_Telegram_Chat_Search_Input} input
      * @returns {Promise<Pde_Desk_Telegram_Chat_List_Result>}
      */
@@ -1110,7 +1170,7 @@ export default function TdlibAdapter({bridge, config, logger, fs}) {
         return authState?._ === READY_STATE;
     };
 
-    return Object.freeze({initialize, startQrAuthorization, submitAuthorizationPassword, cancelAuthorization, getMe, getContacts, listChats, getChat, searchChats, getChatHistory, sendMessage, getSelfChatId, cleanupAcceptanceMessage, close, isReady});
+    return Object.freeze({initialize, startQrAuthorization, submitAuthorizationPassword, cancelAuthorization, getMe, getContacts, listChats, getChat, getMessage, searchChats, getChatHistory, sendMessage, getSelfChatId, cleanupAcceptanceMessage, close, isReady});
 }
 
 export const __deps__ = Object.freeze({

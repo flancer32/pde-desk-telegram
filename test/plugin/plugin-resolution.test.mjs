@@ -14,6 +14,7 @@ function fakeAdapter() {
         },
         async listChats() { return {chats: [{chatId: '42', type: 'private', title: 'Ada'}]}; },
         async getChat(input) { return {chatId: input.chatId, type: 'private', title: 'Ada'}; },
+        async getMessage(input) { return {chatId: input.chatId, messageId: input.messageId, date: 1700000000, contentType: 'text', text: 'plugin message'}; },
         async searchChats() { return {chats: [{chatId: '42', type: 'private', title: 'Ada'}]}; },
         async getChatHistory(input) { return {chatId: input.chatId, messages: []}; },
         async sendMessage(input) {
@@ -34,7 +35,7 @@ test('real TeqFW namespace metadata resolves the public Desk service through DI'
         assert.equal(Object.isFrozen(desk), true);
         assert.deepEqual(desk.operations().map((item) => item.operationId), [
             'telegram.account.getMe', 'telegram.contact.list', 'telegram.message.send', 'telegram.chat.list',
-            'telegram.chat.get', 'telegram.chat.search', 'telegram.chat.history',
+            'telegram.chat.get', 'telegram.chat.search', 'telegram.chat.history', 'telegram.message.get',
         ]);
         for (const descriptor of desk.operations()) {
             assert.equal(typeof descriptor.operationId, 'string');
@@ -48,6 +49,8 @@ test('real TeqFW namespace metadata resolves the public Desk service through DI'
         assert.deepEqual(sent.result, {chatId: '123', messageId: '7', senderUserId: '42', text: 'plugin test'});
         const listed = await desk.execute('telegram.chat.list', {limit: 2});
         assert.deepEqual(listed.result, {chats: [{chatId: '42', type: 'private', title: 'Ada'}]});
+        const message = await desk.execute('telegram.message.get', {chatId: '42', messageId: '7'});
+        assert.deepEqual(message.result, {chatId: '42', messageId: '7', date: 1700000000, contentType: 'text', text: 'plugin message'});
         const router = await host.container.get(ROUTER_TOKEN);
         router.bind('plugin-test-fixture-resource-connection', {kind: 'user', adapter});
         const canonical = await desk.execute('telegram.account.getMe', {}, {resourceConnection: 'plugin-test-fixture-resource-connection'});

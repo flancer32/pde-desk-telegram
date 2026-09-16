@@ -19,9 +19,9 @@ test('production acceptance starts at TeqFW host and sends only to Owner Saved M
         return;
     }
     const desk = await host.container.get(host.deskToken);
-    assert.deepEqual(desk.operations().map((item) => item.id), [
+    assert.deepEqual(desk.operations().map((item) => item.operationId), [
         'telegram.account.getMe', 'telegram.contact.list', 'telegram.message.send', 'telegram.chat.list',
-        'telegram.chat.get', 'telegram.chat.search', 'telegram.chat.history',
+        'telegram.chat.get', 'telegram.chat.search', 'telegram.chat.history', 'telegram.message.get',
     ]);
     const identity = await desk.execute('telegram.account.getMe');
     if (identity.status !== 'success') {

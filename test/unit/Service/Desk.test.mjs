@@ -25,7 +25,7 @@ test('Desk declares and dispatches the implemented operations', async () => {
     const desk = makeDesk(telegram);
     assert.deepEqual(desk.operations().map((item) => item.operationId), [
         'telegram.account.getMe', 'telegram.contact.list', 'telegram.message.send', 'telegram.chat.list',
-        'telegram.chat.get', 'telegram.chat.search', 'telegram.chat.history',
+        'telegram.chat.get', 'telegram.chat.search', 'telegram.chat.history', 'telegram.message.get',
     ]);
     const contacts = desk.operations()[1];
     const contribution = desk.contribution();
@@ -89,14 +89,17 @@ test('Desk validates normalized chat input and preserves optional history cursor
     await desk.execute('telegram.chat.get', {chatId: -7});
     await desk.execute('telegram.chat.search', {query: '  Ada  ', limit: 2});
     await desk.execute('telegram.chat.history', {chatId: '-7', beforeMessageId: 8, limit: 3});
+    await desk.execute('telegram.message.get', {chatId: '-7', messageId: 9});
     assert.deepEqual(received, [
         {operation: 'telegram.chat.list', input: {limit: 50}},
         {operation: 'telegram.chat.get', input: {chatId: '-7'}},
         {operation: 'telegram.chat.search', input: {query: 'Ada', limit: 2}},
         {operation: 'telegram.chat.history', input: {chatId: '-7', beforeMessageId: '8', limit: 3}},
+        {operation: 'telegram.message.get', input: {chatId: '-7', messageId: '9'}},
     ]);
     await assert.rejects(desk.execute('telegram.chat.search', {query: ' '}), {code: 'INVALID_INPUT'});
     await assert.rejects(desk.execute('telegram.chat.history', {chatId: '1', beforeMessageId: 'bad'}), {code: 'INVALID_INPUT'});
+    await assert.rejects(desk.execute('telegram.message.get', {chatId: '1'}), {code: 'INVALID_INPUT'});
     await assert.rejects(desk.execute('telegram.chat.list', {limit: 101}), {code: 'INVALID_INPUT'});
 });
 

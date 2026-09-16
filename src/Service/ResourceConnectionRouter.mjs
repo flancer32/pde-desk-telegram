@@ -48,7 +48,7 @@ export default function ResourceConnectionRouter() {
             : DEFAULT_RESOURCE_CONNECTION;
         const binding = bindings.get(selected);
         if (!binding) throw makeError('TELEGRAM_RESOURCE_CONNECTION_NOT_CONFIGURED', 'The selected Resource Connection is not configured for Telegram.');
-        if (['telegram.contact.list', 'telegram.chat.list', 'telegram.chat.get', 'telegram.chat.search', 'telegram.chat.history'].includes(operationId) && binding.kind !== 'user') {
+        if (['telegram.contact.list', 'telegram.chat.list', 'telegram.chat.get', 'telegram.chat.search', 'telegram.chat.history', 'telegram.message.get'].includes(operationId) && binding.kind !== 'user') {
             throw makeError('TELEGRAM_CAPABILITY_UNSUPPORTED', 'The selected Telegram Resource Connection does not support this read operation.');
         }
         const method = operationId === 'telegram.account.getMe' ? 'getMe'
@@ -57,6 +57,7 @@ export default function ResourceConnectionRouter() {
                     : operationId === 'telegram.chat.get' ? 'getChat'
                         : operationId === 'telegram.chat.search' ? 'searchChats'
                             : operationId === 'telegram.chat.history' ? 'getChatHistory'
+                                : operationId === 'telegram.message.get' ? 'getMessage'
                                 : operationId === 'telegram.message.send' ? 'sendMessage'
                                     : undefined;
         if (!method || typeof binding.adapter[method] !== 'function') {

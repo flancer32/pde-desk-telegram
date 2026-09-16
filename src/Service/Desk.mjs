@@ -11,6 +11,7 @@ const CHAT_LIST_OPERATION = 'telegram.chat.list';
 const CHAT_GET_OPERATION = 'telegram.chat.get';
 const CHAT_SEARCH_OPERATION = 'telegram.chat.search';
 const CHAT_HISTORY_OPERATION = 'telegram.chat.history';
+const MESSAGE_GET_OPERATION = 'telegram.message.get';
 const SEND_OPERATION = 'telegram.message.send';
 
 const ACCOUNT_INPUT_SCHEMA = Object.freeze({type: 'object', additionalProperties: false, properties: Object.freeze({})});
@@ -43,6 +44,15 @@ const CHAT_HISTORY_INPUT_SCHEMA = Object.freeze({
         chatId: Object.freeze({type: 'string', description: 'Stable integer Telegram chat identifier.'}),
         beforeMessageId: Object.freeze({type: 'string', description: 'Return messages older than this message identifier.'}),
         limit: Object.freeze({type: 'number', description: 'Maximum number of messages to return (1-100; default 50).'}),
+    }),
+});
+const MESSAGE_GET_INPUT_SCHEMA = Object.freeze({
+    type: 'object',
+    additionalProperties: false,
+    required: Object.freeze(['chatId', 'messageId']),
+    properties: Object.freeze({
+        chatId: Object.freeze({type: 'string', description: 'Stable integer Telegram chat identifier.'}),
+        messageId: Object.freeze({type: 'string', description: 'Stable integer Telegram message identifier.'}),
     }),
 });
 const SEND_INPUT_SCHEMA = Object.freeze({
@@ -113,6 +123,15 @@ const CHATS_OUTPUT_SCHEMA = Object.freeze({
     required: Object.freeze(['chats']),
     properties: Object.freeze({chats: Object.freeze({type: 'array', items: CHAT_SCHEMA})}),
 });
+const REPLY_TO_SCHEMA = Object.freeze({
+    type: 'object',
+    additionalProperties: false,
+    properties: Object.freeze({
+        chatId: Object.freeze({type: 'string', description: 'Stable integer identifier of the chat containing the replied message, when available.'}),
+        messageId: Object.freeze({type: 'string', description: 'Stable integer identifier of the replied message, when available.'}),
+        quote: Object.freeze({type: 'string', description: 'The exact text fragment quoted from the replied message, when available.'}),
+    }),
+});
 const HISTORY_MESSAGE_SCHEMA = Object.freeze({
     type: 'object',
     additionalProperties: false,
@@ -125,6 +144,7 @@ const HISTORY_MESSAGE_SCHEMA = Object.freeze({
         senderChatId: Object.freeze({type: 'string'}),
         contentType: Object.freeze({type: 'string'}),
         text: Object.freeze({type: 'string'}),
+        replyTo: REPLY_TO_SCHEMA,
     }),
 });
 const HISTORY_OUTPUT_SCHEMA = Object.freeze({
@@ -226,7 +246,7 @@ function validateInput(operationId, input) {
         return {limit: limit(record.limit)};
     }
     if (!plainObject(input)) throw makeError('INVALID_INPUT', `${operationId} input must be an object.`);
-    const record = /** @type {{chatId?: unknown, query?: unknown, beforeMessageId?: unknown, limit?: unknown, text?: unknown}} */ (input);
+    const record = /** @type {{chatId?: unknown, messageId?: unknown, query?: unknown, beforeMessageId?: unknown, limit?: unknown, text?: unknown}} */ (input);
     if (operationId === CHAT_GET_OPERATION) {
         if (Object.keys(input).some((key) => key !== 'chatId')) throw makeError('INVALID_INPUT', 'telegram.chat.get input contains an unknown field.');
         const normalizedChatId = chatId(record.chatId);
@@ -246,6 +266,13 @@ function validateInput(operationId, input) {
         const result = {chatId: normalizedChatId, limit: limit(record.limit)};
         if (beforeMessageId) result.beforeMessageId = beforeMessageId;
         return result;
+    }
+    if (operationId === MESSAGE_GET_OPERATION) {
+        if (Object.keys(input).some((key) => key !== 'chatId' && key !== 'messageId')) throw makeError('INVALID_INPUT', 'telegram.message.get input contains an unknown field.');
+        const normalizedChatId = chatId(record.chatId);
+        const normalizedMessageId = chatId(record.messageId);
+        if (!normalizedChatId || !normalizedMessageId) throw makeError('INVALID_INPUT', 'chatId and messageId must be stable integer identifiers.');
+        return {chatId: normalizedChatId, messageId: normalizedMessageId};
     }
     const normalizedChatId = chatId(record.chatId);
     if (!normalizedChatId) throw makeError('INVALID_INPUT', 'chatId must be a stable integer identifier.');
@@ -295,6 +322,7 @@ export default function DeskService({telegram}) {
         descriptor(CHAT_GET_OPERATION, CHAT_GET_INPUT_SCHEMA, CHAT_SCHEMA, 'Get Telegram chat', 'Get one known Telegram chat by its stable identifier.', telegram),
         descriptor(CHAT_SEARCH_OPERATION, CHAT_SEARCH_INPUT_SCHEMA, CHATS_OUTPUT_SCHEMA, 'Search Telegram chats', 'Search known Telegram chats by display name or title.', telegram),
         descriptor(CHAT_HISTORY_OPERATION, CHAT_HISTORY_INPUT_SCHEMA, HISTORY_OUTPUT_SCHEMA, 'Get Telegram chat history', 'Get normalized messages in reverse chronological order.', telegram),
+        descriptor(MESSAGE_GET_OPERATION, MESSAGE_GET_INPUT_SCHEMA, HISTORY_MESSAGE_SCHEMA, 'Get Telegram message', 'Get one normalized Telegram message by chat and message identifier without downloading binary content.', telegram),
     ]);
     const byId = new Map(descriptors.map((item) => [item.operationId, item]));
     const capabilityByOperation = Object.freeze({
@@ -304,6 +332,7 @@ export default function DeskService({telegram}) {
         [CHAT_GET_OPERATION]: 'telegram.chats.read',
         [CHAT_SEARCH_OPERATION]: 'telegram.chats.read',
         [CHAT_HISTORY_OPERATION]: 'telegram.history.read',
+        [MESSAGE_GET_OPERATION]: 'telegram.history.read',
         [SEND_OPERATION]: 'telegram.messages.send',
     });
     const capabilities = Object.freeze([
@@ -391,7 +420,7 @@ export default function DeskService({telegram}) {
         if (typeof operationId !== 'string') throw makeError('UNKNOWN_OPERATION', 'Operation identifier must be a string.');
         if (!byId.has(operationId)) throw makeError('UNKNOWN_OPERATION', `Unknown Desk operation: ${operationId}.`);
         const normalized = validateInput(operationId, input);
-        const legacyTelegram = /** @type {{executeLegacy?: (operation: string, value: object) => Promise<object>, getMe?: () => Promise<object>, getContacts?: () => Promise<object>, listChats?: (value: object) => Promise<object>, getChat?: (value: object) => Promise<object>, searchChats?: (value: object) => Promise<object>, getChatHistory?: (value: object) => Promise<object>, send?: (value: object) => Promise<object>}} */ (telegram);
+        const legacyTelegram = /** @type {{executeLegacy?: (operation: string, value: object) => Promise<object>, getMe?: () => Promise<object>, getContacts?: () => Promise<object>, listChats?: (value: object) => Promise<object>, getChat?: (value: object) => Promise<object>, searchChats?: (value: object) => Promise<object>, getChatHistory?: (value: object) => Promise<object>, getMessage?: (value: object) => Promise<object>, send?: (value: object) => Promise<object>}} */ (telegram);
         const result = legacyTelegram.executeLegacy
             ? await legacyTelegram.executeLegacy(operationId, normalized)
             : operationId === ACCOUNT_OPERATION
@@ -404,8 +433,10 @@ export default function DeskService({telegram}) {
                             ? await legacyTelegram.getChat(normalized)
                             : operationId === CHAT_SEARCH_OPERATION
                                 ? await legacyTelegram.searchChats(normalized)
-                                : operationId === CHAT_HISTORY_OPERATION
-                                    ? await legacyTelegram.getChatHistory(normalized)
+                            : operationId === CHAT_HISTORY_OPERATION
+                                ? await legacyTelegram.getChatHistory(normalized)
+                                : operationId === MESSAGE_GET_OPERATION
+                                    ? await legacyTelegram.getMessage(normalized)
                                     : await legacyTelegram.send(normalized);
         return Object.freeze({operation: operationId, ...result});
     };

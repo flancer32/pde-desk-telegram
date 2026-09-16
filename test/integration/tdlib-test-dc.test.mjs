@@ -38,6 +38,13 @@ test('real TDLib Test DC path runs through the public Desk service', async (t) =
     assert.equal(chat.result.chatId, selfChatId);
     const history = await desk.execute('telegram.chat.history', {chatId: selfChatId, limit: 10});
     assert.equal(history.status, 'success');
+    const firstMessage = history.result.messages[0];
+    if (firstMessage) {
+        const fetched = await desk.execute('telegram.message.get', {chatId: selfChatId, messageId: firstMessage.messageId});
+        assert.equal(fetched.status, 'success');
+        assert.equal(fetched.result.chatId, selfChatId);
+        assert.equal(fetched.result.messageId, firstMessage.messageId);
+    }
     const text = `pde-telegram-test-dc-${randomUUID()}`;
     const sent = await desk.execute('telegram.message.send', {chatId: config.testChatId, text});
     if (sent.status !== 'success') {

@@ -42,11 +42,13 @@ test('Telegram service normalizes chat read results and rejects malformed histor
         async getChat() { return {chatId: '7', type: 'private', title: 'Ada'}; },
         async searchChats() { return {chats: [{chatId: '-2', type: 'basicGroup', title: 'Study'}]}; },
         async getChatHistory() { return {chatId: '7', messages: [{chatId: '7', messageId: '3', date: 1700000000, senderUserId: '2', contentType: 'text', text: 'hello'}], nextBeforeMessageId: '3'}; },
+        async getMessage(input) { return {chatId: input.chatId, messageId: input.messageId, date: 1700000001, senderUserId: '2', contentType: 'text', text: 'message'}; },
     })});
     assert.deepEqual(await telegram.executeLegacy('telegram.chat.list', {limit: 2}), {status: 'success', result: {chats: [{chatId: '-100', type: 'channel', title: 'News'}]}});
     assert.deepEqual(await telegram.executeLegacy('telegram.chat.get', {chatId: '7'}), {status: 'success', result: {chatId: '7', type: 'private', title: 'Ada'}});
     assert.deepEqual(await telegram.executeLegacy('telegram.chat.search', {query: 'study', limit: 2}), {status: 'success', result: {chats: [{chatId: '-2', type: 'basicGroup', title: 'Study'}]}});
     assert.deepEqual(await telegram.executeLegacy('telegram.chat.history', {chatId: '7', limit: 2}), {status: 'success', result: {chatId: '7', messages: [{chatId: '7', messageId: '3', date: 1700000000, senderUserId: '2', contentType: 'text', text: 'hello'}], nextBeforeMessageId: '3'}});
+    assert.deepEqual(await telegram.executeLegacy('telegram.message.get', {chatId: '7', messageId: '3'}), {status: 'success', result: {chatId: '7', messageId: '3', date: 1700000001, senderUserId: '2', contentType: 'text', text: 'message'}});
 
     const malformed = TelegramService({adapter: adapter({async getChatHistory() { return {chatId: '7', messages: [{chatId: '8'}]}; }})});
     const outcome = await malformed.executeLegacy('telegram.chat.history', {chatId: '7', limit: 2});

@@ -123,8 +123,12 @@ test('chat operations normalize TDLib chats, search, and cursor-based history', 
         }
         if (request._ === 'getChat') return known.get(String(request.chat_id));
         if (request._ === 'searchChats') return {_: 'chats', total_count: 2, chat_ids: ['1', '-1004']};
+        if (request._ === 'getMessage') {
+            if (request.message_id === '21') return {_: 'message', id: '21', chat_id: request.chat_id, date: 1700000021, sender_id: {_: 'messageSenderUser', user_id: '8'}, content: {_: 'messageText', text: {text: 'parent text'}}};
+            return {_: 'message', id: '22', chat_id: request.chat_id, date: 1700000022, content: {_: 'messagePhoto', caption: {_: 'formattedText', text: 'photo caption'}}};
+        }
         if (request._ === 'getChatHistory') return {_: 'messages', total_count: 2, messages: [
-            {_: 'message', id: '20', chat_id: request.chat_id, date: 1700000020, sender_id: {_: 'messageSenderChat', chat_id: '-1004'}, content: {_: 'messagePhoto'}},
+            {_: 'message', id: '20', chat_id: request.chat_id, date: 1700000020, sender_id: {_: 'messageSenderChat', chat_id: '-1004'}, reply_to: {_: 'messageReplyToMessage', chat_id: request.chat_id, message_id: '18', quote: {_: 'textQuote', text: {_: 'formattedText', text: 'quoted fragment'}, position: 2, is_manual: true}}, content: {_: 'messagePhoto'}},
             {_: 'message', id: '19', chat_id: request.chat_id, date: 1700000019, sender_id: {_: 'messageSenderUser', user_id: '7'}, content: {_: 'messageText', text: {text: 'older'}}},
         ]};
         if (request._ === 'getAuthorizationState') return {_: 'authorizationStateReady'};
@@ -148,16 +152,47 @@ test('chat operations normalize TDLib chats, search, and cursor-based history', 
     assert.deepEqual(await result.adapter.getChatHistory({chatId: '-1004', beforeMessageId: '21', limit: 2}), {
         chatId: '-1004',
         messages: [
-            {chatId: '-1004', messageId: '20', date: 1700000020, senderChatId: '-1004', contentType: 'photo'},
+            {chatId: '-1004', messageId: '20', date: 1700000020, senderChatId: '-1004', contentType: 'photo', replyTo: {chatId: '-1004', messageId: '18', quote: 'quoted fragment'}},
             {chatId: '-1004', messageId: '19', date: 1700000019, senderUserId: '7', contentType: 'text', text: 'older'},
         ],
         nextBeforeMessageId: '19',
+    });
+    assert.deepEqual(await result.adapter.getMessage({chatId: '-1004', messageId: '21'}), {
+        chatId: '-1004', messageId: '21', date: 1700000021, senderUserId: '8', contentType: 'text', text: 'parent text',
+    });
+    assert.deepEqual(await result.adapter.getMessage({chatId: '-1004', messageId: '22'}), {
+        chatId: '-1004', messageId: '22', date: 1700000022, contentType: 'photo', text: 'photo caption',
     });
     assert.deepEqual(result.client.invocations.filter(({_}) => _ === 'loadChats' || _ === 'searchChats' || _ === 'getChatHistory'), [
         {_: 'loadChats', limit: 4},
         {_: 'searchChats', query: 'a', limit: 2},
         {_: 'getChatHistory', chat_id: '-1004', from_message_id: '21', offset: -1, limit: 2},
     ]);
+    await result.adapter.close();
+});
+
+test('chat history preserves a reply reference when the parent is unavailable', async () => {
+    const result = createAdapter();
+    result.client.setInvokeHandler(async (request) => {
+        if (request._ === 'getAuthorizationState') return {_: 'authorizationStateReady'};
+        if (request._ === 'getChatHistory') return {_: 'messages', messages: [{
+            _: 'message', id: '12', chat_id: request.chat_id, date: 1700000012,
+            reply_to: {_: 'messageReplyToMessage', chat_id: request.chat_id, message_id: '11'},
+            content: {_: 'messageText', text: {text: 'question'}},
+        }]};
+        if (request._ === 'getMessage') throw Object.assign(new Error('missing'), {code: 404});
+        return request._ === 'getMe' ? {id: '42'} : {};
+    });
+    await result.adapter.initialize();
+    result.client.emit('update', {_: 'updateAuthorizationState', authorization_state: {_: 'authorizationStateReady'}});
+    await delay(0);
+
+    const history = await result.adapter.getChatHistory({chatId: '-1004', limit: 1});
+    assert.deepEqual(history.messages[0], {
+        chatId: '-1004', messageId: '12', date: 1700000012, contentType: 'text', text: 'question',
+        replyTo: {chatId: '-1004', messageId: '11'},
+    });
+    assert.equal(result.client.invocations.some(({_}) => _ === 'getMessage'), false);
     await result.adapter.close();
 });
 

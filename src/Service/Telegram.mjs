@@ -11,6 +11,7 @@ const CHAT_LIST_OPERATION = 'telegram.chat.list';
 const CHAT_GET_OPERATION = 'telegram.chat.get';
 const CHAT_SEARCH_OPERATION = 'telegram.chat.search';
 const CHAT_HISTORY_OPERATION = 'telegram.chat.history';
+const MESSAGE_GET_OPERATION = 'telegram.message.get';
 const SEND_OPERATION = 'telegram.message.send';
 const CHAT_TYPES = new Set(['private', 'basicGroup', 'supergroup', 'channel', 'secret']);
 
@@ -67,18 +68,33 @@ function validChat(value) {
 
 /**
  * @param {unknown} value
+ * @returns {boolean}
+ */
+function validReplyTo(value) {
+    const source = value && typeof value === 'object'
+        ? /** @type {{chatId?: unknown, messageId?: unknown, quote?: unknown}} */ (value)
+        : undefined;
+    return Boolean(source)
+        && (source.chatId === undefined || stableId(source.chatId))
+        && (source.messageId === undefined || stableId(source.messageId))
+        && (source.quote === undefined || typeof source.quote === 'string');
+}
+
+/**
+ * @param {unknown} value
  * @param {string} chatId
  * @returns {boolean}
  */
 function validHistoryMessage(value, chatId) {
     const source = value && typeof value === 'object'
-        ? /** @type {{chatId?: unknown, messageId?: unknown, date?: unknown, contentType?: unknown, senderUserId?: unknown, senderChatId?: unknown, text?: unknown}} */ (value)
+        ? /** @type {{chatId?: unknown, messageId?: unknown, date?: unknown, contentType?: unknown, senderUserId?: unknown, senderChatId?: unknown, text?: unknown, replyTo?: unknown}} */ (value)
         : undefined;
     if (!source || source.chatId !== chatId || !stableId(source.messageId)
         || !Number.isSafeInteger(source.date) || typeof source.contentType !== 'string') return false;
     return (source.senderUserId === undefined || stableId(source.senderUserId))
         && (source.senderChatId === undefined || stableId(source.senderChatId))
-        && (source.text === undefined || typeof source.text === 'string');
+        && (source.text === undefined || typeof source.text === 'string')
+        && (source.replyTo === undefined || validReplyTo(source.replyTo));
 }
 
 /**
@@ -92,6 +108,7 @@ function failureCode(operation) {
     if (operation === CHAT_GET_OPERATION) return 'TELEGRAM_GET_CHAT_FAILED';
     if (operation === CHAT_SEARCH_OPERATION) return 'TELEGRAM_SEARCH_CHATS_FAILED';
     if (operation === CHAT_HISTORY_OPERATION) return 'TELEGRAM_GET_CHAT_HISTORY_FAILED';
+    if (operation === MESSAGE_GET_OPERATION) return 'TELEGRAM_GET_MESSAGE_FAILED';
     return 'TELEGRAM_SEND_FAILED';
 }
 
@@ -139,6 +156,16 @@ async function executeWithAdapter(adapter, operation, input) {
         const result = {chatId: input.chatId, messages: Object.freeze(response.messages.map((message) => Object.freeze({...message})))};
         if (response.nextBeforeMessageId !== undefined) result.nextBeforeMessageId = response.nextBeforeMessageId;
         return {status: 'success', result: Object.freeze(result)};
+    }
+    if (operation === MESSAGE_GET_OPERATION) {
+        if (typeof adapter.getMessage !== 'function') {
+            return {status: 'failed', error: {code: 'ADAPTER_INVALID_RESULT', message: 'The adapter does not support Telegram message lookup.'}};
+        }
+        const message = await adapter.getMessage(input);
+        if (!validHistoryMessage(message, input.chatId)) {
+            return {status: 'failed', error: {code: 'ADAPTER_INVALID_RESULT', message: 'The adapter returned an invalid Telegram message result.'}};
+        }
+        return {status: 'success', result: Object.freeze({...message})};
     }
     const outcome = /** @type {{status?: unknown, result?: object, error?: unknown}} */ (await adapter.sendMessage(input));
     if (!outcome || typeof outcome !== 'object') {

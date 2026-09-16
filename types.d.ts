@@ -40,6 +40,7 @@ declare global {
     getContacts: () => Promise<Pde_Desk_Telegram_Contacts_Result>,
     listChats: (input: Pde_Desk_Telegram_Chat_List_Input) => Promise<Pde_Desk_Telegram_Chat_List_Result>,
     getChat: (input: Pde_Desk_Telegram_Chat_Get_Input) => Promise<Pde_Desk_Telegram_Chat>,
+    getMessage: (input: Pde_Desk_Telegram_Message_Get_Input) => Promise<Pde_Desk_Telegram_History_Message>,
     searchChats: (input: Pde_Desk_Telegram_Chat_Search_Input) => Promise<Pde_Desk_Telegram_Chat_List_Result>,
     getChatHistory: (input: Pde_Desk_Telegram_Chat_History_Input) => Promise<Pde_Desk_Telegram_History_Result>,
     sendMessage: (input: object) => Promise<Pde_Desk_Telegram_DeskOutcome>,
@@ -59,6 +60,7 @@ declare global {
   }>;
   type Pde_Desk_Telegram_Adapter_Any = Readonly<{
     getMe: () => Promise<Pde_Desk_Telegram_Identity>,
+    getMessage?: (input: Pde_Desk_Telegram_Message_Get_Input) => Promise<Pde_Desk_Telegram_History_Message>,
     sendMessage: (input: {chatId: string, text: string}) => Promise<Pde_Desk_Telegram_DeskOutcome>,
   }>;
   type Pde_Desk_Telegram_Adapter_BotApi = Pde_Desk_Telegram_Adapter_Any;
@@ -70,11 +72,13 @@ declare global {
   type Pde_Desk_Telegram_Chat_Get_Input = Readonly<{chatId: string}>;
   type Pde_Desk_Telegram_Chat_Search_Input = Readonly<{query: string, limit: number}>;
   type Pde_Desk_Telegram_Chat_History_Input = Readonly<{chatId: string, beforeMessageId?: string, limit: number}>;
+  type Pde_Desk_Telegram_Message_Get_Input = Readonly<{chatId: string, messageId: string}>;
   type Pde_Desk_Telegram_Chat_List_Result = Readonly<{chats: ReadonlyArray<Pde_Desk_Telegram_Chat>}>;
-  type Pde_Desk_Telegram_History_Message = Readonly<{chatId: string, messageId: string, date: number, contentType: string, senderUserId?: string, senderChatId?: string, text?: string}>;
+  type Pde_Desk_Telegram_Reply_To = Readonly<{chatId?: string, messageId?: string, quote?: string}>;
+  type Pde_Desk_Telegram_History_Message = Readonly<{chatId: string, messageId: string, date: number, contentType: string, senderUserId?: string, senderChatId?: string, text?: string, replyTo?: Pde_Desk_Telegram_Reply_To}>;
   type Pde_Desk_Telegram_History_Result = Readonly<{chatId: string, messages: ReadonlyArray<Pde_Desk_Telegram_History_Message>, nextBeforeMessageId?: string}>;
   type Pde_Desk_Telegram_Message_Input = Readonly<{chatId?: unknown, text?: unknown}>;
-  type Pde_Desk_Telegram_OperationResult = Readonly<{userId?: string, username?: string, firstName?: string, lastName?: string, chatId?: string, messageId?: string, senderUserId?: string, senderChatId?: string, text?: string, totalCount?: number, contacts?: ReadonlyArray<Pde_Desk_Telegram_Identity>, type?: Pde_Desk_Telegram_Chat_Type, title?: string, chats?: ReadonlyArray<Pde_Desk_Telegram_Chat>, messages?: ReadonlyArray<Pde_Desk_Telegram_History_Message>, nextBeforeMessageId?: string, date?: number, contentType?: string} >;
+  type Pde_Desk_Telegram_OperationResult = Readonly<{userId?: string, username?: string, firstName?: string, lastName?: string, chatId?: string, messageId?: string, senderUserId?: string, senderChatId?: string, text?: string, totalCount?: number, contacts?: ReadonlyArray<Pde_Desk_Telegram_Identity>, type?: Pde_Desk_Telegram_Chat_Type, title?: string, chats?: ReadonlyArray<Pde_Desk_Telegram_Chat>, messages?: ReadonlyArray<Pde_Desk_Telegram_History_Message>, nextBeforeMessageId?: string, date?: number, contentType?: string, replyTo?: Pde_Desk_Telegram_Reply_To} >;
   type Pde_Desk_Telegram_DeskOutcome = Readonly<{status: string, result?: Pde_Desk_Telegram_OperationResult, error?: Pde_Desk_Telegram_ErrorData}>;
   type Pde_Desk_Telegram_Service_Telegram = Readonly<{
     getMe: () => Promise<Pde_Desk_Telegram_DeskOutcome>,
