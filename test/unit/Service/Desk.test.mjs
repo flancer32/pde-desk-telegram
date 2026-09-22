@@ -29,6 +29,38 @@ test('Desk declares and dispatches the implemented operations', async () => {
     ]);
     const contacts = desk.operations()[1];
     const contribution = desk.contribution();
+    assert.deepEqual(contribution.capabilities.map(({capabilityId, title, description, operationIds, authorizationRevision}) => ({capabilityId, title, description, operationIds, authorizationRevision})), [
+        {
+            capabilityId: 'telegram.account.read',
+            title: 'Read Telegram account information',
+            description: 'Allows a Client to read identity information for the Telegram account configured in this Desk.',
+            operationIds: ['telegram.account.getMe'], authorizationRevision: 1,
+        },
+        {
+            capabilityId: 'telegram.contacts.read',
+            title: 'List Telegram contacts',
+            description: 'Allows a Client to list contacts from the configured Telegram user account.',
+            operationIds: ['telegram.contact.list'], authorizationRevision: 1,
+        },
+        {
+            capabilityId: 'telegram.chats.read',
+            title: 'Find and view Telegram chats',
+            description: 'Allows a Client to list, search, and view known chats in the configured Telegram user account.',
+            operationIds: ['telegram.chat.list', 'telegram.chat.get', 'telegram.chat.search'], authorizationRevision: 1,
+        },
+        {
+            capabilityId: 'telegram.history.read',
+            title: 'Read Telegram messages',
+            description: 'Allows a Client to read message history and individual messages in known Telegram chats.',
+            operationIds: ['telegram.chat.history', 'telegram.message.get'], authorizationRevision: 1,
+        },
+        {
+            capabilityId: 'telegram.messages.send',
+            title: 'Send Telegram messages',
+            description: 'Allows a Client to send messages to the chats selected by the Person.',
+            operationIds: ['telegram.message.send'], authorizationRevision: 1,
+        },
+    ]);
     assert.ok(contribution.capabilities.some(({capabilityId}) => capabilityId === 'telegram.messages.send'));
     assert.equal((await contribution.authorize({operationId: 'telegram.message.send', input: {chatId: '-100123'}, layer: delegationLayer('telegram.messages.send', {chatIds: ['-100123']})})).allowed, true);
     assert.equal((await contribution.authorize({operationId: 'telegram.message.send', input: {chatId: '-100123'}, layer: delegationLayer('telegram.messages.read', {})})).allowed, false);

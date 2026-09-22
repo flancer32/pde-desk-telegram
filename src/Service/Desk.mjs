@@ -14,6 +14,29 @@ const CHAT_HISTORY_OPERATION = 'telegram.chat.history';
 const MESSAGE_GET_OPERATION = 'telegram.message.get';
 const SEND_OPERATION = 'telegram.message.send';
 
+const CAPABILITY_METADATA = Object.freeze({
+    'telegram.account.read': Object.freeze({
+        title: 'Read Telegram account information',
+        description: 'Allows a Client to read identity information for the Telegram account configured in this Desk.',
+    }),
+    'telegram.contacts.read': Object.freeze({
+        title: 'List Telegram contacts',
+        description: 'Allows a Client to list contacts from the configured Telegram user account.',
+    }),
+    'telegram.chats.read': Object.freeze({
+        title: 'Find and view Telegram chats',
+        description: 'Allows a Client to list, search, and view known chats in the configured Telegram user account.',
+    }),
+    'telegram.history.read': Object.freeze({
+        title: 'Read Telegram messages',
+        description: 'Allows a Client to read message history and individual messages in known Telegram chats.',
+    }),
+    'telegram.messages.send': Object.freeze({
+        title: 'Send Telegram messages',
+        description: 'Allows a Client to send messages to the chats selected by the Person.',
+    }),
+});
+
 const ACCOUNT_INPUT_SCHEMA = Object.freeze({type: 'object', additionalProperties: false, properties: Object.freeze({})});
 const CONTACTS_INPUT_SCHEMA = ACCOUNT_INPUT_SCHEMA;
 const CHAT_LIST_INPUT_SCHEMA = Object.freeze({
@@ -337,41 +360,43 @@ export default function DeskService({telegram}) {
     });
     const capabilities = Object.freeze([
         ...new Set(Object.values(capabilityByOperation)),
-    ].map((capabilityId) => Object.freeze({
-        capabilityId,
-        title: capabilityId === 'telegram.messages.send' ? 'Send Telegram messages' : 'Read Telegram data',
-        description: capabilityId === 'telegram.messages.send'
-            ? 'Allows a Client to send messages to the chats selected by the Person.'
-            : 'Allows a Client to perform the associated Telegram read operations.',
-        permissionSchema: capabilityId === 'telegram.messages.send'
-            ? Object.freeze({type: 'object', properties: Object.freeze({chatIds: Object.freeze({type: 'array', items: Object.freeze({type: 'string'})})}), additionalProperties: false})
-            : Object.freeze({type: 'object', additionalProperties: false}),
-        normalizePermission: (input) => {
-            if (capabilityId !== 'telegram.messages.send') {
-                if (!plainObject(input) || Object.keys(input).length !== 0) throw makeError('INVALID_PERMISSION', 'Read permissions do not accept conditions.');
-                return Object.freeze({});
-            }
-            if (!plainObject(input)) throw makeError('INVALID_PERMISSION', 'Send permission must be an object.');
-            const sendPermission = /** @type {{chatIds?: unknown, allChats?: unknown}} */ (input);
-            if (sendPermission.allChats === true && Object.keys(input).length === 1) return Object.freeze({allChats: true});
-            const ids = sendPermission.chatIds;
-            if (!Array.isArray(ids) || ids.length === 0 || !ids.every((value) => chatId(value))) throw makeError('INVALID_PERMISSION', 'chatIds must contain one or more stable chat identifiers.');
-            return Object.freeze({chatIds: Object.freeze([...new Set(ids.map((value) => chatId(value)))])});
-        },
-        operationIds: Object.freeze(Object.entries(capabilityByOperation).filter(([, candidate]) => candidate === capabilityId).map(([operationId]) => operationId)),
-        authorizationRevision: 1,
-        unrestrictedPermission: Object.freeze({
-            description: capabilityId === 'telegram.messages.send' ? 'Send messages to every chat available to this Desk.' : 'Read the complete declared Telegram surface.',
-            create: () => capabilityId === 'telegram.messages.send' ? Object.freeze({allChats: true}) : Object.freeze({}),
-        }),
-        describePermission: (permission) => {
-            if (capabilityId !== 'telegram.messages.send') return Object.freeze({access: 'unrestricted', summary: 'All declared Telegram reads are allowed.'});
-            const data = permission && typeof permission === 'object' ? /** @type {{allChats?: unknown, chatIds?: unknown}} */ (permission) : {};
-            if (data.allChats === true) return Object.freeze({access: 'unrestricted', summary: 'Messages may be sent to all chats.'});
-            const count = Array.isArray(data.chatIds) ? data.chatIds.length : 0;
-            return Object.freeze({access: 'bounded', summary: `Messages may be sent to ${count} selected chat${count === 1 ? '' : 's'}.`});
-        },
-    })));
+    ].map((capabilityId) => {
+        const metadata = CAPABILITY_METADATA[capabilityId];
+        if (!metadata) throw new Error(`Capability metadata is missing for ${capabilityId}.`);
+        return Object.freeze({
+            capabilityId,
+            title: metadata.title,
+            description: metadata.description,
+            permissionSchema: capabilityId === 'telegram.messages.send'
+                ? Object.freeze({type: 'object', properties: Object.freeze({chatIds: Object.freeze({type: 'array', items: Object.freeze({type: 'string'})})}), additionalProperties: false})
+                : Object.freeze({type: 'object', additionalProperties: false}),
+            normalizePermission: (input) => {
+                if (capabilityId !== 'telegram.messages.send') {
+                    if (!plainObject(input) || Object.keys(input).length !== 0) throw makeError('INVALID_PERMISSION', 'Read permissions do not accept conditions.');
+                    return Object.freeze({});
+                }
+                if (!plainObject(input)) throw makeError('INVALID_PERMISSION', 'Send permission must be an object.');
+                const sendPermission = /** @type {{chatIds?: unknown, allChats?: unknown}} */ (input);
+                if (sendPermission.allChats === true && Object.keys(input).length === 1) return Object.freeze({allChats: true});
+                const ids = sendPermission.chatIds;
+                if (!Array.isArray(ids) || ids.length === 0 || !ids.every((value) => chatId(value))) throw makeError('INVALID_PERMISSION', 'chatIds must contain one or more stable chat identifiers.');
+                return Object.freeze({chatIds: Object.freeze([...new Set(ids.map((value) => chatId(value)))])});
+            },
+            operationIds: Object.freeze(Object.entries(capabilityByOperation).filter(([, candidate]) => candidate === capabilityId).map(([operationId]) => operationId)),
+            authorizationRevision: 1,
+            unrestrictedPermission: Object.freeze({
+                description: capabilityId === 'telegram.messages.send' ? 'Send messages to every chat available to this Desk.' : 'Read the complete declared Telegram surface.',
+                create: () => capabilityId === 'telegram.messages.send' ? Object.freeze({allChats: true}) : Object.freeze({}),
+            }),
+            describePermission: (permission) => {
+                if (capabilityId !== 'telegram.messages.send') return Object.freeze({access: 'unrestricted', summary: 'All declared Telegram reads are allowed.'});
+                const data = permission && typeof permission === 'object' ? /** @type {{allChats?: unknown, chatIds?: unknown}} */ (permission) : {};
+                if (data.allChats === true) return Object.freeze({access: 'unrestricted', summary: 'Messages may be sent to all chats.'});
+                const count = Array.isArray(data.chatIds) ? data.chatIds.length : 0;
+                return Object.freeze({access: 'bounded', summary: `Messages may be sent to ${count} selected chat${count === 1 ? '' : 's'}.`});
+            },
+        });
+    }));
     const publicDescriptors = descriptors;
 
     /** @param {Pde_Sdk_Authorization_Request} request @returns {Pde_Sdk_Authorization_Decision} */
