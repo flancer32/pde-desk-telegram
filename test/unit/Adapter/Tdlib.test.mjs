@@ -302,6 +302,47 @@ test('chat history bounds oversized pages and logs malformed response diagnostic
     await result.adapter.close();
 });
 
+test('TDLib sends plain formattedText and spoiler entity ranges measured in UTF-16 code units', async () => {
+    const result = createAdapter();
+    let sequence = 0;
+    result.client.setInvokeHandler(async (request) => {
+        if (request._ === 'getAuthorizationState') return {_: 'authorizationStateReady'};
+        if (request._ === 'sendMessage') {
+            const temporaryMessageId = String(++sequence);
+            const text = request.input_message_content.text;
+            result.client.emit('update', {
+                _: 'updateMessageSendSucceeded',
+                old_message_id: temporaryMessageId,
+                message: {
+                    _: 'message', id: String(sequence + 10), chat_id: request.chat_id,
+                    sender_id: {_: 'messageSenderUser', user_id: '42'},
+                    content: {_: 'messageText', text: {_: 'formattedText', text: text.text}},
+                },
+            });
+            return {_: 'message', id: temporaryMessageId, chat_id: request.chat_id};
+        }
+        return request._ === 'getMe' ? {id: '42'} : {};
+    });
+    await result.adapter.initialize();
+    result.client.emit('update', {_: 'updateAuthorizationState', authorization_state: {_: 'authorizationStateReady'}});
+    await delay(0);
+
+    const plain = await result.adapter.sendMessage({chatId: '-1001', text: 'plain text'});
+    const spoiler = await result.adapter.sendMessage({
+        chatId: '-1001', text: 'A😀secret', entities: [{type: 'spoiler', offset: 3, length: 6}],
+    });
+    const sent = result.client.invocations.filter(({_}) => _ === 'sendMessage');
+    assert.deepEqual(sent.map(({input_message_content}) => input_message_content.text), [
+        {_: 'formattedText', text: 'plain text', entities: []},
+        {_: 'formattedText', text: 'A😀secret', entities: [{
+            _: 'textEntity', offset: 3, length: 6, type: {_: 'textEntityTypeSpoiler'},
+        }]},
+    ]);
+    assert.equal(plain.status, 'success');
+    assert.equal(spoiler.status, 'success');
+    await result.adapter.close();
+});
+
 test('TDLib getMe omits optional identity fields that Telegram does not provide', async () => {
     const result = createAdapter();
     result.client.setInvokeHandler(async (request) => {

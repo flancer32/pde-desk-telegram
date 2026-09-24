@@ -382,6 +382,34 @@ function normalizeSentMessage(message, expectedChatId, expectedText) {
 }
 
 /**
+ * @param {Pde_Desk_Telegram_Message_Entity} entity
+ * @returns {object}
+ */
+function tdlibEntity(entity) {
+    const type = {
+        bold: 'textEntityTypeBold',
+        italic: 'textEntityTypeItalic',
+        underline: 'textEntityTypeUnderline',
+        strikethrough: 'textEntityTypeStrikethrough',
+        spoiler: 'textEntityTypeSpoiler',
+        blockQuote: 'textEntityTypeBlockQuote',
+        expandableBlockQuote: 'textEntityTypeExpandableBlockQuote',
+        code: 'textEntityTypeCode',
+        pre: 'textEntityTypePre',
+        preCode: 'textEntityTypePreCode',
+        textUrl: 'textEntityTypeTextUrl',
+        mentionName: 'textEntityTypeMentionName',
+        customEmoji: 'textEntityTypeCustomEmoji',
+    }[entity.type];
+    const value = {};
+    if (entity.type === 'textUrl') value.url = entity.url;
+    if (entity.type === 'preCode' && entity.language !== undefined) value.language = entity.language;
+    if (entity.type === 'mentionName') value.user_id = Number(entity.userId);
+    if (entity.type === 'customEmoji') value.custom_emoji_id = entity.customEmojiId;
+    return {_: 'textEntity', offset: entity.offset, length: entity.length, type: {_: type, ...value}};
+}
+
+/**
  * @param {object} deps
  * @param {Pde_Desk_Telegram_Bridge_Tdl} deps.bridge
  * @param {Pde_Desk_Telegram_Config} deps.config
@@ -901,6 +929,22 @@ export default function TdlibAdapter({bridge, config, logger, fs}) {
                 return {status: 'failed', error: {code: 'TELEGRAM_RECIPIENT_UNAVAILABLE', message: 'Telegram did not return the requested private chat.'}};
             }
         }
+        let formattedText = {_: 'formattedText', text, entities: []};
+        if (input.parseMode !== undefined) {
+            const parseMode = input.parseMode === 'HTML'
+                ? {_: 'textParseModeHTML'}
+                : {_: 'textParseModeMarkdown', version: input.parseMode === 'MarkdownV2' ? 2 : 1};
+            try {
+                formattedText = await client.invoke({_: 'parseTextEntities', text, parse_mode: parseMode});
+            } catch (error) {
+                return {status: 'failed', error: safeError(error, 'TELEGRAM_INVALID_FORMATTING')};
+            }
+            if (formattedText?._ !== 'formattedText' || typeof formattedText.text !== 'string' || !Array.isArray(formattedText.entities)) {
+                return {status: 'failed', error: {code: 'TDLIB_INVALID_FORMATTED_TEXT', message: 'TDLib returned invalid formatted text.'}};
+            }
+        } else if (Array.isArray(input.entities)) {
+            formattedText = {...formattedText, entities: input.entities.map(tdlibEntity)};
+        }
         let message;
         try {
             message = await client.invoke({
@@ -908,7 +952,7 @@ export default function TdlibAdapter({bridge, config, logger, fs}) {
                 chat_id: normalizedChatId,
                 input_message_content: {
                     _: 'inputMessageText',
-                    text: {_: 'formattedText', text},
+                    text: formattedText,
                 },
             });
         } catch (error) {
@@ -925,7 +969,7 @@ export default function TdlibAdapter({bridge, config, logger, fs}) {
                 pending.delete(key);
                 resolve({status: 'uncertain', error: {code: 'TELEGRAM_SEND_UNCERTAIN', message: 'No terminal Telegram send result was observed before timeout.'}});
             }, config.sendTimeoutMs);
-            pending.set(key, {resolve, timer, chatId: normalizedChatId, text, temporaryMessageId});
+            pending.set(key, {resolve, timer, chatId: normalizedChatId, text: formattedText.text, temporaryMessageId});
             const terminal = buffered.get(key);
             if (terminal) {
                 clearBuffered(key);

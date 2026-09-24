@@ -4,6 +4,7 @@
 
 ### Added
 
+- Optional Telegram text entities and Markdown/HTML parse modes for message sending, including Unicode-safe spoiler ranges.
 - Person-protected server-rendered Telegram QR setup at `/desk/telegram/`, with
   protected SSE state updates and a one-time TDLib 2FA continuation.
 - Server-side QR encoding with no external QR service.

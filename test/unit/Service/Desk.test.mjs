@@ -29,6 +29,9 @@ test('Desk declares and dispatches the implemented operations', async () => {
     ]);
     const contacts = desk.operations()[1];
     const contribution = desk.contribution();
+    const sendMessage = desk.operations().find(({operationId}) => operationId === 'telegram.message.send');
+    assert.match(sendMessage.inputSchema.properties.entities.items.properties.type.description, /spoiler/);
+    assert.match(sendMessage.inputSchema.properties.entities.description, /UTF-16/);
     assert.deepEqual(contribution.capabilities.map(({capabilityId, title, description, operationIds, authorizationRevision}) => ({capabilityId, title, description, operationIds, authorizationRevision})), [
         {
             capabilityId: 'telegram.account.read',
@@ -105,6 +108,15 @@ test('Desk declares and dispatches the implemented operations', async () => {
     const result = await desk.execute('telegram.message.send', {chatId: 123, text: 'hello'});
     assert.equal(result.status, 'success');
     assert.deepEqual(received, {chatId: '123', text: 'hello'});
+    const richText = 'A😀secret';
+    const spoiler = await desk.execute('telegram.message.send', {
+        chatId: '123', text: richText, entities: [{type: 'spoiler', offset: 3, length: 6}],
+    });
+    assert.equal(spoiler.status, 'success');
+    assert.deepEqual(received, {chatId: '123', text: richText, entities: [{type: 'spoiler', offset: 3, length: 6}]});
+    await assert.rejects(desk.execute('telegram.message.send', {
+        chatId: '123', text: richText, entities: [{type: 'spoiler', offset: 2, length: 1}],
+    }), {code: 'INVALID_INPUT'});
 });
 
 test('Desk validates normalized chat input and preserves optional history cursor', async () => {

@@ -46,6 +46,35 @@ function record(value) {
 }
 
 /**
+ * @param {Pde_Desk_Telegram_Message_Entity} entity
+ * @param {string} text
+ * @returns {object}
+ */
+function botApiEntity(entity, text) {
+    const type = {
+        bold: 'bold',
+        italic: 'italic',
+        underline: 'underline',
+        strikethrough: 'strikethrough',
+        spoiler: 'spoiler',
+        blockQuote: 'blockquote',
+        expandableBlockQuote: 'expandable_blockquote',
+        code: 'code',
+        pre: 'pre',
+        preCode: 'pre',
+        textUrl: 'text_link',
+        mentionName: 'text_mention',
+        customEmoji: 'custom_emoji',
+    }[entity.type];
+    const result = {type, offset: entity.offset, length: entity.length};
+    if (entity.type === 'textUrl') result.url = entity.url;
+    if (entity.type === 'preCode' && entity.language !== undefined) result.language = entity.language;
+    if (entity.type === 'mentionName') result.user = {id: Number(entity.userId), is_bot: false, first_name: text.slice(entity.offset, entity.offset + entity.length)};
+    if (entity.type === 'customEmoji') result.custom_emoji_id = entity.customEmojiId;
+    return result;
+}
+
+/**
  * @param {object} deps
  * @param {string} deps.token
  * @param {typeof fetch=} deps.fetch
@@ -125,7 +154,10 @@ export default function BotApiAdapter({token, fetch}) {
         if (!chatId || typeof text !== 'string' || text.trim().length === 0) {
             return {status: 'failed', error: errorData(token ?? '', 'INVALID_INPUT')};
         }
-        const outcome = await request('sendMessage', {chat_id: chatId, text}, true);
+        const payload = {chat_id: chatId, text};
+        if (input.parseMode !== undefined) payload.parse_mode = input.parseMode;
+        if (Array.isArray(input.entities)) payload.entities = input.entities.map((entity) => botApiEntity(entity, text));
+        const outcome = await request('sendMessage', payload, true);
         if (outcome.status !== 'success') return outcome;
         if (!record(outcome.result)) return {status: 'failed', error: errorData(token ?? '', 'TELEGRAM_BOT_INVALID_SEND_RESPONSE')};
         const messageId = idString(outcome.result.message_id);
@@ -133,12 +165,12 @@ export default function BotApiAdapter({token, fetch}) {
         // Channel messages may identify the sender through sender_chat instead of from.
         const senderUserId = idString(record(outcome.result.from) ? outcome.result.from.id : undefined)
             ?? idString(record(outcome.result.sender_chat) ? outcome.result.sender_chat.id : undefined);
-        if (!messageId || responseChatId !== chatId || !senderUserId || outcome.result.text !== text) {
+        if (!messageId || responseChatId !== chatId || !senderUserId || typeof outcome.result.text !== 'string') {
             return {status: 'failed', error: errorData(token ?? '', 'TELEGRAM_BOT_INVALID_SEND_RESPONSE')};
         }
         return {
             status: 'success',
-            result: Object.freeze({chatId: responseChatId, messageId, senderUserId, text}),
+            result: Object.freeze({chatId: responseChatId, messageId, senderUserId, text: outcome.result.text}),
         };
     };
 

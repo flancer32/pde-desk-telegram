@@ -63,6 +63,21 @@ test('Bot API sendMessage accepts a channel Message identified by sender_chat', 
     });
 });
 
+test('Bot API sendMessage forwards spoiler entities with UTF-16 offsets', async () => {
+    const adapter = adapterWith(async (url, init) => {
+        const payload = JSON.parse(init.body);
+        assert.deepEqual(payload, {
+            chat_id: '-1009',
+            text: 'A😀secret',
+            entities: [{type: 'spoiler', offset: 3, length: 6}],
+        });
+        return response({ok: true, result: {message_id: 11, chat: {id: -1009}, from: {id: 42}, text: 'A😀secret'}});
+    });
+    assert.deepEqual(await adapter.sendMessage({
+        chatId: '-1009', text: 'A😀secret', entities: [{type: 'spoiler', offset: 3, length: 6}],
+    }), {status: 'success', result: {chatId: '-1009', messageId: '11', senderUserId: '42', text: 'A😀secret'}});
+});
+
 test('Bot API sendMessage returns failed for API/malformed responses and uncertain for network failure', async () => {
     const rejected = adapterWith(async () => response({ok: false, error_code: 400, description: 'bad request'}));
     const rejectedResult = await rejected.sendMessage({chatId: '7', text: 'hello'});

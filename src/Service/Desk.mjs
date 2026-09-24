@@ -84,7 +84,26 @@ const SEND_INPUT_SCHEMA = Object.freeze({
     required: Object.freeze(['chatId', 'text']),
     properties: Object.freeze({
         chatId: Object.freeze({type: 'string', description: 'Stable integer Telegram chat identifier.'}),
-        text: Object.freeze({type: 'string', description: 'Non-empty plain text.'}),
+        text: Object.freeze({type: 'string', description: 'Non-empty message text; markup is parsed only when parseMode is provided.'}),
+        parseMode: Object.freeze({type: 'string', description: 'Optional Telegram text markup mode: Markdown, MarkdownV2, or HTML. Cannot be combined with entities.'}),
+        entities: Object.freeze({
+            type: 'array',
+            description: 'Optional Telegram message entities with UTF-16 offset and length. For example, {type: "spoiler", offset: 13, length: 27} hides the selected range. Cannot be combined with parseMode.',
+            items: Object.freeze({
+                type: 'object',
+                additionalProperties: false,
+                required: Object.freeze(['type', 'offset', 'length']),
+                properties: Object.freeze({
+                    type: Object.freeze({type: 'string', description: 'Entity type: bold, italic, underline, strikethrough, spoiler, blockQuote, expandableBlockQuote, code, pre, preCode, textUrl, mentionName, or customEmoji.'}),
+                    offset: Object.freeze({type: 'number', description: 'Non-negative integer start offset in UTF-16 code units.'}),
+                    length: Object.freeze({type: 'number', description: 'Positive integer length in UTF-16 code units.'}),
+                    url: Object.freeze({type: 'string', description: 'HTTP or tg:// destination for textUrl.'}),
+                    language: Object.freeze({type: 'string', description: 'Optional language for preCode.'}),
+                    userId: Object.freeze({type: 'string', description: 'Telegram user ID for mentionName.'}),
+                    customEmojiId: Object.freeze({type: 'string', description: 'Telegram custom emoji ID for customEmoji.'}),
+                }),
+            }),
+        }),
     }),
 });
 const ACCOUNT_OUTPUT_SCHEMA = Object.freeze({
@@ -252,6 +271,13 @@ function limit(value) {
     return value;
 }
 
+/** @param {string} text @param {number} offset @returns {boolean} */
+function utf16Boundary(text, offset) {
+    const before = text.charCodeAt(offset - 1);
+    const after = text.charCodeAt(offset);
+    return !(before >= 0xD800 && before <= 0xDBFF && after >= 0xDC00 && after <= 0xDFFF);
+}
+
 /**
  * @param {string} operationId
  * @param {unknown} input
@@ -269,7 +295,7 @@ function validateInput(operationId, input) {
         return {limit: limit(record.limit)};
     }
     if (!plainObject(input)) throw makeError('INVALID_INPUT', `${operationId} input must be an object.`);
-    const record = /** @type {{chatId?: unknown, messageId?: unknown, query?: unknown, beforeMessageId?: unknown, limit?: unknown, text?: unknown}} */ (input);
+    const record = /** @type {{chatId?: unknown, messageId?: unknown, query?: unknown, beforeMessageId?: unknown, limit?: unknown, text?: unknown, parseMode?: unknown, entities?: unknown}} */ (input);
     if (operationId === CHAT_GET_OPERATION) {
         if (Object.keys(input).some((key) => key !== 'chatId')) throw makeError('INVALID_INPUT', 'telegram.chat.get input contains an unknown field.');
         const normalizedChatId = chatId(record.chatId);
@@ -299,9 +325,44 @@ function validateInput(operationId, input) {
     }
     const normalizedChatId = chatId(record.chatId);
     if (!normalizedChatId) throw makeError('INVALID_INPUT', 'chatId must be a stable integer identifier.');
-    if (typeof record.text !== 'string' || record.text.trim().length === 0) throw makeError('INVALID_INPUT', 'text must be non-empty plain text.');
-    if (Object.keys(input).some((key) => key !== 'chatId' && key !== 'text')) throw makeError('INVALID_INPUT', 'telegram.message.send input contains an unknown field.');
-    return {chatId: normalizedChatId, text: record.text};
+    const messageText = record.text;
+    if (typeof messageText !== 'string' || messageText.trim().length === 0) throw makeError('INVALID_INPUT', 'text must be a non-empty string.');
+    if (Object.keys(input).some((key) => !['chatId', 'text', 'parseMode', 'entities'].includes(key))) throw makeError('INVALID_INPUT', 'telegram.message.send input contains an unknown field.');
+    const parseMode = record.parseMode;
+    if (parseMode !== undefined && (typeof parseMode !== 'string' || !['Markdown', 'MarkdownV2', 'HTML'].includes(parseMode))) throw makeError('INVALID_INPUT', 'parseMode must be Markdown, MarkdownV2, or HTML.');
+    if (record.parseMode !== undefined && record.entities !== undefined) throw makeError('INVALID_INPUT', 'parseMode and entities cannot be combined.');
+    const result = {chatId: normalizedChatId, text: messageText};
+    if (parseMode !== undefined) result.parseMode = parseMode;
+    if (record.entities !== undefined) {
+        const types = new Set(['bold', 'italic', 'underline', 'strikethrough', 'spoiler', 'blockQuote', 'expandableBlockQuote', 'code', 'pre', 'preCode', 'textUrl', 'mentionName', 'customEmoji']);
+        if (!Array.isArray(record.entities)) throw makeError('INVALID_INPUT', 'entities must be an array.');
+        result.entities = record.entities.map((entity) => {
+            if (!plainObject(entity)) throw makeError('INVALID_INPUT', 'Each entity must be an object.');
+            const item = /** @type {{type?: unknown, offset?: unknown, length?: unknown, url?: unknown, language?: unknown, userId?: unknown, customEmojiId?: unknown}} */ (entity);
+            if (Object.keys(entity).some((key) => !['type', 'offset', 'length', 'url', 'language', 'userId', 'customEmojiId'].includes(key))) throw makeError('INVALID_INPUT', 'A message entity contains an unknown field.');
+            if (typeof item.type !== 'string' || !types.has(item.type)
+                || !Number.isSafeInteger(item.offset) || !Number.isSafeInteger(item.length)
+                || /** @type {number} */ (item.offset) < 0 || /** @type {number} */ (item.length) < 1
+                || /** @type {number} */ (item.offset) + /** @type {number} */ (item.length) > messageText.length
+                || !utf16Boundary(messageText, /** @type {number} */ (item.offset))
+                || !utf16Boundary(messageText, /** @type {number} */ (item.offset) + /** @type {number} */ (item.length))) {
+                throw makeError('INVALID_INPUT', 'Each entity must have a supported type and a valid UTF-16 text range.');
+            }
+            const allowed = item.type === 'textUrl' ? ['url']
+                : item.type === 'preCode' ? ['language']
+                    : item.type === 'mentionName' ? ['userId']
+                        : item.type === 'customEmoji' ? ['customEmojiId'] : [];
+            if (Object.keys(entity).some((key) => !['type', 'offset', 'length', ...allowed].includes(key))) throw makeError('INVALID_INPUT', `Entity type ${item.type} contains an unsupported field.`);
+            if ((item.type === 'textUrl' && (typeof item.url !== 'string' || !/^https?:\/\//i.test(item.url) && !/^tg:\/\//i.test(item.url)))
+                || (item.type === 'preCode' && item.language !== undefined && typeof item.language !== 'string')
+                || (item.type === 'mentionName' && (typeof item.userId !== 'string' || !/^[1-9]\d*$/.test(item.userId) || !Number.isSafeInteger(Number(item.userId))))
+                || (item.type === 'customEmoji' && (typeof item.customEmojiId !== 'string' || !/^\d+$/.test(item.customEmojiId)))) {
+                throw makeError('INVALID_INPUT', `Entity type ${item.type} has invalid parameters.`);
+            }
+            return Object.freeze({...entity});
+        });
+    }
+    return result;
 }
 
 /**
@@ -340,7 +401,7 @@ export default function DeskService({telegram}) {
     const descriptors = Object.freeze([
         descriptor(ACCOUNT_OPERATION, ACCOUNT_INPUT_SCHEMA, ACCOUNT_OUTPUT_SCHEMA, 'Get Telegram account identity', 'Get the account identity from this Desk\'s configured Telegram account.', telegram),
         descriptor(CONTACTS_OPERATION, CONTACTS_INPUT_SCHEMA, CONTACTS_OUTPUT_SCHEMA, 'List Telegram contacts', 'List contacts from this Desk\'s configured Telegram user account.', telegram),
-        descriptor(SEND_OPERATION, SEND_INPUT_SCHEMA, SEND_OUTPUT_SCHEMA, 'Send a Telegram text message', 'Send plain text through this Desk\'s configured Telegram account.', telegram),
+        descriptor(SEND_OPERATION, SEND_INPUT_SCHEMA, SEND_OUTPUT_SCHEMA, 'Send a Telegram text message', 'Send text with optional Telegram formatting through this Desk\'s configured Telegram account.', telegram),
         descriptor(CHAT_LIST_OPERATION, CHAT_LIST_INPUT_SCHEMA, CHATS_OUTPUT_SCHEMA, 'List Telegram chats', 'List known chats from this Desk\'s configured Telegram user account.', telegram),
         descriptor(CHAT_GET_OPERATION, CHAT_GET_INPUT_SCHEMA, CHAT_SCHEMA, 'Get Telegram chat', 'Get one known Telegram chat by its stable identifier.', telegram),
         descriptor(CHAT_SEARCH_OPERATION, CHAT_SEARCH_INPUT_SCHEMA, CHATS_OUTPUT_SCHEMA, 'Search Telegram chats', 'Search known Telegram chats by display name or title.', telegram),

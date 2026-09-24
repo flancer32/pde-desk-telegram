@@ -18,7 +18,21 @@ Each descriptor has `operationId`, `inputSchema`, `outputSchema`, and a handler.
 Telegram connection selection is private Desk configuration, never operation input or a shared SDK invocation value. It is not Client identity, OAuth token, Delegation, or credential.
 The old `execute(operation, input)` form is transitional local-harness compatibility.
 
-At the documented package version, `telegram.account.getMe` and `telegram.contact.list` take no input, while `telegram.message.send` requires exactly `chatId` and non-empty plain `text`. `telegram.chat.list` accepts optional bounded `limit`; `telegram.chat.get` requires `chatId`; `telegram.chat.search` requires non-empty `query` and optional bounded `limit`; `telegram.chat.history` requires `chatId` and accepts optional `beforeMessageId`/bounded `limit`. Canonical descriptor handlers return `{operation, status, result?, error?}`. Chat reads are TDLib user-only: list/search declare `telegram:chat:*`, whereas get/history declare concrete `telegram:chat:<chatId>`. For get/history and send, Runtime may authorize the exact Resource or `telegram:chat:*`; Resource masks are Runtime-wide and the Desk never evaluates them. A chat is `{chatId, type, title}`; history is newest-first normalized messages and an optional `nextBeforeMessageId` cursor. `telegram.contact.list` is supported only by TDLib user connections; its successful `result` has `totalCount` and `contacts`, and each contact has a required stable `userId` plus optional public profile fields.
+At the documented package version, `telegram.account.getMe` and `telegram.contact.list` take no input, while `telegram.message.send` requires `chatId` and non-empty `text`; it also accepts either optional `parseMode` (`Markdown`, `MarkdownV2`, or `HTML`) or `entities`, but not both. Entity offsets and lengths are UTF-16 code units. Supported entity types are bold, italic, underline, strikethrough, spoiler, blockQuote, expandableBlockQuote, code, pre, preCode, textUrl, mentionName, and customEmoji.
+
+```js
+const text = 'Daily digest\nСкрытая часть дайджеста\n#daily_digest';
+const spoilerStart = text.indexOf('Скрытая часть');
+const spoilerEnd = text.indexOf('\n#daily_digest');
+const descriptor = contribution.operations.find((item) => item.operationId === 'telegram.message.send');
+const outcome = await descriptor.handler({
+    chatId: '-1001234567890',
+    text,
+    entities: [{type: 'spoiler', offset: spoilerStart, length: spoilerEnd - spoilerStart}],
+});
+```
+
+`telegram.chat.list` accepts optional bounded `limit`; `telegram.chat.get` requires `chatId`; `telegram.chat.search` requires non-empty `query` and optional bounded `limit`; `telegram.chat.history` requires `chatId` and accepts optional `beforeMessageId`/bounded `limit`. Canonical descriptor handlers return `{operation, status, result?, error?}`. Chat reads are TDLib user-only: list/search declare `telegram:chat:*`, whereas get/history declare concrete `telegram:chat:<chatId>`. For get/history and send, Runtime may authorize the exact Resource or `telegram:chat:*`; Resource masks are Runtime-wide and the Desk never evaluates them. A chat is `{chatId, type, title}`; history is newest-first normalized messages and an optional `nextBeforeMessageId` cursor. `telegram.contact.list` is supported only by TDLib user connections; its successful `result` has `totalCount` and `contacts`, and each contact has a required stable `userId` plus optional public profile fields.
 Verify those facts in the installed version before coupling a host to them.
 
 ## PDE Access Rule
