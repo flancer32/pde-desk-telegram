@@ -60,3 +60,9 @@ Production acceptance has an additional `PRODUCTION_ACCEPTANCE=true` opt-in, doe
 - `npm run test:acceptance`
 - `teqfw-esm-validator src`
 - `git diff --check`
+
+## Family Initialization Checks
+
+`npm test` includes unit, component, plugin/DI and package-artifact checks.
+Unit tests mirror `src/` and verify one component with explicit fakes. Pipeline ordering and setup-page source checks belong under `test/component/`; they are retained and remain part of `npm test`.
+Run `teqfw-platform .`, `teqfw-esm-validator src`, and `adsm-ctx validate .` in addition to type checks. Live Test DC/Production tests are separate optional verification and do not run during structural initialization.

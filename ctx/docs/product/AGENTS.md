@@ -27,3 +27,5 @@ Does not define transport, DTOs, authorization evaluator internals, persistence,
 - Treat Owner Session, trusted Client/OAuth access, Delegation, Owner Resource Connection, and Telegram credential/session as distinct concerns.
 - A current `resourceConnection` selects an Owner Resource Connection; it is not Client identity, OAuth token, Delegation, or credential.
 - Temporary local harness behavior must not redefine deployed PDE access architecture.
+
+- `next-iteration.md` — accepted next-iteration role and retained legacy boundary.

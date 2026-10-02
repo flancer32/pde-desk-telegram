@@ -21,13 +21,13 @@
   ],
   "types": "types.d.ts",
   "files": [
+    "skills/pde-desk-telegram/",
+    "src/",
+    "web/",
     ".env.example",
-    "skills/pde-desk-telegram",
-    "src",
-    "web",
-    "types.d.ts",
     "CHANGELOG.md",
-    "README.md"
+    "README.md",
+    "types.d.ts"
   ],
   "engines": {
     "node": ">=20"
@@ -53,8 +53,13 @@
     "test:plugin": "find test/plugin -name '*.test.mjs' -print0 | xargs -0 node --test",
     "test:integration": "find test/integration -name '*.test.mjs' -print0 | xargs -0 node --test",
     "test:acceptance": "find test/acceptance -name '*.test.mjs' -print0 | xargs -0 node --test",
-    "test": "npm run test:unit",
-    "typecheck": "tsc -p jsconfig.json --noEmit"
+    "test": "npm run test:unit && npm run test:component && npm run test:plugin && npm run test:package",
+    "typecheck": "tsc -p jsconfig.json --noEmit",
+    "check:context": "adsm-ctx validate .",
+    "check:topology": "teqfw-platform .",
+    "check:esm": "teqfw-esm-validator src",
+    "test:package": "node --test test/package/*.test.mjs",
+    "test:component": "find test/component -name '*.test.mjs' -print0 | xargs -0 node --test"
   },
   "dependencies": {
     "@flancer32/pde-sdk": "github:flancer32/pde-sdk#main",

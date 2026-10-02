@@ -1,5 +1,10 @@
 # Personal Digital Embassy — Telegram Desk
 
+## Next-iteration status
+
+Repository identity remains `pde-desk-telegram`. This package retains its working previous-iteration Desk API; it is not yet conformant to the undefined `pde_sdk_desk` Adapter API. The canonical namespace `Pde_Desk_Telegram_` is retained. Read [product boundary](ctx/docs/product/next-iteration.md) and [migration obligations](ctx/docs/architecture/migration/overview.md) before adopting or extending the new family. Existing integration instructions below describe the retained implementation.
+
+
 `@flancer32/pde-desk-telegram` is a TeqFW **Telegram Desk** for Personal Digital Embassy.
 A Desk represents a coherent Telegram integration and exposes related Operations and Person-configurable Capabilities.
 It is not an MCP tool, AI assistant, PDE Runtime, OAuth Authorization Server, or global authorization service.
@@ -138,7 +143,7 @@ the trusted host. Keep `.env` and all private state local and out of Git.
 
 | Command | Scope | External side effects |
 | --- | --- | --- |
-| `npm test` | deterministic unit tests with fake TDLib | none |
+| `npm test` | deterministic unit, component, plugin/DI and artifact tests with fake TDLib | none |
 | `npm run test:plugin` | TeqFW namespace registry and DI resolution | none |
 | `npm run test:integration` | real TDLib and Telegram Test DC, when configured | Test DC message |
 | `npm run test:acceptance` | explicit Bot API and Production host → plugin → Desk smoke tests | configured test message |

@@ -12,6 +12,8 @@ Documents at this level translate product intent into stable engineering structu
 
 ## Level Map
 
+- `migration/` — SDK and host migration obligations.
+
 - `AGENTS.md` — level definition for `ctx/docs/architecture/`.
 - `behavior.md` — internal architectural flows and major system behavior, not product use cases.
 - `checklists.md` — recurring supervision, diagnosis, and acceptance checklists.
