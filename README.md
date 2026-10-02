@@ -2,7 +2,7 @@
 
 ## Next-iteration status
 
-Repository identity remains `pde-desk-telegram`. This package retains its working previous-iteration Desk API; it is not yet conformant to the undefined `pde_sdk_desk` Adapter API. The canonical namespace `Pde_Desk_Telegram_` is retained. Read [product boundary](ctx/docs/product/next-iteration.md) and [migration obligations](ctx/docs/architecture/migration/overview.md) before adopting or extending the new family. Existing integration instructions below describe the retained implementation.
+Repository identity remains `pde-desk-telegram`. This package retains its working previous-iteration Desk API; it is not yet conformant to the undefined `pde-sdk-desk` Adapter API. The canonical namespace `Pde_Desk_Telegram_` is retained. Read [product boundary](ctx/docs/product/next-iteration.md) and [migration obligations](ctx/docs/architecture/migration/overview.md) before adopting or extending the new family. Existing integration instructions below describe the retained implementation.
 
 
 `@flancer32/pde-desk-telegram` is a TeqFW **Telegram Desk** for Personal Digital Embassy.
@@ -139,6 +139,8 @@ Use separate Test DC and Production database/files directories configured on
 the trusted host. Keep `.env` and all private state local and out of Git.
 `PDE_DESK_TELEGRAM__TEST_BOT_TOKEN`, test chat IDs, and TDLib state are secrets/configuration, never Client identities or operation inputs.
 
+Install the standalone validator/context CLI versions pinned in [verification setup](ctx/docs/code/testing.md) before running checks. `npm ci` installs this package's runtime and test/type dependencies.
+
 ## Verification
 
 | Command | Scope | External side effects |
@@ -148,7 +150,7 @@ the trusted host. Keep `.env` and all private state local and out of Git.
 | `npm run test:integration` | real TDLib and Telegram Test DC, when configured | Test DC message |
 | `npm run test:acceptance` | explicit Bot API and Production host → plugin → Desk smoke tests | configured test message |
 | `npm run typecheck` | JavaScript/JSDoc checks | none |
-| `teqfw-esm-validator src` | TeqFW ESM structure | none |
+| `npm run check:esm` | TeqFW ESM structure | none |
 
 Skipped real Telegram tests are not successful Telegram verification.
 Desk tests prove its Telegram-specific contract only.
@@ -165,3 +167,5 @@ Clients and AI-visible integrations never receive these secrets merely because t
 ## License
 
 Apache-2.0.
+
+The required package-root `npm run check:esm` currently fails on retained type maps; see [validator issue #46](https://github.com/flancer32/skill-teqfw-esm-validator/issues/46). Adapter APIs remain unchanged. Source-only ESM, type, topology, context and deterministic test results are reported separately.

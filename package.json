@@ -57,7 +57,7 @@
     "typecheck": "tsc -p jsconfig.json --noEmit",
     "check:context": "adsm-ctx validate .",
     "check:topology": "teqfw-platform .",
-    "check:esm": "teqfw-esm-validator src",
+    "check:esm": "teqfw-esm-validator .",
     "test:package": "node --test test/package/*.test.mjs",
     "test:component": "find test/component -name '*.test.mjs' -print0 | xargs -0 node --test"
   },

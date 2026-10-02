@@ -58,11 +58,23 @@ Production acceptance has an additional `PRODUCTION_ACCEPTANCE=true` opt-in, doe
 - `npm run test:plugin`
 - `npm run test:integration`
 - `npm run test:acceptance`
-- `teqfw-esm-validator src`
+- `npm run check:esm`
 - `git diff --check`
 
 ## Family Initialization Checks
 
 `npm test` includes unit, component, plugin/DI and package-artifact checks.
 Unit tests mirror `src/` and verify one component with explicit fakes. Pipeline ordering and setup-page source checks belong under `test/component/`; they are retained and remain part of `npm test`.
-Run `teqfw-platform .`, `teqfw-esm-validator src`, and `adsm-ctx validate .` in addition to type checks. Live Test DC/Production tests are separate optional verification and do not run during structural initialization.
+Run `npm run check:topology`, `npm run check:esm`, and `adsm-ctx validate .` in addition to type checks. Live Test DC/Production tests are separate optional verification and do not run during structural initialization.
+
+
+
+Known package-root ESM incompatibility: [validator issue #46](https://github.com/flancer32/skill-teqfw-esm-validator/issues/46). `npm run check:esm` intentionally retains the required root target and reports its actual non-zero result. Existing adapter API/source/type maps are preserved by the owner decision. Source-only ESM validation is supplemental evidence and does not replace the root check.
+
+Install the pinned development CLIs as standalone hosts before running package checks:
+
+```sh
+npm install --global git+https://github.com/flancer32/skill-teqfw-platform.git#104d10147cd767a3496858b6b371907b6bbd40f6 @flancer32/skill-teqfw-esm-validator@0.14.1 @flancer32/skill-adsm-ctx@0.3.0
+```
+
+These tools are available in the verification environment. They run as standalone global CLI hosts because their Node package registry confines dependency discovery to the CLI host root; ordinary project-hoisted dev dependencies are outside that boundary. The topology tool is pinned to a GitHub revision because its npm package is not published. These tools do not add PDE runtime dependencies.
