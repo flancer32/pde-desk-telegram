@@ -18,3 +18,7 @@ This Desk must not introduce a competing access model or Client-facing bypass.
 Direct local invocation is valid for trusted setup and tests only; it does not prove Runtime authorization exists or is bypass-safe in deployment.
 
 Keep Telegram and Owner credentials, login codes, session data, and secret configuration outside operation contracts, logs, prompts, fixtures, and source control.
+
+## Verification Scope
+
+Read [package verification](ctx/docs/code/testing.md) before selecting checks. PDE is in active evolution: finish this package against its local targets, then check only affected consumer boundaries and basic composition smoke. Do not recursively test dependencies or run every available suite for every edit.

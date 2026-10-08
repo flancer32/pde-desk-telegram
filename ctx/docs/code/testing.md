@@ -1,7 +1,25 @@
 # Testing Overview
 
 - Path: `ctx/docs/code/testing.md`
-- Changed: `20260915`
+- Changed: `20261008`
+
+## Verification Scope And Targets
+
+PDE is in active evolution. Follow the global `pde-skill` reference `references/verification-policy.md`; this document owns this package's executable profile and local targets. Finish the owning package independently before checking consumers. Use their public contracts; do not load dependency-private context or rerun dependency suites.
+
+**Owned target:** Desk operations and routing, TDLib/Bot API outcome semantics, credential redaction and lifecycle; deterministic tests by default.
+Success means the affected implemented contract and its failure/invariant cases pass, with no new relevant failures. Existing limitations stay explicit; skipped prerequisites and known baseline failures are not passes. No universal coverage percentage or performance threshold is introduced.
+
+| Change | Required scope |
+|---|---|
+| Documentation/instructions only | Review affected meaning/links, `adsm-ctx validate .` when context changes, and `git diff --check`; no installation, runtime tests or type checks. |
+| Package implementation | Focused tests while editing; `npm test` once at completion of the package change, plus source/type checks below. |
+| Source/types/DI | `npm run typecheck` and `npm run check:esm` once for the final relevant revision; `npm run check:topology` for source/test layout changes. |
+| Artifact/exports/metadata | Package/DI tests and artifact inspection affected by the change; do not duplicate an artifact check already performed by the package suite. |
+| Dependency revision or composition | Changed public boundary and basic host smoke; do not repeat the provider's verified suite. |
+
+Install with `npm ci` only when dependencies are absent/outdated or installation itself is under test. The commands below are an inventory and setup reference, not an unconditional gate. Live external tests retain their explicit opt-ins.
+Record the package revision, dependency revisions relevant to the check, command/profile and outcome once. Reuse that evidence until relevant code, dependencies, configuration or environment changes. Stop when the selected targets pass; expand only for a concrete failure, changed contract/invariant, or explicit stabilization request.
 
 ## Test Structure
 
@@ -51,7 +69,7 @@ The Test DC, Bot API, and Production tests use their real adapters and do not re
 
 Production acceptance has an additional `PRODUCTION_ACCEPTANCE=true` opt-in, does not accept an arbitrary target, does not resend an uncertain request, and reports cleanup independently from proven send success.
 
-## Required Checks
+## Available Checks (Select By Change)
 
 - `npm run typecheck`
 - `npm test`
