@@ -1,4 +1,4 @@
 interface:
-  display_name: "Personal Digital Embassy Telegram PDE Desk"
-  short_description: "Use the Telegram PDE Desk package safely"
-  default_prompt: "Use $pde-desk-telegram for the Telegram Desk; apply $pde-runtime-runtime for shared PDE boundaries."
+  display_name: "PDE Browser Telegram Adapter"
+  short_description: "Integrate the browser-local Telegram Adapter"
+  default_prompt: "Use $pde-desk-telegram with the public SDK Desk/Core contract for browser-local Telegram integration."

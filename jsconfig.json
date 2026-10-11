@@ -7,7 +7,17 @@
     "noEmit": true,
     "skipLibCheck": true,
     "target": "ESNext",
-    "types": ["node"]
+    "types": [
+      "node"
+    ]
   },
-  "include": ["src", "test", "types.d.ts", "node_modules/@teqfw/*/types.d.ts", "node_modules/@flancer32/pde-sdk/types.d.ts"]
+  "include": [
+    "src",
+    "web",
+    "test",
+    "types.d.ts",
+    "node_modules/@teqfw/*/types.d.ts",
+    "node_modules/@flancer32/pde-sdk-core/types.d.ts",
+    "node_modules/@flancer32/pde-sdk-desk/types.d.ts"
+  ]
 }

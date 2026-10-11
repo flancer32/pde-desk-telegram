@@ -3,6 +3,8 @@
 - Path: `ctx/docs/architecture/checklists.md`
 - Changed: `20260821`
 
+> Historical PDE v1 context, retained for migration evidence. Applies to `v0.x`, not the browser implementation in `main`. Current authority: `product/next-iteration.md` and `architecture/migration/overview.md` under `ctx/docs/`.
+
 ## PDE Boundary Review
 
 - Is Owner consistently the only human principal?

@@ -3,6 +3,8 @@
 - Path: `ctx/docs/architecture/integration.skin.ru.md`
 - Changed: `20260824`
 
+> Historical PDE v1 context, retained for migration evidence. Applies to `v0.x`, not the browser implementation in `main`. Current authority: `product/next-iteration.md` and `architecture/migration/overview.md` under `ctx/docs/`.
+
 ## Назначение и границы
 
 Telegram Desk соединяет общие контракты PDE с выбранным ресурсом Telegram и техническим адаптером. Он исполняет разрешённую операцию, но не является Runtime, сервером авторизации или протоколом для внешнего Client.

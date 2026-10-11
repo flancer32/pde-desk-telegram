@@ -1,41 +1,18 @@
-# Filesystem Structure
+# Repository Map
 
 - Path: `ctx/docs/filesystem.md`
-- Changed: `20260817`
+- Changed: `20261011`
 
-## Purpose
+`main` is the PDE v2 browser migration. `v0.x` preserves the complete PDE v1 package.
 
-Defines the top-level repository navigation model. It lists only root-level directories and files; lower-level structure belongs to the corresponding local `AGENTS.md` files and code documentation.
+- `ctx/docs/product/overview.md`, `next-iteration.md`: current product scope.
+- `ctx/docs/architecture/overview.md`, `migration/overview.md`: current architecture and staged plan.
+- `ctx/docs/environment/overview.md`, `code/overview.md`, `code/testing.md`: current execution/check profile.
+- Other documents explicitly labelled historical: prior implementation evidence only.
+- `src/`: SDK Adapter, private session seam and Node static-mount plugin.
+- `web/`: browser initializer and POC-derived setup modules.
+- `test/`: deterministic unit, real DI/plugin, browser-profile and package-artifact checks.
+- `skills/pde-desk-telegram/`: published consumer instructions.
+- `types.d.ts`, `package.json`, `package-lock.json`: types, distribution and exact dependency revisions.
 
-## Root Structure
-
-- `.agents/` — repository-local agent skills, including project conventions.
-- `ctx/` — ADSM cognitive context with project documentation, assets, and local agent boundaries.
-- `skills/` — package-owned agent guidance published with the npm package.
-- `src/` — native ESM package implementation: configuration, TDLib bridge/adapter, Telegram capability and Owner QR services, public Desk facade, protected web handler, and lifecycle plugin.
-- `web/` — package-owned static Owner setup page; it contains no QR link/token or secret material.
-- `test/` — Node.js test tree with unit, plugin/DI, Test DC integration, and Production acceptance suites.
-
-Generated, dependency, cache, and local desk directories such as `.git/`, `.codex/`, `node_modules/`, and `var/` are not part of the authoritative project map.
-
-## Root Files
-
-- `.env` — ignored local environment overrides; never commit credentials or session material.
-- `.env.example` — safe development configuration placeholder.
-- `.gitignore` — repository ignore rules.
-- `AGENTS.md` — root-level agent instructions and context entry point.
-- `CHANGELOG.md` — release history.
-- `CONTRIBUTING.md` — contribution and security-boundary guidance.
-- `LICENSE` — Apache-2.0 license.
-- `README.md` — repository orientation and product summary.
-- `SECURITY.md` — security disclosure and credential-handling policy.
-- `jsconfig.json` — JavaScript and JSDoc type-check configuration.
-- `package-lock.json` — npm dependency lockfile.
-- `package.json` — package metadata, TeqFW namespace mapping, and project scripts.
-- `types.d.ts` — package-level ambient type map.
-
-## Boundary Definition
-
-- `ctx/` is the authoritative project cognitive context.
-- `src/` and `test/` are implementation and verification areas, not sources of product meaning.
-- `.env` and ignored local directories may contain development state but never authoritative project meaning.
+Context stays versioned with the package and outside the published npm artifact.

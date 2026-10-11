@@ -3,6 +3,8 @@
 - Path: `ctx/docs/architecture/supervision.md`
 - Changed: `20260821`
 
+> Historical PDE v1 context, retained for migration evidence. Applies to `v0.x`, not the browser implementation in `main`. Current authority: `product/next-iteration.md` and `architecture/migration/overview.md` under `ctx/docs/`.
+
 ## Human-Agent Supervision Principle
 
 Humans own architecture direction, authority boundaries, and unresolved security decisions.

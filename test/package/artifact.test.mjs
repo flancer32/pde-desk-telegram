@@ -1,27 +1,25 @@
+import test from 'node:test';
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
 import {readFile} from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
-import test from 'node:test';
-
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const manifest = JSON.parse(await readFile(new URL('../../package.json', import.meta.url), 'utf8'));
 
-test('actual package artifacts preserve runtime namespace and exclude development/private state', () => {
-    const [artifact] = JSON.parse(execFileSync('npm', ['pack', '--dry-run', '--json'], {cwd: root, encoding: 'utf8'}));
-    const paths = artifact.files.map((/** @type {{path: string}} */ file) => file.path);
-    assert.equal(manifest.teqfw.namespaces, undefined);
-    const [mapping] = manifest.teqfw.fw.di.namespaces;
-    assert.equal(mapping.ext, '.mjs');
-    assert.equal(mapping.path, './src');
-    assert.ok(paths.includes('src/Api/Desk.mjs'));
-    assert.ok(paths.includes('src/Lifecycle.mjs'));
-    for (const entry of paths) {
-        assert.ok(!/^(ctx|test|node_modules|var|\.agents|\.codex|\.github)\//.test(entry), entry);
-        assert.ok(!/(^|\/)\.env(\.|$)/.test(entry) || entry === '.env.example', entry);
-        assert.ok(!entry.endsWith('.tgz'), entry);
+test('actual artifact exposes only the new package and no private state/legacy integration', () => {
+    const [artifact] = JSON.parse(execFileSync('npm', ['pack', '--dry-run', '--json', '--cache', '/tmp/pde-telegram-npm-cache'], {cwd: root, encoding: 'utf8'}));
+    const paths = artifact.files.map(file => file.path);
+    for (const file of ['src/Adapter.mjs', 'src/Session.mjs', 'src/Cli/Plugin.mjs', 'web/init.mjs', 'web/connect.mjs', 'web/authorization.mjs', 'types.d.ts']) assert.ok(paths.includes(file), file);
+    assert.equal(manifest.teqfw.pde.desk, 'telegram');
+    assert.equal(manifest.teqfw.fw.cli.plugin, 'Pde_Desk_Telegram_Cli_Plugin$');
+    for (const file of paths) {
+        assert.ok(!/^(ctx|test|node_modules|var|\.agents|\.codex)\//.test(file), file);
+        assert.ok(!/(^|\/)\.env/.test(file), file);
+        assert.ok(!/src\/(Adapter\/|Service\/|Web\/|Config|Lifecycle|Api\/)/.test(file), file);
     }
-    for (const dependency of Object.keys({...manifest.dependencies, ...manifest.peerDependencies})) {
-        assert.ok(!/^@flancer32\/pde-prt-/.test(dependency), dependency);
+    for (const name of Object.keys({...manifest.dependencies, ...manifest.peerDependencies})) {
+        assert.ok(!/^@flancer32\/pde-(prt|hub|runtime)/.test(name), name);
+        assert.notEqual(name, '@flancer32/pde-sdk');
+        assert.ok(!['tdl', 'prebuilt-tdlib', 'qrcode'].includes(name), name);
     }
 });

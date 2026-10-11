@@ -5,7 +5,7 @@
 
 ## Purpose
 
-Record migration boundaries while preserving working prior-iteration integration.
+Record the migration from the retained `v0.x` Desk to the browser Adapter in `main`.
 
 ## Level Map
 
@@ -14,5 +14,5 @@ Record migration boundaries while preserving working prior-iteration integration
 
 ## Level Boundary
 
-Refines architecture migration obligations; does not define a new public Adapter API.
+Refines migration obligations using the accepted public SDK Desk API; does not redefine that API.
 Read the next-iteration product boundary before editing.

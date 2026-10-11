@@ -3,6 +3,8 @@
 - Path: `ctx/docs/architecture/structure.md`
 - Changed: `20260915`
 
+> Historical PDE v1 context, retained for migration evidence. Applies to `v0.x`, not the browser implementation in `main`. Current authority: `product/next-iteration.md` and `architecture/migration/overview.md` under `ctx/docs/`.
+
 ## Current Blocks
 
 - **Shared Desk-operation boundary** — public facade declares `Operation Descriptor` values with operation ID, schemas, and handlers receiving Desk Invocation. Two-argument `execute(operation, input)` is transitional local compatibility.

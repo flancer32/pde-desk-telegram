@@ -1,0 +1,108 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {connect} from '../../web/connect.mjs';
+import * as init from '../../web/init.mjs';
+
+function fixture() {
+    const actions = [];
+    let owned = false, attached = false;
+    const locks = {async request(name, options, callback) {
+        assert.equal(name, 'pde-telegram-desk'); assert.deepEqual(options, {ifAvailable: true});
+        if (owned) return callback(null);
+        owned = true; actions.push('lock');
+        try {return await callback({});} finally {owned = false; actions.push('unlock');}
+    }};
+    const session = {isReady: () => attached, attach: () => {attached = true; actions.push('attach');}, detach: () => {attached = false; actions.push('detach');}};
+    const client = {start: async () => {actions.push('authorize');}, getMe: async () => ({id: 123}), destroy: async () => {assert.equal(owned, true); actions.push('destroy');}};
+    const ui = {ask: async () => '', status: () => {}, feedback: () => {}, connected: () => {actions.push('identity');}};
+    const options = /** @type {*} */ ({locks, session, config: {apiId: 1, apiHash: 'generated-config-marker', phone: ''}, ui, createClient: async () => client});
+    return {actions, session, client, options, owned: () => owned};
+}
+
+test('browser declaration stays declarative and setup keeps lock through authorized lifetime/teardown', async () => {
+    assert.deepEqual(init.namespaces, [{prefix: 'Pde_Desk_Telegram_', target: './src/', defaultExt: '.mjs'}]);
+    assert.equal(init.adapter, 'Pde_Desk_Telegram_Adapter$');
+    const f = fixture(); const handle = await connect(f.options);
+    assert.deepEqual(f.actions, ['lock', 'authorize', 'identity', 'attach']);
+    assert.equal(f.owned(), true); assert.equal(f.session.isReady(), true);
+    await handle.close(); await handle.close();
+    assert.deepEqual(f.actions, ['lock', 'authorize', 'identity', 'attach', 'detach', 'destroy', 'unlock']);
+});
+
+test('contending tab cannot construct a Telegram client or replace an active session', async () => {
+    const f = fixture(); const handle = await connect(f.options);
+    let created = false;
+    await assert.rejects(connect({...f.options, session: {isReady: () => false}, createClient: async () => {created = true; return f.client;}}), {code: 'unavailable'});
+    assert.equal(created, false); assert.equal(f.session.isReady(), true);
+    await assert.rejects(connect(f.options), {code: 'unavailable'});
+    await handle.close();
+});
+
+test('failed authentication destroys the client before releasing lock and omits upstream error data', async () => {
+    const f = fixture(); f.client.start = async () => {throw new Error('generated-private-marker');};
+    await assert.rejects(connect(f.options), (/** @type {*} */ error) => error.code === 'unavailable' && !error.message.includes('marker'));
+    assert.deepEqual(f.actions, ['lock', 'destroy', 'unlock']);
+    assert.equal(f.session.isReady(), false);
+});
+
+test('missing locks refuses setup without a client; teardown failures remain sanitized', async () => {
+    const f = fixture();
+    await assert.rejects(connect({...f.options, locks: undefined}), {code: 'unavailable'});
+    assert.deepEqual(f.actions, []);
+    f.client.destroy = async () => {throw new Error('generated-private-marker');};
+    const handle = await connect(f.options);
+    await assert.rejects(handle.close(), (/** @type {*} */ error) => error.code === 'unavailable' && !error.message.includes('marker'));
+    assert.equal(f.owned(), false); assert.equal(f.session.isReady(), false);
+});
+
+test('cancelling a pending human challenge destroys client before unlocking, permits a fresh attempt', async () => {
+    const f = fixture();
+    const controller = new AbortController();
+    let requested;
+    const phoneRequested = new Promise(resolve => {requested = resolve;});
+    f.options.ui.ask = () => {requested(); return new Promise(() => {});};
+    f.client.start = async params => {await params.phone();};
+    const pending = connect({...f.options, signal: controller.signal});
+    await phoneRequested; controller.abort();
+    await assert.rejects(pending, {code: 'cancelled'});
+    assert.deepEqual(f.actions, ['lock', 'destroy', 'unlock']);
+    f.client.start = async () => {};
+    const next = await connect(f.options); await next.close();
+    assert.equal(f.owned(), false);
+});
+
+test('abort after authorization disables invocation immediately and performs teardown', async () => {
+    const f = fixture(), controller = new AbortController();
+    const connection = await connect({...f.options, signal: controller.signal});
+    controller.abort();
+    assert.equal(f.session.isReady(), false);
+    await connection.close();
+    assert.equal(f.owned(), false);
+});
+
+test('Telegram logout detaches before revocation and closes client on success or uncertain failure', async () => {
+    for (const fails of [false, true]) {
+        const f = fixture();
+        f.client.logOut = async () => {
+            assert.equal(f.session.isReady(), false); assert.equal(f.owned(), true);
+            f.actions.push('logout');
+            if (fails) throw new Error('generated-private-marker');
+        };
+        const connection = await connect(f.options);
+        if (fails) await assert.rejects(connection.logout(), {code: 'execution_failed'});
+        else await connection.logout();
+        assert.deepEqual(f.actions.slice(-4), ['detach', 'logout', 'destroy', 'unlock']);
+        assert.equal(f.owned(), false);
+        await assert.rejects(connection.logout(), {code: 'unavailable'});
+    }
+});
+
+
+test('aborting a stalled logout completes local teardown without claiming remote revocation', async () => {
+    const f = fixture(), controller = new AbortController();
+    f.client.logOut = () => new Promise(() => {});
+    const connection = await connect({...f.options, signal: controller.signal});
+    const logout = connection.logout(); controller.abort();
+    await assert.rejects(logout, {code: 'execution_failed'});
+    await connection.close(); assert.equal(f.owned(), false);
+});

@@ -23,6 +23,8 @@ Does not define transport, DTOs, authorization evaluator internals, persistence,
 
 ## Local Rules
 
+- `overview.md` and `next-iteration.md` define the current browser scope. Other documents explicitly marked historical apply to `v0.x`; their legacy Owner/Resource Connection rules do not govern new Adapter code.
+
 - Keep Capability availability, implementation coverage, and Owner-controlled permission distinct.
 - Treat Owner Session, trusted Client/OAuth access, Delegation, Owner Resource Connection, and Telegram credential/session as distinct concerns.
 - A current `resourceConnection` selects an Owner Resource Connection; it is not Client identity, OAuth token, Delegation, or credential.

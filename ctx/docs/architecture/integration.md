@@ -3,6 +3,8 @@
 - Path: `ctx/docs/architecture/integration.md`
 - Changed: `20260915`
 
+> Historical PDE v1 context, retained for migration evidence. Applies to `v0.x`, not the browser implementation in `main`. Current authority: `product/next-iteration.md` and `architecture/migration/overview.md` under `ctx/docs/`.
+
 ## Package Boundaries
 
 - **`@flancer32/pde-sdk`** — shared type-only operation ID, descriptor Capability/Resource metadata, trusted Client context, Owner Resource Connection selector, and safe Desk Invocation contracts.

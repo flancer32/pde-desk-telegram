@@ -1,171 +1,125 @@
-# Personal Digital Embassy — Telegram Desk
+# @flancer32/pde-desk-telegram
 
-## Next-iteration status
+Browser-local Telegram Resource Adapter for PDE v2. `main` starts the new implementation;
+`v0.x` preserves the previous Node/TDLib/Bot API Desk at `73ab307b157a911b3e8fca541c9195ae39096390`.
+The browser Adapter and PRT integration are implemented; live-account acceptance remains pending.
 
-Repository identity remains `pde-desk-telegram`. This package retains its working previous-iteration Desk API; it is not yet conformant to the undefined `pde-sdk-desk` Adapter API. The canonical namespace `Pde_Desk_Telegram_` is retained. Read [product boundary](ctx/docs/product/next-iteration.md) and [migration obligations](ctx/docs/architecture/migration/overview.md) before adopting or extending the new family. Existing integration instructions below describe the retained implementation.
+The implemented Adapter uses public SDK Desk API v1 (`describe`, `subscribe`, `isAvailable`, `invoke`).
+It declares Adapter Code `telegram` with identity, bounded chat/history reads and plain-text sending.
+`get_me` takes `{}` and returns `{userId, firstName?, lastName?, username?}`. Output is direct bounded JSON, not the previous
+Desk outcome envelope. Temporary session loss changes Availability; it does not remove Capability.
 
+## Browser setup
 
-`@flancer32/pde-desk-telegram` is a TeqFW **Telegram Desk** for Personal Digital Embassy.
-A Desk represents a coherent Telegram integration and exposes related Operations and Person-configurable Capabilities.
-It is not an MCP tool, AI assistant, PDE Runtime, OAuth Authorization Server, or global authorization service.
+Resolve `Pde_Desk_Telegram_Adapter$` and `Pde_Desk_Telegram_Session$` in the same browser DI Container.
+The package initializer at `/desk/telegram/init.mjs` exports declarative namespace mappings and
+an Adapter candidate. PRT owns persisted enablement and per-Binding Exposure. Installation grants no access.
 
-## PDE boundary
+`web/connect.mjs` adapts the [browser POC](https://github.com/flancer32/pde-poc-desk-tg-web/tree/e49e9c1d754820ebaafb7c5c19737c12239e1b21).
+The host supplies `{apiId, apiHash, phone}` and an in-memory UI with `ask`, `status`, `feedback`,
+and `connected` callbacks. `connect({session, config, ui})` restores/authorizes mtcute under the origin
+Web Lock `pde-telegram-desk`, attaches it after success and returns `{close}`. `close()` detaches the
+session and destroys the client before releasing the lock; it preserves IndexedDB for later reuse.
+`signal` cancels setup even while a phone/code/password callback is pending. The returned handle also
+provides `logout()`, which detaches before revocation and always tears down the client.
+The PRT setup UI must clear code/password fields and close the handle when ending the setup owner.
+It must render all identity text through text nodes. Setup is local human interaction, never an Operation.
 
-PDE Runtime authenticates the represented Person for a Person Session and handles the delegated-access boundary.
-For each protected request, Runtime validates the access token, establishes trusted Client context, selects one authority layer, requires this Desk's authorization decision, and invokes an Operation only on allow.
-An access token is not a Delegation; a current Delegation can change or be revoked independently of token lifetime.
+Session/authorization keys stay in mtcute's `pde-telegram-desk` IndexedDB database at this origin.
+Use HTTPS or localhost with Web Crypto, IndexedDB, WebAssembly, WebSocket and Web Locks.
+Missing Web Locks refuses setup; no unsafe multi-tab fallback exists. One account is supported.
+TDLib state is not imported; explicitly authorize the browser account again. Browser-close destroys
+in-memory state but is not Telegram logout. Clearing site data affects the whole PRT and its Bindings.
 
-Trusted Client identity is established by Runtime from a validated access token; Runtime is not limited to one local Client-registration workflow.
-This package currently does not implement Person authentication/Session, Client identity, OAuth, token validation, Delegation/revocation storage, audit, or Runtime enforcement.
-Its public DI facade can be called directly by a trusted host or tests; that is a package fact, not proof that an untrusted Client has passed Runtime authorization.
-A consuming Runtime must validate Client access and enforce this Desk's
-authorization decision before invoking an Operation.
+The Node CLI plugin only mounts allowlisted browser-safe modules; it does not authorize Telegram.
+The package also mounts pinned npm ESM/WASM dependencies below `/desk/telegram/vendor/`.
+`web/setup.mjs` exports `createSetup({root, container})`; the optional `setup` declaration in the initializer
+lets PRT App mount it with its existing browser Container. The current PRT App includes the import map,
+per-Desk local setup mounting, public-asset caching and explicit Telegram storage deletion during full PRT reset.
+The form takes application API ID/hash locally; they must be re-entered after reload, while the saved
+Telegram session avoids ordinary phone/code/password authorization. The POC's unauthenticated `/runtime-config` endpoint is not copied.
+The API hash delivered to JavaScript cannot be treated as a server-protected secret.
 
-Telegram account selection is private Desk configuration. It is not Client identity, an OAuth token, a Delegation, or a Telegram credential, and Runtime never receives it.
+## Boundaries and progress
 
-## Current operations
+Hub owns Invoker OAuth/MCP and Permission. PRT owns local Adapter hosting, Exposure and dispatch.
+Adapter owns Resource execution and validates its inputs/results. SDK Core/Desk provide public contracts;
+this package has no Hub/PRT implementation dependency or legacy SDK Registry requirement.
 
-This executable slice implements eight Operations:
+One account is supported; there is no multi-account selector, background queue or dedicated worker.
+Real Chromium checks verify ESM/WASM loading, setup cancellation, transient-input clearing and native
+storage restoration with a deterministic provider. An assembled actual Hub/browser PRT test also verifies
+OAuth/Permission, qualified and merged MCP `get_me`, deny/prune/non-restoration and closed-session refusal.
+These do not prove live Telegram authorization; live-account acceptance remains pending.
+See the [migration plan and package analysis](ctx/docs/architecture/migration/overview.md) for staged work,
+acceptance criteria, failure semantics and rollback limits.
 
-- `telegram.account.getMe`
-- `telegram.contact.list` (TDLib user connections only)
-- `telegram.chat.list` (TDLib user connections only)
-- `telegram.chat.get` (TDLib user connections only)
-- `telegram.chat.search` (TDLib user connections only)
-- `telegram.chat.history` (TDLib user connections only)
-- `telegram.message.get` (TDLib user connections only)
-- `telegram.message.send`
+## Operations and access
 
-The package is a milestone toward broader Telegram integration, not a permanent limit on Telegram Capabilities.
+| Operation | Input | Result |
+| --- | --- | --- |
+| `get_me` | `{}` | `{userId, firstName?, lastName?, username?}` |
+| `list_chats` | `{limit: 1..20, cursor?}` | `{chats: [{chatId, kind, title}], nextCursor?}` |
+| `get_chat` | `{chatId}` | `{chatId, kind, title}` |
+| `get_chat_history` | `{chatId, limit: 1..10, beforeMessageId?}` | `{messages: [{messageId, chatId, date, text}], nextBeforeMessageId?}` |
+| `send_message` | `{chatId, text}` | `{status: "confirmed", chatId, messageId}` or `{status: "uncertain", chatId}` |
 
-## TeqFW integration
+Use canonical signed decimal Telegram IDs as strings, including negative group/channel IDs. Usernames,
+leading zeros and unsafe integers are rejected. `get_chat` accepts private peers as well as group/channel chats.
+History returns descending message IDs, UTC dates and text only; media bodies are excluded. Messages
+longer than 4096 code points or malformed/cross-chat results fail rather than returning truncated data.
+The public SDK JSON size cap also applies. A full final page may yield one extra empty page.
+Discovery includes archived and pinned dialogs in provider order; opaque cursors expire on teardown or after
+64 retained pages. They never contain Telegram access hashes; offsets remain in browser memory.
 
-The plugin publishes DI namespace `Pde_Desk_Telegram_`.
-A trusted TeqFW host can resolve `Pde_Desk_Telegram_Api_Desk$`:
+`get_chat`, `get_chat_history` and `send_message` declare scalar `chatId` membership. Set both local
+Exposure and Hub Permission to the intended IDs, for example `["123456"]`. **`list_chats` discovers the
+whole account**: allow it separately only if sharing any chat ID/title is intended; it has no per-chat filter.
 
-```js
-const desk = await container.get('Pde_Desk_Telegram_Api_Desk$');
-const contribution = desk.contribution();
-// Runtime registers `contribution`, invokes its authorize callback with one
-// selected authority layer, and calls an Operation handler with input only after allow.
-```
-
-The Desk declares Operations plus Capabilities such as `telegram.messages.send`. The Person configures a send Permission with allowed chat IDs; `authorize` compares the requested `input.chatId` with that private Permission data.
-`telegram.contact.list` has no input. It returns normalized contact user profiles from a TDLib user connection; Bot API connections report `TELEGRAM_CAPABILITY_UNSUPPORTED`.
-Chat and message reads use TDLib user connections only: `telegram.chat.list` and `telegram.chat.search` use `telegram:chat:*`; `telegram.chat.get`, `telegram.chat.history`, and `telegram.message.get` use `telegram:chat:<chatId>`. Their successful chat DTO is `{chatId, type, title}`, where `type` is `private`, `basicGroup`, `supergroup`, `channel`, or (when present) `secret`.
-`telegram.chat.list` accepts optional `limit` (1–100, default 50), loads the TDLib main chat list, and returns its currently known ordered chats. `telegram.chat.search` requires a non-empty `query` and searches TDLib-known chats by title/display name; it does not perform a general public-directory search. `telegram.chat.history` accepts `chatId`, optional `beforeMessageId`, and optional `limit` (1–100, default 50). Messages are newest first; use returned `nextBeforeMessageId` as the next request's `beforeMessageId`. Each normalized history message has `chatId`, `messageId`, Unix-second `date`, and `contentType`; sender IDs and `text` are present only when TDLib provides them. A replying message may additionally include `replyTo` with the replied message's `chatId` and `messageId`, plus the exact selected `quote` when Telegram provides one. History does not include the full parent text; request it explicitly with `telegram.message.get` when needed. `telegram.message.get` accepts `chatId` and `messageId` and returns one normalized message, including its text or media caption when available, without downloading binary media.
-Canonical descriptor handlers return `{operation, status, result?, error?}`. A successful contact outcome has `result.totalCount` and `result.contacts`; every contact has a required stable `userId` and optional public profile fields.
-For `telegram.message.send`, the concrete `chatId` remains explicit Operation input and is validated and authorized by the Desk. Message text can stay plain or use Telegram `parseMode` (`Markdown`, `MarkdownV2`, or `HTML`) or a `entities` array; the two formatting methods cannot be combined. Entity `offset` and `length` count UTF-16 code units, as required by TDLib. Supported entities include bold, italic, underline, strikethrough, spoiler, block quotes, code/preformatted text, text links, user mentions, and custom emoji. The Desk validates entity types, parameters, text ranges, and Unicode boundaries before dispatch.
-Runtime may project an operation as an MCP tool, but an MCP tool list never authorizes it.
-The Desk validates operation input, authorizes it from the selected authority layer,
-uses its private TDLib or Bot API configuration, and does not expose raw
-adapters or session material. Rich formatting is part of the authorized send
-input and cannot change the selected chat or the Person-configured chat scope.
-`execute(operation, input)` without invocation remains a transitional local-harness compatibility path.
-
-### Chat examples
-
-```js
-const chats = await desk.execute('telegram.chat.list', {limit: 20}, invocation);
-const found = await desk.execute('telegram.chat.search', {query: 'Project', limit: 10}, invocation);
-const history = await desk.execute('telegram.chat.history', {
-    chatId: found.result.chats[0].chatId,
-    limit: 50,
-}, invocation);
-const next = history.result.nextBeforeMessageId
-    ? await desk.execute('telegram.chat.history', {
-        chatId: history.result.chatId,
-        beforeMessageId: history.result.nextBeforeMessageId,
-        limit: 50,
-    }, invocation)
-    : undefined;
-const parent = history.result.messages[0]?.replyTo?.messageId
-    ? await desk.execute('telegram.message.get', {
-        chatId: history.result.messages[0].replyTo.chatId ?? history.result.chatId,
-        messageId: history.result.messages[0].replyTo.messageId,
-    }, invocation)
-    : undefined;
-
-const text = 'Daily digest\nThe body hidden by Telegram\n#daily_digest';
-const spoilerStart = text.indexOf('The body');
-const spoilerEnd = text.indexOf('\n#daily_digest');
-const digest = await desk.execute('telegram.message.send', {
-    chatId: found.result.chats[0].chatId,
-    text,
-    entities: [{type: 'spoiler', offset: spoilerStart, length: spoilerEnd - spoilerStart}],
-}, invocation);
-```
-
-Keep the visible title and hashtag outside the spoiler range. Offsets and
-lengths use UTF-16 code units, the same unit as JavaScript string `length` and
-`slice`. `parseMode` accepts Telegram's `Markdown`, `MarkdownV2`, or `HTML`
-parser modes when markup input is more convenient. With `entities`, provide
-plain text and explicit `{type, offset, length, ...}` ranges.
-
-## Trusted Telegram setup
-
-The package uses DI-resolved `tdl@8.1.0` and `prebuilt-tdlib@0.1008066.0` on Ubuntu.
-TDLib application credentials and persistent database/files directories are trusted-side configuration.
-They never appear in Desk operation input/output or normal logs.
-
-The package contributes a Person-protected setup page at `/desk/telegram/` when hosted by
-`@flancer32/pde-runtime`. Runtime protects the page, its static assets, and the
-same-origin setup API with the Person Session; unsafe API methods require the
-Person CSRF token. Start authorization from that page, scan the server-rendered
-QR image in Telegram, and submit a 2FA password only if TDLib requests it.
-
-The setup handlers run after Runtime's `Pde_Runtime_Web_Handler_DeskGuard` and
-consume only the opaque `context.data.ownerSessionKey` for Principal setup
-requests. They do not resolve Runtime sessions or implement CSRF themselves.
-Delegation editor resources use Runtime's separate registered-editor boundary;
-the generic Principal or Delegate configuration endpoints complete the
-one-shot configuration session.
-
-The Telegram QR link/token, Telegram application credentials, 2FA password,
-login codes, authorization keys, reusable TDLib session state, Owner-session
-data, and private storage paths are secrets. They stay on the trusted server
-side and must never appear in browser JavaScript or markup, URLs, browser
-storage, logs, audit records, JSON, SSE, fixtures, or documentation examples.
-The Desk generates QR images on the server and never calls an external QR
-generator. TDLib can refresh its QR link at any time; the Desk publishes a new
-opaque revision immediately. No minimum QR lifetime is guaranteed until a
-real Test DC/Production acceptance measurement proves one.
-
-This setup authenticates the Telegram user session. It is not PDE Person
-authentication, OAuth Client authorization, token issuance, Delegation, or
-delegated Capability execution.
-
-Use separate Test DC and Production database/files directories configured on
-the trusted host. Keep `.env` and all private state local and out of Git.
-`PDE_DESK_TELEGRAM__TEST_BOT_TOKEN`, test chat IDs, and TDLib state are secrets/configuration, never Client identities or operation inputs.
-
-Install the standalone validator/context CLI versions pinned in [verification setup](ctx/docs/code/testing.md) before running checks. `npm ci` installs this package's runtime and test/type dependencies.
+Send plain text of at most 4096 UTF-16 code units, with link previews disabled. The Adapter calls mtcute
+once; its transport may retry the same request with the same Telegram random ID. An acknowledgment must
+match target/text before `confirmed`. Abort, session closure, deadline, mismatched acknowledgment or
+provider failure after dispatch return `uncertain`. A lost Hub reply or generic host timeout is also
+uncertain: inspect history manually before deciding on another send, never automatically resend.
+Repeated invocation IDs and more than 128 sends during a single attached client lifetime are refused.
+This is in-memory replay protection, not durable idempotency across browser restarts. Cancellation is
+not proof that Telegram did not send. Invocation IDs remain host correlations, not caller-supplied access.
 
 ## Verification
 
-| Command | Scope | External side effects |
-| --- | --- | --- |
-| `npm test` | deterministic unit, component, plugin/DI and artifact tests with fake TDLib | none |
-| `npm run test:plugin` | TeqFW namespace registry and DI resolution | none |
-| `npm run test:integration` | real TDLib and Telegram Test DC, when configured | Test DC message |
-| `npm run test:acceptance` | explicit Bot API and Production host → plugin → Desk smoke tests | configured test message |
-| `npm run typecheck` | JavaScript/JSDoc checks | none |
-| `npm run check:esm` | TeqFW ESM structure | none |
+```sh
+npm ci --ignore-scripts
+npm test
+npm run typecheck
+npm run check:context
+npm run check:topology
+npm run check:esm
+```
 
-Skipped real Telegram tests are not successful Telegram verification.
-Desk tests prove its Telegram-specific contract only.
-Runtime integration tests cover Person authentication/session, OAuth, token
-validation, Delegation, revocation, and Desk-decision enforcement.
+Deterministic tests cover SDK/DI composition, bounded identity projection, stale in-flight calls,
+availability changes, lock ownership, setup failure cleanup and secret-free errors. Browser-profile
+tests use injected clients/locks in Node; they do not prove native browser storage or Telegram login.
+Real browser/Telegram acceptance remains explicit human work. No live Telegram call is made by `npm test`.
 
-## Security boundary
+## Live-account acceptance (human-run)
 
-Telegram application credentials, login codes, 2FA passwords, authorization keys, and reusable TDLib session state remain inside the trusted Desk/host side.
-The TDLib persistent database contains reusable Telegram session material and must be stored only on a trusted host.
-The Desk accepts explicit operation data only (stable IDs, bounded limits, search query, message text, and supported formatting ranges). Contact listing returns stable user IDs and public profile fields only; chat and history reads return normalized DTOs rather than raw TDLib objects. History reply metadata is intentionally bounded to parent identifiers and an exact Telegram quote; full parent text/captions are returned only by the explicit message-read operation.
-Clients and AI-visible integrations never receive these secrets merely because they invoke a PDE Capability.
+Run the PRT host on a stable localhost/HTTPS origin and keep the page open. Complete local PRT setup,
+enable `telegram`, open its Desk page and enter your own application API ID/hash there. Authenticate
+locally; never copy a login code or password into chat, command arguments, logs or an Invocation.
+Check the displayed account; reload, re-enter application configuration and confirm that saved
+authorization restores without another phone/code/password challenge. Connecting does not grant PDE access.
 
-## License
+Pair a Hub and grant only `get_me` first in both local Exposure and the human Hub Permission. Call its
+qualified Tool `<binding>.telegram.get_me` (or `telegram.get_me` in merged presentation). Check that the
+returned userId matches the local account. Restrict `get_chat` and `get_chat_history` to that userId string
+in both controls, then read that private peer/Saved Messages. Grant `list_chats` separately only when
+account-wide discovery is intended. Avoid returning real history into public test logs or fixtures.
 
-Apache-2.0.
+**Only after explicit owner approval**, restrict `send_message` to the same userId in both controls and
+make exactly one call with `{chatId: "<your-userId>", text: "PDE v2 Telegram integration check"}`.
+Check `confirmed`/messageId and the actual Saved Messages entry in Telegram. For uncertain/timeout/lost
+reply, check Telegram manually and do not repeat automatically. Remove the send Exposure/grant afterward.
+Check ordinary Close versus confirmed Logout independently; reset deletes local storage and is not proof
+of remote revocation. Record only browser/library versions and pass/fail outcomes, never keys or raw history.
 
-The required package-root `npm run check:esm` currently fails on retained type maps; see [validator issue #46](https://github.com/flancer32/skill-teqfw-esm-validator/issues/46). Adapter APIs remain unchanged. Source-only ESM, type, topology, context and deterministic test results are reported separately.
+Automatic checks deliberately do not perform this live login or controlled external send.

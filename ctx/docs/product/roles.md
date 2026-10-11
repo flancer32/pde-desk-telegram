@@ -3,6 +3,8 @@
 - Path: `ctx/docs/product/roles.md`
 - Changed: `20260821`
 
+> Historical PDE v1 context, retained for migration evidence. Applies to `v0.x`, not the browser implementation in `main`. Current authority: `product/next-iteration.md` and `architecture/migration/overview.md` under `ctx/docs/`.
+
 ## PDE / Desk Boundary
 
 PDE Runtime owns the complete access decision.

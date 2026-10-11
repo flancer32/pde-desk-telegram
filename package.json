@@ -1,7 +1,7 @@
 {
   "name": "@flancer32/pde-desk-telegram",
-  "version": "0.1.0",
-  "description": "Telegram Desk for a Personal Digital Embassy.",
+  "version": "0.2.0-dev.0",
+  "description": "Browser-local Telegram Resource Adapter for PDE v2.",
   "type": "module",
   "repository": {
     "type": "git",
@@ -17,20 +17,20 @@
     "desk",
     "telegram",
     "teqfw",
-    "nodejs"
+    "browser",
+    "mtproto"
   ],
   "types": "types.d.ts",
   "files": [
-    "skills/pde-desk-telegram/",
     "src/",
     "web/",
-    ".env.example",
-    "CHANGELOG.md",
+    "skills/pde-desk-telegram/",
     "README.md",
+    "CHANGELOG.md",
     "types.d.ts"
   ],
   "engines": {
-    "node": ">=20"
+    "node": ">=22"
   },
   "teqfw": {
     "fw": {
@@ -44,36 +44,37 @@
         ]
       },
       "cli": {
-        "plugin": "Pde_Desk_Telegram_Lifecycle$"
+        "plugin": "Pde_Desk_Telegram_Cli_Plugin$"
       }
+    },
+    "pde": {
+      "desk": "telegram"
     }
   },
   "scripts": {
-    "test:unit": "find test/unit -name '*.test.mjs' -print0 | xargs -0 node --test",
-    "test:plugin": "find test/plugin -name '*.test.mjs' -print0 | xargs -0 node --test",
-    "test:integration": "find test/integration -name '*.test.mjs' -print0 | xargs -0 node --test",
-    "test:acceptance": "find test/acceptance -name '*.test.mjs' -print0 | xargs -0 node --test",
-    "test": "npm run test:unit && npm run test:component && npm run test:plugin && npm run test:package",
+    "test": "npm run test:unit && npm run test:plugin && npm run test:browser && npm run test:package",
+    "test:unit": "node --test test/unit/*.test.mjs test/unit/Cli/*.test.mjs",
+    "test:plugin": "node --test test/plugin/*.test.mjs",
+    "test:browser": "node --test test/browser/*.test.mjs",
+    "test:package": "node --test test/package/*.test.mjs",
     "typecheck": "tsc -p jsconfig.json --noEmit",
     "check:context": "adsm-ctx validate .",
     "check:topology": "teqfw-platform .",
-    "check:esm": "teqfw-esm-validator .",
-    "test:package": "node --test test/package/*.test.mjs",
-    "test:component": "find test/component -name '*.test.mjs' -print0 | xargs -0 node --test"
+    "check:esm": "teqfw-esm-validator ."
   },
   "dependencies": {
-    "@flancer32/pde-sdk": "github:flancer32/pde-sdk#main",
-    "@teqfw/cfg": "^2.0.0",
-    "@teqfw/cli": "^2.2.0",
-    "@teqfw/di": "^2.9.0",
-    "@teqfw/log": "^2.0.0",
-    "@teqfw/web": "^2.0.0",
-    "prebuilt-tdlib": "0.1008066.0",
-    "qrcode": "^1.5.4",
-    "tdl": "8.1.0"
+    "@flancer32/pde-sdk-core": "git+https://github.com/flancer32/pde-sdk-core.git#main",
+    "@flancer32/pde-sdk-desk": "git+https://github.com/flancer32/pde-sdk-desk.git#main",
+    "@mtcute/web": "0.32.3",
+    "@teqfw/di": "2.11.0",
+    "@teqfw/web": "2.1.1"
   },
   "devDependencies": {
-    "@types/node": "^26.1.1",
+    "@teqfw/cli": "2.5.0",
+    "@types/node": "^24.0.0",
     "typescript": "^5.9.3"
+  },
+  "peerDependencies": {
+    "@teqfw/cli": ">=2.5.0"
   }
 }

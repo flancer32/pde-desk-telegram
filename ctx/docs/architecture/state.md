@@ -3,6 +3,8 @@
 - Path: `ctx/docs/architecture/state.md`
 - Changed: `20260824`
 
+> Historical PDE v1 context, retained for migration evidence. Applies to `v0.x`, not the browser implementation in `main`. Current authority: `product/next-iteration.md` and `architecture/migration/overview.md` under `ctx/docs/`.
+
 ## Package-Owned State
 
 - **Typed configuration** — Telegram connection settings projected from `PDE_DESK_TELEGRAM`; configuration values themselves are not a durable package store.

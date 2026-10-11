@@ -1,5 +1,25 @@
 # Changelog
 
+Browser migration follow-up: bounded `list_chats`, `get_chat`, `get_chat_history` and `send_message`;
+chatId membership declarations, private session cursors, confirmed/uncertain results and replay refusal.
+Live Telegram acceptance remains a separate human check.
+
+## 0.2.0-dev.0 — PDE v2 browser migration foundation
+
+- Preserve the previous package in branch `v0.x` at `73ab307b157a911b3e8fca541c9195ae39096390`.
+- Start a browser-local SDK Desk API v1 Adapter with `telegram.get_me` and safe identity projection.
+- Adapt the mtcute POC authorization callbacks and origin lock lifetime; no POC config server is published.
+- Replace TDLib/legacy SDK runtime dependencies with public SDK Core/Desk and pinned mtcute web.
+- Add deterministic SDK/DI, session, browser-profile and artifact verification and the staged migration plan.
+
+## Historical PDE v1 changelog
+
+# Changelog
+
+Browser migration follow-up: bounded `list_chats`, `get_chat`, `get_chat_history` and `send_message`;
+chatId membership declarations, private session cursors, confirmed/uncertain results and replay refusal.
+Live Telegram acceptance remains a separate human check.
+
 ## [Unreleased]
 
 ### Added

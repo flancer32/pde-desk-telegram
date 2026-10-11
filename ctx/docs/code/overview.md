@@ -1,46 +1,27 @@
 # Code Overview
 
 - Path: `ctx/docs/code/overview.md`
-- Changed: `20260821`
+- Changed: `20261011`
 
-## Current Code Boundary
+`src/Adapter.mjs` implements the public SDK Desk contract. `src/Session.mjs` owns the private client seam,
+availability, safe identity/chat/history projection, private cursors and bounded send tracking. `src/Cli/Plugin.mjs` mounts only allowlisted browser modules.
+`web/init.mjs` is declarative. `web/authorization.mjs` adapts the POC's callback flow; `web/connect.mjs`
+creates the mtcute client lazily inside the origin lock and destroys it before lock release.
 
-The package contains native ESM TeqFW components and Runtime-hosted web setup under `src/` and `web/`, with separate Node.js tests under `test/`. `types.d.ts` owns Telegram-specific public/component types only; shared PDE↔Desk types belong to `@flancer32/pde-sdk`.
+`types.d.ts` owns Telegram aliases; public SDK types come from installed SDK Core/Desk. Explicit frozen
+`__deps__` and canonical package namespaces wire DI. No PRT implementation import is needed.
 
-The source package does not implement PDE Owner authentication/Session, trusted Client identity, OAuth, Delegation, or audit.
-In deployed integration Runtime validates token, establishes trusted Client context, and evaluates current Delegation before calling the Desk; direct local facade use is trusted setup/test scaffolding only.
+Attach is trusted local setup after authorization, not an external access decision. Stale in-flight results
+reject after detach/replacement. Optional identity keys are omitted; only safe integer IDs are stringified.
+Unknown/expired/aborted invocations refuse before execution; expired completion is not returned as success.
+Unexpected mtcute errors become fixed codes/messages, without raw error payloads. Read results reject after detach/replacement. Send dispatch uses one mtcute call with an abort signal;
+post-dispatch failure/malformed acknowledgment becomes uncertain. A 250ms reserve precedes host deadline,
+but suspended browsers or lost transport can still produce host timeout: delivery remains uncertain.
+Send acknowledgment requires matching chat/text and a valid message ID. Session teardown cancels pending
+sends. Up to 128 accepted invocation IDs remain in memory without eviction until teardown; replay and
+capacity overflow refuse new effects. This is not durable cross-restart deduplication.
 
-## Source Structure
-
-- `src/Api/Desk.mjs` — public DI-resolved Desk facade.
-- `src/Service/Desk.mjs` — operation descriptors, validation, dispatch, and outcome wrapping.
-- `src/Service/Telegram.mjs` — Telegram adapter normalization and private connection selection.
-- `src/Service/ResourceConnectionRouter.mjs` — ephemeral Resource Connection binding and capability routing; the configured TDLib user adapter is registered as the default `telegram:primary` connection and is selected when an invocation omits `resourceConnection`.
-- `src/Adapter/BotApi.mjs` — minimal Bot API `getMe`/`sendMessage` adapter over built-in `fetch`; contact/chat reads are not supported by Bot API bindings.
-- `src/Adapter/Tdlib.mjs` — TDLib client creation, authorization readiness, known-chat update view, command calls, update correlation, and cleanup.
-- `src/Bridge/Tdl.mjs` — lazy Node.js bridge configuration for `tdl` and `prebuilt-tdlib`.
-- `src/Config.mjs` — typed `@teqfw/cfg` namespace projection.
-- `src/Lifecycle.mjs` — registers the shared Desk contribution, package-owned `/desk/telegram/` static source, protected handlers, bounded-editor component, and shutdown cleanup.
-- `src/Service/Authorization.mjs` — one Owner-bound QR transaction, safe snapshots/revisions, server-side QR rendering, TTL, cancellation, and one-time 2FA forwarding.
-- `src/Web/Handler/Authorization.mjs` — protected API/SSE/image delivery; Runtime's Owner guard runs before it.
-- `src/Web/Handler/Delegation.mjs` — protected selected-chat editor API; Runtime owns Client binding and Delegation persistence.
-- `web/` — package-owned native HTML/ES module/CSS UI; it contains no QR link/token or browser storage.
-
-All DI-managed source modules use explicit canonical `__deps__`, default factory exports, native `.mjs`, and English comments. No custom container, global Telegram client, arbitrary TDLib gateway, or package-owned executable bootstrap exists.
-
-## Code Invariants
-
-- Runtime selects active Delegations by the descriptor's Capability coverage and passes them with public operation input to this Desk's `authorize` callback. Private Telegram connection selection remains a Desk concern and never becomes Runtime authorization input. The two-argument legacy facade is transitional only.
-- The Desk declares five Capabilities: `telegram.account.read`, `telegram.contacts.read`, `telegram.chats.read`, `telegram.history.read`, and `telegram.messages.send`. Only the send Capability has bounded Permission data; its `chatIds` remain opaque to Runtime.
-- `telegram.message.send` accepts only a stable integer chat identifier and non-empty plain text.
-- `telegram.contact.list` accepts no input, uses `telegram:contacts`, and is supported only by TDLib user connections. It returns normalized public user profiles, not raw TDLib objects.
-- Chat list/search use `telegram:chat:*`; chat get/history use exact `telegram:chat:<chatId>`. List/search/history limits are 1–100 with default 50. Chats normalize to required `chatId`, `type`, and `title`; history is newest first and emits only normalized message fields plus optional cursor/sender/text values that TDLib actually provided.
-- A normalized Telegram identity always contains string `userId`. `username`, `firstName`, `lastName`, and `isBot` are optional typed fields: when Telegram does not provide one, the Desk omits its key rather than returning `undefined` or `null`. This keeps Desk output valid against the shared descriptor schema and its MCP projection.
-- JavaScript-safe lossless Telegram identifiers are normalized to strings.
-- Public success requires final message identity, target chat, sender user ID, and exact text from correlated TDLib evidence.
-- Unknown operations, invalid input, malformed adapter results, and unready sessions are deterministic failures.
-- A timeout is `uncertain` and never automatically retries.
-- There is no interactive CLI authorization command. Telegram setup is a Runtime Owner web function and is not an operation, OAuth flow, or delegated Capability.
-- QR links/tokens and 2FA passwords are server-side secrets. Safe JSON/SSE contain only state, opaque monotonic QR revision, safe error code, and safe identity fields.
-- Lifecycle cleanup is idempotent at the adapter boundary and is requested from `onShutdown()` only; web handlers do not close the adapter independently.
-- `testBotToken` is an optional secret credential used only by the explicit Bot API acceptance composition. It is neither a Resource Connection nor public Desk input; Bot API adapter errors redact it and never expose it.
+mtcute 0.32.3 `highlevel/methods/messages/send-text.js` generates randomId once and passes abortSignal
+to `client.call`. Network manager migration retries reuse the request; session-connection re-enqueues
+the same pending serialized RPC data. Transport retry is distinct from starting another sendText call.
+RPC cancellation removes pending/queued work and may ask Telegram to cancel, without proving no effect.

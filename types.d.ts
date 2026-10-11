@@ -1,122 +1,23 @@
+import '@flancer32/pde-sdk-desk';
 declare global {
-  type Pde_Desk_Telegram_Node_FsPromises = typeof import("node:fs/promises");
-  type Pde_Desk_Telegram_Node_Path = typeof import("node:path");
-  type Pde_Desk_Telegram_ErrorData = Readonly<{code: string, message: string}>;
-  type Pde_Desk_Telegram_SafeAuthorizationError = Readonly<{code: string, message: string}>;
-  type Pde_Desk_Telegram_QrAuthorizationOptions = Readonly<{onState: (state: object) => void|Promise<void>}>;
-  type Pde_Desk_Telegram_AuthorizationPasswordResult = Readonly<{accepted: boolean, error?: Pde_Desk_Telegram_ErrorData}>;
-  type Pde_Desk_Telegram_AuthorizationSnapshot = Readonly<{state: string, qrRevision?: number, error?: Pde_Desk_Telegram_ErrorData}>;
-  type Pde_Desk_Telegram_Local_Invocation = Readonly<{resourceConnection?: string}>;
-  type Pde_Desk_Telegram_Config = Readonly<{
-    apiId?: number,
-    apiHash?: string,
-    tdjsonPath?: string,
-    tdlibDirectory?: string,
-    tdlibProfile: 'test-dc'|'production',
-    tdlibDatabaseDirectory?: string,
-    tdlibFilesDirectory?: string,
-    useTestDc: boolean,
-    sendTimeoutMs: number,
-    authorizationTtlSeconds?: number,
-    testBotToken?: string,
-    testChatId?: string,
-    testChannelId?: string,
-    productionAcceptance?: boolean,
-  }>;
-  type Pde_Desk_Telegram_Web_Static = import('./src/Web/Static.mjs').default;
-  type Pde_Desk_Telegram_Web_Handler_Authorization = import('./src/Web/Handler/Authorization.mjs').default;
-  type Pde_Desk_Telegram_Web_Handler_Delegation = import('./src/Web/Handler/Delegation.mjs').default;
-  type Pde_Desk_Telegram_Bridge_Tdl = Readonly<{
-    load: (config: Pde_Desk_Telegram_Config) => Promise<object>,
-  }>;
-  type Pde_Desk_Telegram_Bridge_Tdl_Client = {configure: (options: object) => void};
-  type Pde_Desk_Telegram_Bridge_Tdl_Prebuild = {getTdjson: () => string};
-  type Pde_Desk_Telegram_Adapter_Tdlib = Readonly<{
-    initialize: () => Promise<void>,
-    startQrAuthorization: (options: Pde_Desk_Telegram_QrAuthorizationOptions) => Promise<void>,
-    submitAuthorizationPassword: (password: string) => Promise<Pde_Desk_Telegram_AuthorizationPasswordResult>,
-    cancelAuthorization: () => void,
-    getMe: () => Promise<Pde_Desk_Telegram_Identity>,
-    getContacts: () => Promise<Pde_Desk_Telegram_Contacts_Result>,
-    listChats: (input: Pde_Desk_Telegram_Chat_List_Input) => Promise<Pde_Desk_Telegram_Chat_List_Result>,
-    getChat: (input: Pde_Desk_Telegram_Chat_Get_Input) => Promise<Pde_Desk_Telegram_Chat>,
-    getMessage: (input: Pde_Desk_Telegram_Message_Get_Input) => Promise<Pde_Desk_Telegram_History_Message>,
-    searchChats: (input: Pde_Desk_Telegram_Chat_Search_Input) => Promise<Pde_Desk_Telegram_Chat_List_Result>,
-    getChatHistory: (input: Pde_Desk_Telegram_Chat_History_Input) => Promise<Pde_Desk_Telegram_History_Result>,
-    sendMessage: (input: Pde_Desk_Telegram_Message_Input) => Promise<Pde_Desk_Telegram_DeskOutcome>,
-    getSelfChatId: () => Promise<string>,
-    cleanupAcceptanceMessage: (chatId: string, messageId: string) => Promise<void>,
-    close: () => Promise<void>,
-    isReady: () => boolean,
-  }>;
-  type Pde_Desk_Telegram_Service_Authorization = Readonly<{
-    start: (ownerKey: string) => Promise<Pde_Desk_Telegram_AuthorizationSnapshot>,
-    get: (ownerKey: string) => Pde_Desk_Telegram_AuthorizationSnapshot,
-    subscribe: (ownerKey: string, listener: (snapshot: object) => void) => () => void,
-    qr: (ownerKey: string) => Promise<Buffer>,
-    submitPassword: (ownerKey: string, password: unknown) => Promise<Pde_Desk_Telegram_AuthorizationPasswordResult>,
-    cancel: (ownerKey: string) => void,
-    shutdown: () => void,
-  }>;
-  type Pde_Desk_Telegram_Adapter_Any = Readonly<{
-    getMe: () => Promise<Pde_Desk_Telegram_Identity>,
-    getMessage?: (input: Pde_Desk_Telegram_Message_Get_Input) => Promise<Pde_Desk_Telegram_History_Message>,
-    sendMessage: (input: Pde_Desk_Telegram_Message_Input) => Promise<Pde_Desk_Telegram_DeskOutcome>,
-  }>;
-  type Pde_Desk_Telegram_Adapter_BotApi = Pde_Desk_Telegram_Adapter_Any;
-  type Pde_Desk_Telegram_Identity = Readonly<{userId: string, username?: string, firstName?: string, lastName?: string, isBot?: boolean}>;
-  type Pde_Desk_Telegram_Contacts_Result = Readonly<{totalCount: number, contacts: ReadonlyArray<Pde_Desk_Telegram_Identity>} >;
-  type Pde_Desk_Telegram_Chat_Type = 'private'|'basicGroup'|'supergroup'|'channel'|'secret';
-  type Pde_Desk_Telegram_Chat = Readonly<{chatId: string, type: Pde_Desk_Telegram_Chat_Type, title: string}>;
-  type Pde_Desk_Telegram_Chat_List_Input = Readonly<{limit: number}>;
-  type Pde_Desk_Telegram_Chat_Get_Input = Readonly<{chatId: string}>;
-  type Pde_Desk_Telegram_Chat_Search_Input = Readonly<{query: string, limit: number}>;
-  type Pde_Desk_Telegram_Chat_History_Input = Readonly<{chatId: string, beforeMessageId?: string, limit: number}>;
-  type Pde_Desk_Telegram_Message_Get_Input = Readonly<{chatId: string, messageId: string}>;
-  type Pde_Desk_Telegram_Chat_List_Result = Readonly<{chats: ReadonlyArray<Pde_Desk_Telegram_Chat>}>;
-  type Pde_Desk_Telegram_Reply_To = Readonly<{chatId?: string, messageId?: string, quote?: string}>;
-  type Pde_Desk_Telegram_History_Message = Readonly<{chatId: string, messageId: string, date: number, contentType: string, senderUserId?: string, senderChatId?: string, text?: string, replyTo?: Pde_Desk_Telegram_Reply_To}>;
-  type Pde_Desk_Telegram_History_Result = Readonly<{chatId: string, messages: ReadonlyArray<Pde_Desk_Telegram_History_Message>, nextBeforeMessageId?: string}>;
-  type Pde_Desk_Telegram_Message_Entity = Readonly<{
-    type: 'bold'|'italic'|'underline'|'strikethrough'|'spoiler'|'blockQuote'|'expandableBlockQuote'|'code'|'pre'|'preCode'|'textUrl'|'mentionName'|'customEmoji',
-    offset: number,
-    length: number,
-    url?: string,
-    language?: string,
-    userId?: string,
-    customEmojiId?: string,
-  }>;
-  type Pde_Desk_Telegram_Message_Input = Readonly<{
-    chatId?: unknown,
-    text?: unknown,
-    parseMode?: 'Markdown'|'MarkdownV2'|'HTML',
-    entities?: ReadonlyArray<Pde_Desk_Telegram_Message_Entity>,
-  }>;
-  type Pde_Desk_Telegram_OperationResult = Readonly<{userId?: string, username?: string, firstName?: string, lastName?: string, chatId?: string, messageId?: string, senderUserId?: string, senderChatId?: string, text?: string, totalCount?: number, contacts?: ReadonlyArray<Pde_Desk_Telegram_Identity>, type?: Pde_Desk_Telegram_Chat_Type, title?: string, chats?: ReadonlyArray<Pde_Desk_Telegram_Chat>, messages?: ReadonlyArray<Pde_Desk_Telegram_History_Message>, nextBeforeMessageId?: string, date?: number, contentType?: string, replyTo?: Pde_Desk_Telegram_Reply_To} >;
-  type Pde_Desk_Telegram_DeskOutcome = Readonly<{status: string, result?: Pde_Desk_Telegram_OperationResult, error?: Pde_Desk_Telegram_ErrorData}>;
-  type Pde_Desk_Telegram_Service_Telegram = Readonly<{
-    getMe: () => Promise<Pde_Desk_Telegram_DeskOutcome>,
-    send: (input: object, invocation?: Pde_Desk_Telegram_Local_Invocation) => Promise<Pde_Desk_Telegram_DeskOutcome>,
-    execute: (operation: Pde_Sdk_Operation_Id, input: object, invocation?: Pde_Desk_Telegram_Local_Invocation) => Promise<Pde_Desk_Telegram_DeskOutcome>,
-    executeLegacy: (operation: Pde_Sdk_Operation_Id, input: object) => Promise<Pde_Desk_Telegram_DeskOutcome>,
-  }>;
-  type Pde_Desk_Telegram_Resource_Connection_Router_Binding = Readonly<{
-    kind: 'user'|'bot',
-    adapter: Partial<Pde_Desk_Telegram_Adapter_Any>,
-  }>;
-  type Pde_Desk_Telegram_Service_ResourceConnectionRouter = Readonly<{
-    bind: (resourceConnection: string, binding: Pde_Desk_Telegram_Resource_Connection_Router_Binding) => void,
-    resolve: (resourceConnection: string|undefined, operationId: Pde_Sdk_Operation_Id) => Pde_Desk_Telegram_Adapter_Any,
-    unbind: (resourceConnection: string) => void,
-  }>;
-  type Pde_Desk_Telegram_Service_Desk = Readonly<{
-    operations: () => ReadonlyArray<Pde_Sdk_Operation_Descriptor>,
-    descriptors: () => ReadonlyArray<Pde_Sdk_Operation_Descriptor>,
-    contribution: () => Pde_Sdk_Desk,
-    invoke: (operation: Pde_Sdk_Operation_Id, input: Record<string, unknown>) => Promise<Pde_Desk_Telegram_DeskOutcome>,
-    execute: (operation: Pde_Sdk_Operation_Id, input?: object) => Promise<Pde_Desk_Telegram_DeskOutcome>,
-  }>;
-  type Pde_Desk_Telegram_Api_Desk = Pde_Desk_Telegram_Service_Desk;
+    type Pde_Desk_Telegram_Adapter = import('./src/Adapter.mjs').default;
+    type Pde_Desk_Telegram_Adapter__Class = typeof import('./src/Adapter.mjs').default;
+    type Pde_Desk_Telegram_Cancel = () => void;
+    type Pde_Desk_Telegram_Chat = Readonly<{chatId: string; kind: string; title: string}>;
+    type Pde_Desk_Telegram_ChatPage = {chats: Pde_Desk_Telegram_Chat[]; nextCursor?: string};
+    type Pde_Desk_Telegram_Cli_Plugin = import('./src/Cli/Plugin.mjs').default;
+    type Pde_Desk_Telegram_Cli_Plugin__Class = typeof import('./src/Cli/Plugin.mjs').default;
+    type Pde_Desk_Telegram_Client = {getMe: () => Promise<unknown>; getPeer?: (id: number) => Promise<unknown>;
+        iterDialogs?: (params: Record<string, unknown>) => any;
+        getHistory?: (id: number, params: Record<string, unknown>) => Promise<any[]>;
+        sendText?: (id: number, text: string, params: {abortSignal: AbortSignal; disableWebPreview: boolean}) => Promise<any>};
+    type Pde_Desk_Telegram_Failure = Error & {code: string};
+    type Pde_Desk_Telegram_HistoryPage = {messages: Array<{messageId: string; chatId: string; date: string; text: string}>; nextBeforeMessageId?: string};
+    type Pde_Desk_Telegram_Identity = Readonly<{userId: string; firstName?: string; lastName?: string; username?: string}>;
+    type Pde_Desk_Telegram_ReadAction = (current: Pde_Desk_Telegram_Client) => Promise<any>;
+    type Pde_Desk_Telegram_Result = Pde_Desk_Telegram_Identity | Pde_Desk_Telegram_Chat | Pde_Desk_Telegram_ChatPage | Pde_Desk_Telegram_HistoryPage | Pde_Desk_Telegram_SendResult;
+    type Pde_Desk_Telegram_SendResult = {status: string; chatId: string; messageId?: string};
+    type Pde_Desk_Telegram_Session = import('./src/Session.mjs').default;
+    type Pde_Desk_Telegram_Session__Class = typeof import('./src/Session.mjs').default;
 }
-
 export {};
