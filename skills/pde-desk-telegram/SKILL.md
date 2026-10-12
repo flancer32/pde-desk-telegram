@@ -38,3 +38,9 @@ It restores saved API ID/hash from `pde-telegram-preferences`; closing the brows
 Explicit Close connection forgets parameters, while Sign out also revokes Telegram authorization.
 Host site-data reset must remove preferences and mtcute session databases. No automatic replay of
 operations occurs. Parameters/session remain browser-local trusted-origin data, not an encrypted vault.
+
+## Execution Compatibility
+
+This `main` implementation requires browser mtcute facilities, Web Locks, ESM/WASM and origin-local IndexedDB session/preferences stores. Its Node lifecycle plugin delivers browser assets; it does not execute Telegram Operations in an autonomous Node PRT. Restoration occurs while the browser page runs. PWA installation/Wake Lock do not guarantee continuous background MTProto/PRT execution; OS/page suspension affects current Availability and transport, not Hub Binding trust.
+
+A native or Node equivalent requires a separately supported facility/session/lifecycle implementation; none is promised here. Those platform requirements preserve the common public SDK API and [PRT authority model](https://github.com/flancer32/pde-skill/blob/main/skills/pde-skill/references/adapters.md#platform-compatibility); no credentials move into the Hub or management console.

@@ -1,7 +1,7 @@
 # Environment Overview
 
 - Path: `ctx/docs/environment/overview.md`
-- Changed: `20261011`
+- Changed: `20261012`
 
 Node >=22 hosts static package delivery and deterministic checks. Resource execution runs in a secure
 browser context (HTTPS or localhost), with native ESM/import maps, Web Crypto, IndexedDB, WebAssembly,
@@ -20,3 +20,7 @@ Telegram logout procedure. Origin changes and browser eviction have no automatic
 Application parameters persist in `pde-telegram-preferences` only after successful authorization.
 Same-origin scripts can access these parameters and the Telegram session; no separate encryption/key
 layer is claimed. Explicit close/sign out removes parameters; browser termination does not.
+
+## Host Lifecycle And Portability
+
+Current `main` is a browser execution profile. The Node plugin serves assets; it is not Node Resource execution. Session restoration requires an active browser page and retains browser-origin storage rules. Background/suspension or OS termination can stop transport/execution; no unrestricted Service Worker/native background mode is supplied. Wider native/Node integration must use explicit compatible facilities without imposing them on SDK Desk or changing [authority/Binding semantics](https://github.com/flancer32/pde-skill/blob/main/skills/pde-skill/references/architecture.md#prt-execution-environments). Legacy `v0.x` remains separate, not an automatic portable fallback.
