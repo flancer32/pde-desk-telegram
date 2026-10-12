@@ -208,8 +208,10 @@ export default class Session {
             const started = revision;
             let value;
             try { value = await current.getMe(); }
-            catch {
-                if (started === revision) this.detach();
+            catch (error) {
+                // Transport failures preserve the client and mtcute's reconnect machinery.
+                const text = error && typeof error === 'object' && 'text' in error ? error.text : undefined;
+                if (started === revision && ['SESSION_REVOKED', 'SESSION_EXPIRED', 'AUTH_KEY_UNREGISTERED', 'AUTH_KEY_DUPLICATED', 'USER_DEACTIVATED', 'USER_DEACTIVATED_BAN'].includes(String(text))) this.detach();
                 throw failure('execution_failed');
             }
             if (started !== revision) throw failure('unavailable');

@@ -11,3 +11,8 @@ The first implemented Operation returns the current authorized account identity.
 asks for phone, code and optional 2FA password, or restores the same-origin browser session. These inputs
 never become delegated Operations. Contact/chat/history access and sending are planned separately.
 Historical product documents describe only the preserved `v0.x` implementation.
+
+An authorized browser connection remains desired until explicit Close connection or Sign out.
+Browser termination/reload preserves this intent and startup restores it automatically. Parameters
+API ID/hash may be saved locally; interactive login challenges may not. Physical browser shutdown
+stops execution and cannot preserve a live socket.

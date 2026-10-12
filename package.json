@@ -1,6 +1,6 @@
 {
   "name": "@flancer32/pde-desk-telegram",
-  "version": "0.2.0-dev.0",
+  "version": "0.2.0-dev.2",
   "description": "Browser-local Telegram Resource Adapter for PDE v2.",
   "type": "module",
   "repository": {

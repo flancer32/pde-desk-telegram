@@ -32,3 +32,9 @@ Keep cursors local to the current session; output excludes raw peers/access hash
 A send returns `confirmed` with messageId or `uncertain` without one. Uncertain, timeout or lost reply
 must never trigger automatic resend. Check history manually. No durable queue or cross-restart idempotency.
 The current session refuses reused invocation IDs and sends beyond 128; ordinary close preserves stored login.
+
+Mount and retain `createSetup` at host startup even if the setup root is detached from the visible UI.
+It restores saved API ID/hash from `pde-telegram-preferences`; closing the browser preserves intent.
+Explicit Close connection forgets parameters, while Sign out also revokes Telegram authorization.
+Host site-data reset must remove preferences and mtcute session databases. No automatic replay of
+operations occurs. Parameters/session remain browser-local trusted-origin data, not an encrypted vault.

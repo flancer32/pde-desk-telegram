@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.0-dev.2
+
+- Preserve browser-local reconnect intent across reload and shutdown; restore on setup-owner startup.
+- Keep the Telegram client on transient identity-read failure; detach only for invalid authorization.
+- Add fixed, secret-free connection lifecycle diagnostics and retain mobile setup presentation.
+
 Browser migration follow-up: bounded `list_chats`, `get_chat`, `get_chat_history` and `send_message`;
 chatId membership declarations, private session cursors, confirmed/uncertain results and replay refusal.
 Live Telegram acceptance remains a separate human check.
@@ -15,6 +21,12 @@ Live Telegram acceptance remains a separate human check.
 ## Historical PDE v1 changelog
 
 # Changelog
+
+## 0.2.0-dev.2
+
+- Preserve browser-local reconnect intent across reload and shutdown; restore on setup-owner startup.
+- Keep the Telegram client on transient identity-read failure; detach only for invalid authorization.
+- Add fixed, secret-free connection lifecycle diagnostics and retain mobile setup presentation.
 
 Browser migration follow-up: bounded `list_chats`, `get_chat`, `get_chat_history` and `send_message`;
 chatId membership declarations, private session cursors, confirmed/uncertain results and replay refusal.

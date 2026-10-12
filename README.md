@@ -36,7 +36,7 @@ The package also mounts pinned npm ESM/WASM dependencies below `/desk/telegram/v
 `web/setup.mjs` exports `createSetup({root, container})`; the optional `setup` declaration in the initializer
 lets PRT App mount it with its existing browser Container. The current PRT App includes the import map,
 per-Desk local setup mounting, public-asset caching and explicit Telegram storage deletion during full PRT reset.
-The form takes application API ID/hash locally; they must be re-entered after reload, while the saved
+The form takes application API ID/hash locally and saves them in browser IndexedDB for automatic reconnection. The saved
 Telegram session avoids ordinary phone/code/password authorization. The POC's unauthenticated `/runtime-config` endpoint is not copied.
 The API hash delivered to JavaScript cannot be treated as a server-protected secret.
 
@@ -106,7 +106,7 @@ Real browser/Telegram acceptance remains explicit human work. No live Telegram c
 Run the PRT host on a stable localhost/HTTPS origin and keep the page open. Complete local PRT setup,
 enable `telegram`, open its Desk page and enter your own application API ID/hash there. Authenticate
 locally; never copy a login code or password into chat, command arguments, logs or an Invocation.
-Check the displayed account; reload, re-enter application configuration and confirm that saved
+Check the displayed account; reload and confirm that saved
 authorization restores without another phone/code/password challenge. Connecting does not grant PDE access.
 
 Pair a Hub and grant only `get_me` first in both local Exposure and the human Hub Permission. Call its
@@ -123,3 +123,30 @@ Check ordinary Close versus confirmed Logout independently; reset deletes local 
 of remote revocation. Record only browser/library versions and pass/fail outcomes, never keys or raw history.
 
 Automatic checks deliberately do not perform this live login or controlled external send.
+
+## Browser connection lifetime
+
+Successful local authorization saves only application API ID/hash in `pde-telegram-preferences`.
+Telegram authorization keys remain in mtcute's `pde-telegram-desk`. Both are trusted-origin browser
+data; this is not a vault against malicious same-origin JavaScript. Phone, login code and 2FA password
+are never saved by the setup. Parameters are not sent to the PDE host or included in diagnostics.
+
+`createSetup` restores saved connection intent on mount, independently of whether its root is visible.
+The host must mount and retain this owner during PRT startup, not only when visiting the setup route.
+Reload, browser shutdown and pagehide preserve intent. pageshow/online retry restoration after local
+teardown; failed restoration retries with bounded exponential delay (1–60 seconds), without parallel
+clients. Web Locks retain the single-origin client owner. mtcute owns live transport reconnection.
+No background execution or physical socket survival after browser termination is promised.
+
+Close connection deletes reconnect parameters before closing the client, preserving Telegram login.
+Sign out deletes parameters and calls Telegram logout; uncertain revocation is displayed honestly.
+Storage failure is visible and never reported as durable restoration/stop success. Site-data reset
+must delete both databases. Revoked authorization may require interactive login again. Temporary
+get_me errors preserve the client; confirmed revoked/invalid authorization detaches it. Uncertain
+operations are never replayed by restoration.
+
+Optional platform logger source `Pde_Desk_Telegram_Browser_Setup` emits `telegram.connection_starting`,
+`telegram.connection_ready`, `telegram.connection_failed`, `telegram.connection_paused`,
+`telegram.connection_stopped` and `telegram.signed_out` with fixed event/reason only. Ready describes
+completed authorization at that moment, not proof of continuous network availability. Writer failure
+cannot affect connection state.

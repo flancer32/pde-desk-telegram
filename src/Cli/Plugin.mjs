@@ -20,7 +20,7 @@ export default class Plugin {
         this.onStartup = async function () {
             const sources = [
                 {root: url.fileURLToPath(new URL('../../web/', import.meta.url)), prefix: '/desk/telegram/',
-                    allow: {'.': ['init.mjs', 'authorization.mjs', 'connect.mjs', 'setup.mjs']}, defaults: []},
+                    allow: {'.': ['init.mjs', 'authorization.mjs', 'connect.mjs', 'setup.mjs', 'preferences.mjs']}, defaults: []},
                 {root: url.fileURLToPath(new URL('../', import.meta.url)), prefix: '/desk/telegram/src/',
                     allow: {'.': ['Adapter.mjs', 'Session.mjs']}, defaults: []},
             ];

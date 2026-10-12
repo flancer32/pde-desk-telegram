@@ -25,3 +25,10 @@ mtcute 0.32.3 `highlevel/methods/messages/send-text.js` generates randomId once 
 to `client.call`. Network manager migration retries reuse the request; session-connection re-enqueues
 the same pending serialized RPC data. Transport retry is distinct from starting another sendText call.
 RPC cancellation removes pending/queued work and may ask Telegram to cancel, without proving no effect.
+
+`web/preferences.mjs` owns validated IndexedDB reconnect parameters (`pde-telegram-preferences`).
+Setup retains one origin-lock-owned client, retries failed restoration with 1–60 second delay, and
+preserves intent across pagehide/pageshow. Explicit close clears preferences before releasing the
+client; logout clears preferences and requests revocation. Transient get_me errors no longer detach
+the client. Only fixed revoked/invalid authorization reasons detach. Optional platform setup logs
+contain fixed event/reason fields only, with writer-failure isolation.

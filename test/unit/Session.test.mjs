@@ -39,12 +39,13 @@ test('detached or replaced session cannot publish an in-flight old-account ident
     assert.deepEqual(await session.getMe(), {userId: '456'});
 });
 
-test('provider failure is sanitized, disables current session and does not detach its replacement', async () => {
+test('transport failure is sanitized, retains current session and does not detach its replacement', async () => {
     const {session} = fixture();
     const marker = 'generated-private-error-marker';
     session.attach({getMe: async () => {throw new Error(marker);}});
     await assert.rejects(session.getMe(), (/** @type {*} */ error) => error.code === 'execution_failed' && !error.message.includes(marker));
-    assert.equal(session.isReady(), false);
+    assert.equal(session.isReady(), true);
+    session.detach();
     /** @type {(error: Error) => void} */
     let fail = (/** @type {Error} */ error) => {throw new Error('Deferred call not started.');};
     session.attach({getMe: () => new Promise((resolve, reject) => {fail = reject;})});
@@ -146,4 +147,19 @@ test('lost, mismatched, aborted and detached sends remain uncertain without auto
         assert.equal(calls, 1);
         if (['abort', 'detach', 'timeout'].includes(mode)) assert.equal(signal?.aborted, true);
     }
+});
+
+
+test('confirmed revoked authorization detaches while a transient failure permits recovery', async () => {
+    for (const text of ['SESSION_REVOKED', 'AUTH_KEY_UNREGISTERED']) {
+        const {session} = fixture();
+        session.attach({getMe: async () => {throw {text};}});
+        await assert.rejects(session.getMe(), {code: 'execution_failed'});
+        assert.equal(session.isReady(), false);
+    }
+    const {session} = fixture(); let offline = true;
+    session.attach({getMe: async () => {if (offline) throw new Error('network'); return {id: 123};}});
+    await assert.rejects(session.getMe(), {code: 'execution_failed'});
+    offline = false;
+    assert.deepEqual(await session.getMe(), {userId: '123'});
 });

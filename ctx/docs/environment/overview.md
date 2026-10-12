@@ -16,3 +16,7 @@ One origin lock guards one mtcute storage database, `pde-telegram-desk`, through
 IndexedDB contains reusable Telegram authorization material. Origin/profile changes require authorization
 again. Clearing PRT site data can also remove PRT identity/Binding credentials; do not use it as a generic
 Telegram logout procedure. Origin changes and browser eviction have no automatic session migration.
+
+Application parameters persist in `pde-telegram-preferences` only after successful authorization.
+Same-origin scripts can access these parameters and the Telegram session; no separate encryption/key
+layer is claimed. Explicit close/sign out removes parameters; browser termination does not.
