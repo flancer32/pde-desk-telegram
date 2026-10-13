@@ -71,6 +71,11 @@ longer than 4096 code points or malformed/cross-chat results fail rather than re
 The public SDK JSON size cap also applies. A full final page may yield one extra empty page.
 Discovery includes archived and pinned dialogs in provider order; opaque cursors expire on teardown or after
 64 retained pages. They never contain Telegram access hashes; offsets remain in browser memory.
+An unknown/evicted cursor fails with `invalid_input`; an exhausted cursor returns an empty page.
+Discovery follows the live provider order, not a snapshot across concurrent Telegram updates.
+Local assembly may register an optional `Session.setDiagnostics(callback)` sink for page counters
+(operation, requested limit, continuation flag, yielded count and next-cursor presence). No cursor
+values or Telegram data are passed; callback failures do not affect results.
 
 `get_chat`, `get_chat_history` and `send_message` declare scalar `chatId` membership. Set both local
 Exposure and Hub Permission to the intended IDs, for example `["123456"]`. **`list_chats` discovers the

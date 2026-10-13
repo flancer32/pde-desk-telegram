@@ -11,6 +11,7 @@ declare global {
         iterDialogs?: (params: Record<string, unknown>) => any;
         getHistory?: (id: number, params: Record<string, unknown>) => Promise<any[]>;
         sendText?: (id: number, text: string, params: {abortSignal: AbortSignal; disableWebPreview: boolean}) => Promise<any>};
+    type Pde_Desk_Telegram_Diagnostics = (data: {operation: string; limit: number; continuation: boolean; yieldedCount: number; hasNextCursor: boolean}) => void;
     type Pde_Desk_Telegram_Failure = Error & {code: string};
     type Pde_Desk_Telegram_HistoryPage = {messages: Array<{messageId: string; chatId: string; date: string; text: string}>; nextBeforeMessageId?: string};
     type Pde_Desk_Telegram_Identity = Readonly<{userId: string; firstName?: string; lastName?: string; username?: string}>;

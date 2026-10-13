@@ -1,14 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import Session from '../../src/Session.mjs';
+import {iterDialogs} from '../../node_modules/@mtcute/core/highlevel/methods/dialogs/iter-dialogs.js';
 
-function fixture() {
+function fixture(diagnostics = undefined) {
     const events = [], listeners = new Set();
     const session = new Session(/** @type {*} */ ({changes: {create: code => {
         assert.equal(code, 'telegram');
         return {subscribe: listener => {listeners.add(listener); return () => listeners.delete(listener);},
             emit: (kind, operationCode) => {const event = {kind, adapterCode: code, operationCode}; events.push(event); for (const listener of listeners) listener(event);}};
     }}}));
+    session.setDiagnostics(diagnostics);
     return {session, events};
 }
 
@@ -162,4 +164,82 @@ test('confirmed revoked authorization detaches while a transient failure permits
     await assert.rejects(session.getMe(), {code: 'execution_failed'});
     offline = false;
     assert.deepEqual(await session.getMe(), {userId: '123'});
+});
+
+
+// Exercise mtcute's actual TL parsing and date normalization, without network or account data.
+function discoveryFixture(count) {
+    const {session} = fixture();
+    const calls = [];
+    const rows = Array.from({length: count}, (_, index) => {
+        const id = index + 1;
+        return {id, date: 1800000000 - index};
+    });
+    const rpc = {call: async request => {
+        calls.push(request);
+        assert.equal(request._, 'messages.getDialogs');
+        assert.equal(request.folderId, undefined); // Includes the archive.
+        assert.equal(request.excludePinned, false);
+        assert.ok(request.limit >= 1 && request.limit <= 20);
+        let start = 0;
+        if (request.offsetId) {
+            const anchor = rows.findIndex(row => row.id === request.offsetId
+                && row.id === request.offsetPeer.userId && row.date === request.offsetDate);
+            start = anchor < 0 ? rows.length : anchor + 1;
+        }
+        const page = rows.slice(start, start + request.limit);
+        return {_: 'messages.dialogsSlice', count,
+            dialogs: page.map(row => ({_: 'dialog', peer: {_: 'peerUser', userId: row.id},
+                topMessage: row.id, pinned: row.id % 7 === 0, folderId: row.id % 3 === 0 ? 1 : 0})),
+            users: page.map(row => ({_: 'user', id: row.id, firstName: `User ${row.id}`, accessHash: 1n})),
+            chats: [], messages: page.map(row => ({_: 'message', id: row.id,
+                peerId: {_: 'peerUser', userId: row.id}, date: row.date, message: 'synthetic'}))};
+    }};
+    session.attach({getMe: async () => ({id: 1}), iterDialogs: params => iterDialogs(/** @type {*} */ (rpc), params)});
+    return {session, calls, rows};
+}
+
+for (const count of [21, 40, 45]) {
+    test(`mtcute discovery traverses ${count} dialogs in order without omissions or duplicates`, async () => {
+        const {session, calls, rows} = discoveryFixture(count);
+        const found = [];
+        let cursor;
+        do {
+            const page = await session.listChats(20, cursor);
+            assert.equal(JSON.stringify(page).includes('accessHash'), false);
+            found.push(...page.chats.map(chat => chat.chatId));
+            cursor = page.nextCursor;
+            assert.ok(calls.length <= 4, 'pagination must terminate');
+        } while (cursor);
+        assert.deepEqual(found, rows.map(row => String(row.id)));
+        assert.equal(calls[1].offsetDate, rows[19].date);
+        const first = await session.listChats(20);
+        assert.deepEqual(first.chats.map(chat => chat.chatId), found.slice(0, 20));
+    });
+}
+
+test('discovery terminal cursors replay predictably and unknown or evicted cursors refuse before RPC', async () => {
+    const {session, calls} = discoveryFixture(20);
+    const first = await session.listChats(20);
+    assert.deepEqual(await session.listChats(20, first.nextCursor), {chats: []});
+    assert.deepEqual(await session.listChats(20, first.nextCursor), {chats: []});
+    const before = calls.length;
+    await assert.rejects(session.listChats(20, crypto.randomUUID()), {code: 'invalid_input'});
+    assert.equal(calls.length, before);
+    for (let i = 0; i < 64; i++) await session.listChats(20);
+    const retained = calls.length;
+    await assert.rejects(session.listChats(20, first.nextCursor), {code: 'invalid_input'});
+    assert.equal(calls.length, retained);
+    session.detach();
+    await assert.rejects(session.listChats(20), {code: 'unavailable'});
+});
+
+
+test('discovery diagnostics contain only operation counters and sink failures cannot fail a page', async () => {
+    const records = [];
+    const {session} = fixture(data => {records.push(data); throw new Error('writer failure');});
+    session.attach({getMe: async () => ({id: 1}), iterDialogs: async function* () {}});
+    assert.deepEqual(await session.listChats(20), {chats: []});
+    assert.deepEqual(records, [{operation: 'list_chats', limit: 20, continuation: false,
+        yieldedCount: 0, hasNextCursor: false}]);
 });

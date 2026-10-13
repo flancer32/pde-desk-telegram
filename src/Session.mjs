@@ -7,6 +7,11 @@
 export default class Session {
     /** @param {object} deps @param {Pde_Sdk_Desk_Changes} deps.changes */
     constructor({changes}) {
+        /** @type {Pde_Desk_Telegram_Diagnostics | undefined} */
+        let diagnostics;
+        /** Trusted local diagnostics setup, never an Invoker Operation.
+         * @param {Pde_Desk_Telegram_Diagnostics} [sink] @returns {void} */
+        this.setDiagnostics = function (sink) {diagnostics = sink;};
         /** @type {Pde_Desk_Telegram_Client | undefined} */
         let client;
         let revision = 0;
@@ -111,9 +116,12 @@ export default class Session {
                 /** @type {Pde_Desk_Telegram_ChatPage} */
                 const page = {chats};
                 if (chats.length === limit && last) {
-                    const date = last.lastMessage?.raw.date ?? offset.offsetDate ?? 0;
+                    const rawDate = last.lastMessage?.raw.date;
+                    if (rawDate !== undefined && (!Number.isSafeInteger(rawDate) || rawDate < 0)) throw failure('execution_failed');
+                    // Telegram raw dates are seconds; mtcute's public offsetDate accepts milliseconds.
+                    const date = rawDate === undefined ? offset.offsetDate ?? 0 : rawDate * 1000;
                     if (!last.peer.inputPeer || !Number.isSafeInteger(last.raw.topMessage)
-                        || last.raw.topMessage < 0 || !Number.isSafeInteger(date)
+                        || last.raw.topMessage < 0 || typeof date !== 'number' || !Number.isSafeInteger(date)
                         || date < 0) throw failure('execution_failed');
                     // Commit only after the provider result has passed the revision check.
                     return {page, offset: {offsetPeer: last.peer.inputPeer, offsetId: last.raw.topMessage, offsetDate: date}};
@@ -127,6 +135,9 @@ export default class Session {
                 cursors.set(nextCursor, result.offset);
                 result.page.nextCursor = nextCursor;
             }
+            // Optional local assembly sink: no peer identifiers, dates, cursor values or provider objects.
+            try {diagnostics?.({operation: 'list_chats', limit, continuation: cursor !== undefined,
+                yieldedCount: result.page.chats.length, hasNextCursor: Boolean(result.page.nextCursor)});} catch {}
             return result.page;
         };
         /** @param {string} chatId @param {number} limit @param {string} [beforeMessageId]

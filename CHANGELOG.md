@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased — browser pagination fix
+
+- Convert Telegram dialog dates from seconds to mtcute offset milliseconds for `list_chats` continuation.
+- Verify multi-page discovery with the pinned mtcute iterator and synthetic RPC responses.
+- Add optional local page-counter diagnostics without Telegram data or cursor values.
+
 ## 0.2.0-dev.2
 
 - Preserve browser-local reconnect intent across reload and shutdown; restore on setup-owner startup.
