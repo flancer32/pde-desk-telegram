@@ -55,3 +55,62 @@ test('chat membership policies reject other targets and reads/sends use bounded 
     assert.deepEqual(adapter.describe().operations.find(value => value.operationCode === 'list_chats').restrictions, {});
     session.detach();
 });
+
+test('contact Operation integrates with real SDK descriptor, validation and independently revocable policy', async () => {
+    const mappings = await new NamespaceRegistry({fs, path, appRoot}).build();
+    const container = new Container({namespaces: mappings.map(({prefix, dirAbs, ext}) => ({prefix, target: dirAbs, defaultExt: ext}))});
+    const adapter = await container.get('Pde_Desk_Telegram_Adapter$');
+    const session = await container.get('Pde_Desk_Telegram_Session$');
+    const policy = await container.get('Pde_Sdk_Core_Policy$');
+    const capability = await container.get('Pde_Sdk_Desk_Capability$');
+    const descriptor = capability.inspectAdapter(adapter);
+    assert.deepEqual(descriptor.operations.map(op => op.operationCode).sort(), ['get_chat', 'get_chat_history', 'get_me', 'list_chats', 'search_contacts', 'send_message']);
+    const op = descriptor.operations.find(value => value.operationCode === 'search_contacts');
+    assert.ok(Object.isFrozen(op.outputSchema.properties.contacts.items));
+    assert.deepEqual(op.restrictions, {});
+    assert.equal(adapter.isAvailable('search_contacts'), false);
+    let calls = 0;
+    let provider = async () => [{id: 123, firstName: 'Татьяна', phone: 'private-marker', accessHash: 'private-marker', raw: {private: 'private-marker'}}];
+    session.attach({getMe: async () => ({id: 1}), getContacts: () => {calls += 1; return provider();}});
+    assert.equal(adapter.isAvailable('search_contacts'), true);
+    const context = () => ({invocationId: crypto.randomUUID(), bindingId: crypto.randomUUID(), deadline: Date.now() + 30000, signal: new AbortController().signal});
+    const input = {query: 'татьяна'};
+    const allow = {version: 1, allowed: true, constraints: {}};
+    const deny = {version: 1, allowed: false, constraints: {}};
+    assert.equal(policy.allows(allow, op.restrictions, op.inputSchema, input), true);
+    assert.equal(policy.allows(deny, op.restrictions, op.inputSchema, input), false);
+    assert.equal(policy.restrictSchema(deny, op.restrictions, op.inputSchema), null);
+    assert.deepEqual(policy.intersect(allow, deny, op.restrictions, op.inputSchema), deny);
+    const output = await adapter.invoke('search_contacts', input, context());
+    assert.deepEqual(output, {contacts: [{userId: '123', firstName: 'Татьяна'}]});
+    assert.equal(policy.validateInput(op.outputSchema, output), true);
+    assert.equal(JSON.stringify(output).includes('private-marker'), false);
+    for (const output of [{contacts: Array(21).fill({userId: '1'})}, {contacts: [{userId: '1', phone: 'private-marker'}]}, {contacts: [{userId: '1', firstName: null}]}, {contacts: [{userId: '1', username: 'x'.repeat(257)}]}, {contacts: [{firstName: 'Alice'}]}])
+        assert.equal(policy.validateInput(op.outputSchema, output), false);
+    const count = calls;
+    for (const input of [null, [], {}, {query: null}, {query: 12}, {query: ''}, {query: ' '}, {query: 'x'}, {query: 'x'.repeat(101)},
+        {query: 'ab', limit: 0}, {query: 'ab', limit: 21}, {query: 'ab', limit: 1.5}, {query: 'ab', limit: '10'}, {query: 'ab', raw: 'private-marker'}])
+        await assert.rejects(adapter.invoke('search_contacts', input, context()), {code: 'invalid_input'});
+    const abort = new AbortController(); abort.abort();
+    await assert.rejects(adapter.invoke('search_contacts', input, {...context(), signal: abort.signal}), {code: 'unavailable'});
+    await assert.rejects(adapter.invoke('search_contacts', input, {...context(), deadline: Date.now() - 1}), {code: 'unavailable'});
+    assert.equal(calls, count);
+    for (const kind of ['abort', 'expiry']) {
+        /** @type {(value: any) => void} */
+    let finish = value => {throw new Error("Deferred call not started.");};
+        provider = () => new Promise(resolve => {finish = resolve;});
+        const abort = new AbortController();
+        const ctx = {...context(), signal: abort.signal};
+        const reading = adapter.invoke('search_contacts', input, ctx);
+        if (kind === 'abort') abort.abort(); else ctx.deadline = Date.now() - 1;
+        finish([{id: 123, firstName: 'Татьяна'}]);
+        await assert.rejects(reading, {code: 'unavailable'});
+    }
+    provider = async () => {throw new Error('private-marker');};
+    await assert.rejects(adapter.invoke('search_contacts', input, context()), (/** @type {*} */ error) => error.code === 'execution_failed' && !String(error).includes('private-marker') && !JSON.stringify(error).includes('private-marker'));
+    const chatOp = descriptor.operations.find(value => value.operationCode === 'get_chat');
+    assert.equal(policy.allows(deny, chatOp.restrictions, chatOp.inputSchema, {chatId: '123'}), false);
+    session.detach();
+    await assert.rejects(adapter.invoke('search_contacts', input, context()), {code: 'unavailable'});
+    assert.deepEqual(adapter.describe(), descriptor);
+});

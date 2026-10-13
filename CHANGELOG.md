@@ -1,7 +1,9 @@
 # Changelog
 
-## Unreleased — browser pagination fix
+## Unreleased — contact search and browser pagination fix
 
+- Add independently grantable `search_contacts` using browser-local mtcute contacts, Unicode name/username
+  matching, bounded sanitized results and stale-account/Invocation refusal. Document enumeration risks.
 - Convert Telegram dialog dates from seconds to mtcute offset milliseconds for `list_chats` continuation.
 - Verify multi-page discovery with the pinned mtcute iterator and synthetic RPC responses.
 - Add optional local page-counter diagnostics without Telegram data or cursor values.

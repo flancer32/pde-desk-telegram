@@ -5,7 +5,7 @@ Browser-local Telegram Resource Adapter for PDE v2. `main` starts the new implem
 The browser Adapter and PRT integration are implemented; live-account acceptance remains pending.
 
 The implemented Adapter uses public SDK Desk API v1 (`describe`, `subscribe`, `isAvailable`, `invoke`).
-It declares Adapter Code `telegram` with identity, bounded chat/history reads and plain-text sending.
+It declares Adapter Code `telegram` with identity, contact search, bounded chat/history reads and plain-text sending.
 `get_me` takes `{}` and returns `{userId, firstName?, lastName?, username?}`. Output is direct bounded JSON, not the previous
 Desk outcome envelope. Temporary session loss changes Availability; it does not remove Capability.
 
@@ -59,6 +59,7 @@ acceptance criteria, failure semantics and rollback limits.
 | Operation | Input | Result |
 | --- | --- | --- |
 | `get_me` | `{}` | `{userId, firstName?, lastName?, username?}` |
+| `search_contacts` | `{query, limit?: 1..20}` (default 10) | `{contacts: [{userId, firstName?, lastName?, username?}]}` |
 | `list_chats` | `{limit: 1..20, cursor?}` | `{chats: [{chatId, kind, title}], nextCursor?}` |
 | `get_chat` | `{chatId}` | `{chatId, kind, title}` |
 | `get_chat_history` | `{chatId, limit: 1..10, beforeMessageId?}` | `{messages: [{messageId, chatId, date, text}], nextBeforeMessageId?}` |
@@ -80,6 +81,39 @@ values or Telegram data are passed; callback failures do not affect results.
 `get_chat`, `get_chat_history` and `send_message` declare scalar `chatId` membership. Set both local
 Exposure and Hub Permission to the intended IDs, for example `["123456"]`. **`list_chats` discovers the
 whole account**: allow it separately only if sharing any chat ID/title is intended; it has no per-chat filter.
+
+`telegram.search_contacts` reads the account's actual contact list with mtcute `getContacts()`;
+it does not search chats, global Telegram users, messages or phone numbers. For example:
+
+```json
+{"query": "Татьяна", "limit": 10}
+```
+
+```json
+{"contacts": [{"userId": "123456789", "firstName": "Татьяна", "lastName": "Гусева", "username": "example_user"}]}
+```
+
+`query` is required: 2–100 Unicode code points after trimming. Empty, whitespace-only, malformed
+Unicode and embedded control characters reject. `limit` is an optional integer 1–20, default 10.
+Unknown input fields reject. Matching uses NFKC Unicode normalization and case-insensitive substring
+search on first name, last name, combined full name and username. A leading `@` is ignored for username
+matching only. Cyrillic and Latin work without transliteration or fuzzy matching. Results preserve
+provider order; no matches return `{"contacts": []}`. There is no pagination or ranking.
+
+Every contact ID is a positive canonical decimal string from a safe integer. Optional names/username
+are omitted when absent; present fields must be valid Unicode strings of at most 256 code points,
+without control characters. Malformed provider lists/fields fail with sanitized `execution_failed`;
+no partial malformed output succeeds. Phone numbers, access hashes, raw MTProto data and session
+material never enter results, errors or diagnostics. There is no extra persistent contact copy.
+Disconnected/missing-method sessions and detached/replaced accounts refuse; aborted/expired
+Invocations cannot deliver completed results. Reads have no contact mutations or automatic retries.
+
+**`search_contacts` grants account-wide contact discovery.** Expose and grant/revoke it independently
+through the ordinary per-Binding Exposure and Invoker Permission controls. A result limit is not a
+security boundary against repeated enumeration. Finding a contact never grants `get_chat`,
+`get_chat_history` or `send_message`; their current chat-ID grants remain separate. SDK v1 has no
+trimmed-length or canonical-ID schema keyword: Session validates those domain rules locally while
+SDK validates object shapes, types, result bounds and generic policy. No shared contract was invented.
 
 Send plain text of at most 4096 UTF-16 code units, with link previews disabled. The Adapter calls mtcute
 once; its transport may retry the same request with the same Telegram random ID. An acknowledgment must
@@ -117,7 +151,10 @@ authorization restores without another phone/code/password challenge. Connecting
 Pair a Hub and grant only `get_me` first in both local Exposure and the human Hub Permission. Call its
 qualified Tool `<binding>.telegram.get_me` (or `telegram.get_me` in merged presentation). Check that the
 returned userId matches the local account. Restrict `get_chat` and `get_chat_history` to that userId string
-in both controls, then read that private peer/Saved Messages. Grant `list_chats` separately only when
+in both controls, then read that private peer/Saved Messages. Grant `search_contacts` separately when account-wide contact discovery is intended; call
+`telegram.search_contacts` with a known name/username, compare the local account contacts, then revoke
+the grant and verify refusal. Search acceptance has not been performed against a live account.
+Grant `list_chats` separately only when
 account-wide discovery is intended. Avoid returning real history into public test logs or fixtures.
 
 **Only after explicit owner approval**, restrict `send_message` to the same userId in both controls and

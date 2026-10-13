@@ -1,10 +1,10 @@
 # Code Overview
 
 - Path: `ctx/docs/code/overview.md`
-- Changed: `20261011`
+- Changed: `20261013`
 
 `src/Adapter.mjs` implements the public SDK Desk contract. `src/Session.mjs` owns the private client seam,
-availability, safe identity/chat/history projection, private cursors and bounded send tracking. `src/Cli/Plugin.mjs` mounts only allowlisted browser modules.
+availability, safe identity/contact/chat/history projection, private cursors and bounded send tracking. `src/Cli/Plugin.mjs` mounts only allowlisted browser modules.
 `web/init.mjs` is declarative. `web/authorization.mjs` adapts the POC's callback flow; `web/connect.mjs`
 creates the mtcute client lazily inside the origin lock and destroys it before lock release.
 
@@ -32,3 +32,9 @@ preserves intent across pagehide/pageshow. Explicit close clears preferences bef
 client; logout clears preferences and requests revocation. Transient get_me errors no longer detach
 the client. Only fixed revoked/invalid authorization reasons detach. Optional platform setup logs
 contain fixed event/reason fields only, with writer-failure isolation.
+
+`search_contacts` uses `getContacts()` inside the existing revision-checked read helper. It validates
+trimmed 2–100-code-point queries and limits (default 10, max 20), normalizes NFKC/case for matching,
+and explicitly projects positive safe IDs and optional 256-code-point names/username. No contact cache,
+raw structures or search diagnostics are retained. SDK v1 lacks trimmed-length/pattern schema support;
+local domain validation supplements public shape/bounds validation without a new SDK contract.

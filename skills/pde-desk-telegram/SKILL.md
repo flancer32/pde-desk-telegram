@@ -21,8 +21,18 @@ AbortSignal cancels pending authorization; the returned connection handle also s
 contains authorization keys; login code/password never enter descriptors, events, Operations or logs.
 
 Temporary unavailability leaves the descriptor unchanged. The current implementation is one account,
-identity, bounded chat/history reads and uncertainty-safe text sending. Live-account acceptance remains pending. PRT App includes local setup and
+identity, contact search, bounded chat/history reads and uncertainty-safe text sending. Live-account acceptance remains pending. PRT App includes local setup and
 actual Hub/browser MCP identity acceptance with a deterministic provider; it does not prove live Telegram login. See the package README for current integration requirements and verification limits.
+
+`search_contacts({query,limit?})` reads actual account contacts through the current mtcute client.
+Query is 2–100 Unicode code points after trimming; limit defaults to 10 and is bounded to 1–20.
+NFKC-normalized case-insensitive substrings match first/last/full name and username (optional `@`).
+Output is `{contacts: [{userId, firstName?, lastName?, username?}]}` in provider order, or an empty array.
+IDs are positive canonical decimal strings; optional fields are omitted when absent and bounded to
+256 code points. No phone/access hash/raw data, persistent extra contact list or global user search.
+Grant/revoke this account-wide discovery Operation independently in local Exposure and Hub Permission.
+Result limits do not prevent repeated enumeration. A discovered ID never grants chat/history/send access.
+SDK v1 cannot express trimmed-length/canonical-ID rules; Session enforces them before provider/result release.
 
 `list_chats({limit,cursor?})` is separately granted account-wide discovery, not a chat-filtered listing.
 `get_chat({chatId})`, `get_chat_history({chatId,limit,beforeMessageId?})` and `send_message({chatId,text})`

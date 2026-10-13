@@ -29,6 +29,20 @@ export default class Adapter {
                     username: {type: 'string', maxLength: 256},
                 }, required: ['userId'], additionalProperties: false}, restrictions: {},
             }, {
+                operationCode: 'search_contacts', title: 'Search Telegram contacts',
+                description: 'Account-wide contact discovery by Unicode name or username substring. Query is 2–100 characters after trimming; optional limit defaults to 10 (maximum 20). Limits do not prevent repeated enumeration. Discovery grants no chat read or send access.',
+                inputSchema: {type: 'object', properties: {
+                    query: {type: 'string', description: '2–100 Unicode code points after trimming; optional leading @ for usernames.'},
+                    limit: {type: 'integer', minimum: 1, maximum: 20},
+                }, required: ['query'], additionalProperties: false},
+                outputSchema: {type: 'object', properties: {contacts: {type: 'array', maxItems: 20,
+                    items: {type: 'object', properties: {
+                        userId: {type: 'string', minLength: 1, maxLength: 16},
+                        firstName: {type: 'string', maxLength: 256}, lastName: {type: 'string', maxLength: 256},
+                        username: {type: 'string', maxLength: 256},
+                    }, required: ['userId'], additionalProperties: false},
+                }}, required: ['contacts'], additionalProperties: false}, restrictions: {},
+            }, {
                 operationCode: 'get_chat', title: 'Get Telegram chat', description: 'Returns a chat or private peer by its canonical signed Telegram chatId.',
                 inputSchema: {type: 'object', properties: {chatId: idSchema}, required: ['chatId'], additionalProperties: false},
                 outputSchema: chatSchema, restrictions: chatRestrictions,
@@ -84,6 +98,7 @@ export default class Adapter {
                 switch (operationCode) {
                     case 'send_message': result = await session.sendMessage(/** @type {string} */ (input.chatId), /** @type {string} */ (input.text), context); break;
                     case 'get_me': result = await session.getMe(); break;
+                    case 'search_contacts': result = await session.searchContacts(/** @type {string} */ (input.query), /** @type {number | undefined} */ (input.limit)); break;
                     case 'get_chat': result = await session.getChat(/** @type {string} */ (input.chatId)); break;
                     case 'list_chats': result = await session.listChats(/** @type {number} */ (input.limit), /** @type {string | undefined} */ (input.cursor)); break;
                     case 'get_chat_history': result = await session.getHistory(/** @type {string} */ (input.chatId), /** @type {number} */ (input.limit), /** @type {string | undefined} */ (input.beforeMessageId)); break;

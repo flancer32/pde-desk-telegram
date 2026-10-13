@@ -50,7 +50,7 @@ export default class Session {
         this.subscribe = function (listener) { return channel.subscribe(listener); };
         /** @param {string} operationCode @returns {boolean} */
         this.supports = function (operationCode) {
-            const methods = {get_me: 'getMe', get_chat: 'getPeer', list_chats: 'iterDialogs', get_chat_history: 'getHistory', send_message: 'sendText'};
+            const methods = {get_me: 'getMe', search_contacts: 'getContacts', get_chat: 'getPeer', list_chats: 'iterDialogs', get_chat_history: 'getHistory', send_message: 'sendText'};
             return Boolean(client && typeof client[methods[operationCode]] === 'function');
         };
         /** Canonical signed marked Telegram identifiers, never usernames or access hashes.
@@ -86,6 +86,45 @@ export default class Session {
             }
             if (started !== revision) throw failure('unavailable');
             return value;
+        };
+        /** Account-wide contacts only, without a second stored contact list or raw provider output.
+         * @param {string} query @param {number} [limit] @returns {Promise<Pde_Desk_Telegram_ContactPage>} */
+        this.searchContacts = async function (query, limit = 10) {
+            // SDK schemas cannot express trimmed length or well-formed Unicode; enforce locally.
+            if (typeof query !== 'string' || !query.isWellFormed() || /\p{Cc}/u.test(query.trim())
+                || [...query.trim()].length < 2 || [...query.trim()].length > 100
+                || !Number.isSafeInteger(limit) || limit < 1 || limit > 20) throw failure('invalid_input');
+            /** @param {string} text @returns {string} */
+            const normalize = function (text) { return text.normalize('NFKC').toLowerCase().normalize('NFKC'); };
+            const needle = normalize(query.trim());
+            const usernameNeedle = needle.startsWith('@') ? needle.slice(1) : needle;
+            if (!this.supports('search_contacts')) throw failure('unavailable');
+            return read(async current => {
+                const values = await current.getContacts();
+                if (!Array.isArray(values)) throw failure('execution_failed');
+                /** @type {Pde_Desk_Telegram_Identity[]} */
+                const contacts = [];
+                for (const value of values) {
+                    if (!value || typeof value !== 'object' || !('id' in value)
+                        || typeof value.id !== 'number' || !Number.isSafeInteger(value.id) || value.id <= 0) throw failure('execution_failed');
+                    const user = /** @type {Record<string, unknown>} */ (value);
+                    /** @type {{userId: string; firstName?: string; lastName?: string; username?: string}} */
+                    const contact = {userId: String(user.id)};
+                    for (const key of /** @type {const} */ (['firstName', 'lastName', 'username'])) {
+                        const text = user[key];
+                        if (text === undefined || text === null) continue;
+                        if (typeof text !== 'string' || !text.isWellFormed() || /\p{Cc}/u.test(text)
+                            || [...text].length > 256) throw failure('execution_failed');
+                        contact[key] = text;
+                    }
+                    const names = [contact.firstName ?? '', contact.lastName ?? '',
+                        [contact.firstName, contact.lastName].filter(Boolean).join(' ')];
+                    if (contacts.length < limit && (names.some(name => normalize(name).includes(needle))
+                        || (contact.username !== undefined && normalize(contact.username).includes(usernameNeedle))))
+                        contacts.push(Object.freeze(contact));
+                }
+                return {contacts};
+            });
         };
         /** @param {string} chatId @returns {Promise<Pde_Desk_Telegram_Chat>} */
         this.getChat = async function (chatId) {

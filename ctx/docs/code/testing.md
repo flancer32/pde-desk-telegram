@@ -1,10 +1,10 @@
 # Testing Overview
 
 - Path: `ctx/docs/code/testing.md`
-- Changed: `20261011`
+- Changed: `20261013`
 
 Owned target: public SDK Desk Adapter conformance, browser-owned session lifetime and bounded Telegram
-identity/chat/history outputs and uncertainty-safe sends. Finish this package's checks first; do not recursively run SDK/Hub/PRT suites.
+identity/contact/chat/history outputs and uncertainty-safe sends. Finish this package's checks first; do not recursively run SDK/Hub/PRT suites.
 
 `npm test` runs unit, plugin, browser-profile and package artifact tests. All are deterministic and make
 no Telegram requests. Unit tests map to source; plugin tests resolve installed SDK providers and the real
@@ -20,3 +20,8 @@ Actual Chromium and assembled Hub acceptance now live in PRT App `telegram-brows
 They prove browser/host composition, not live MTProto credentials or Telegram login. Never run automatic live authentication/send tests or load local secret config.
 Known package-root ESM validator limitations must be reported as actual failures, not hidden with a
 source-only check. Global validator CLIs are verification tools, not production dependencies.
+
+Contact-search tests use deterministic `getContacts` fakes for Unicode matching, result limits,
+malformed provider/input data, privacy, unavailable/replaced sessions and aborted/expired Invocations.
+Real SDK DI tests validate the descriptor/output contract and independent generic allow/deny policies;
+these do not establish a new assembled Hub/MCP or real-account acceptance claim.

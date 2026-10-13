@@ -1,7 +1,7 @@
 # Browser Telegram Migration Plan
 
 - Path: `ctx/docs/architecture/migration/overview.md`
-- Changed: `20261011`
+- Changed: `20261013`
 
 ## Decision and evidence
 
@@ -76,9 +76,9 @@ that material. Node can serve pinned static assets but must not become a Telegra
 Application API ID/hash must reach mtcute; do not claim API hash delivered to JavaScript remains a
 server secret. The POC `/runtime-config` endpoint is a development convenience, not production authority.
 
-## Current migration foundation
+## Initial migration foundation — 2026-10-11
 
-`main` now replaces the prior source/dependency/test surface with:
+The initial `main` migration replaced the prior source/dependency/test surface with:
 
 - SDK Desk Adapter Code `telegram`, one Operation `get_me`, direct bounded JSON identity;
 - browser session seam, generation checks against stale in-flight completion, and availability events;
@@ -215,7 +215,8 @@ and executed its SHA-256 primitive; this does not establish MTProto transport.
 
 ## Chat/send implementation and artifact verification — 2026-10-11
 
-Required stages 4–5 code is implemented; optional contacts/search are not part of this slice.
+At this checkpoint required stages 4–5 code was implemented; contacts/search were not part of that slice.
+The 2026-10-13 contact-search record below supersedes that contact implementation status.
 
 - `list_chats` uses a finite 1..20 provider limit/chunk size and opaque, bounded session-local pagination.
   It deliberately exposes account-wide discovery including archived/pinned chats and has no chat filter.
@@ -277,3 +278,27 @@ identity through HTTPS Hub → MCP → connected PRT → browser Telegram. Perso
 No real Telegram send was attempted; live history, restoration and send acceptance remain manual
 follow-up checks. The owner requested shutdown, commit/push and production deployment of both hosts.
 The temporary loopback Hub/PRT stand was stopped; its synthetic database is not production state.
+
+## Contact search Operation — 2026-10-13
+
+Stage 4 adds `search_contacts` over the attached browser-local mtcute account's actual contact list.
+Inputs: trimmed 2–100-code-point query, optional integer limit 1–20 (default 10). Output: at most 20
+contacts in provider order, positive canonical decimal userId and optional bounded names/username.
+Match NFKC-normalized case-insensitive first/last/full name and username with optional leading @.
+No global search, phone lookup, mutation, polling, synchronization or additional contact persistence.
+
+This is account-wide discovery: independent current Exposure and Permission are required, with no
+contact membership restriction. Limits cannot prevent repeated enumeration; discovered IDs never
+create chat/history/send grants. Host authority/transport and local login/storage ownership stay intact.
+Reads have no write effects and may be invoked again deliberately; no automatic retries are added.
+Invalid input, malformed provider data and failures use existing fixed error classifications.
+Revision checks block detached/replaced-account output; Adapter rejects aborted/expired completions.
+No SDK extension is required: trimmed lengths/canonical IDs supplement the existing schema profile
+as local domain validation. Deterministic Session/SDK tests cover this slice; actual authorized
+Telegram and assembled Hub/MCP contact acceptance remain explicit manual work.
+
+Verification on Node 22.12.0 with pinned mtcute web 0.32.3 and unchanged installed SDK revisions:
+`npm test` passed 42 deterministic tests; `npm run typecheck`, `npm run check:context` (zero errors/warnings),
+`npm run check:topology` and `npm run check:esm` (valid, zero violations), and `git diff --check` passed.
+Artifact/ESM checks required execution outside the sandbox because local child spawning returned EPERM.
+No live Telegram requests or new assembled Hub/MCP contact acceptance were performed.

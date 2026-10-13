@@ -243,3 +243,92 @@ test('discovery diagnostics contain only operation counters and sink failures ca
     assert.deepEqual(records, [{operation: 'list_chats', limit: 20, continuation: false,
         yieldedCount: 0, hasNextCursor: false}]);
 });
+
+test('contact search matches Unicode names and usernames in actual contact provider order', async () => {
+    const records = [];
+    const {session} = fixture(record => records.push(record));
+    const contacts = [
+        {id: 123, firstName: 'Татьяна', lastName: 'Гусева', username: 'Example_User', phone: 'private-marker', raw: {accessHash: 'private-marker'}},
+        {id: 456, firstName: 'Alice', lastName: 'Smith', username: 'alice_user'},
+        {id: 789, firstName: 'ТАТЬЯНА', lastName: null},
+        {id: 900, firstName: 'José'},
+        {id: 901},
+    ];
+    let calls = 0;
+    session.attach({getMe: async () => ({id: 1}), getContacts: async () => {calls += 1; return contacts;}});
+    const ids = async query => (await session.searchContacts(query)).contacts.map(value => value.userId);
+    for (const query of ['татьяна', 'ТАТЬЯНА', ' татьяна ', '\tтатьяна\n']) assert.deepEqual(await ids(query), ['123', '789']);
+    for (const query of ['гУСЕВА', 'Татьяна Гусева', 'example', '@EXAMPLE_USER']) assert.deepEqual(await ids(query), ['123']);
+    for (const query of ['ALICE', 'smith', 'ALICE SMITH', '@ALICE_USER']) assert.deepEqual(await ids(query), ['456']);
+    assert.deepEqual(await ids('Jose\u0301'), ['900']);
+    assert.deepEqual(await ids('ＡＬＩＣＥ'), ['456']);
+    assert.deepEqual(await session.searchContacts('nobody'), {contacts: []});
+    assert.deepEqual(await session.searchContacts('татьяна', 1), {contacts: [{userId: '123', firstName: 'Татьяна', lastName: 'Гусева', username: 'Example_User'}]});
+    assert.deepEqual((await session.searchContacts('татьяна')).contacts[1], {userId: '789', firstName: 'ТАТЬЯНА'});
+    assert.equal(JSON.stringify(await session.searchContacts('example')).includes('private-marker'), false);
+    assert.ok(calls > 10);
+    assert.deepEqual(records, []);
+});
+
+test('contact search defaults to 10, permits 20 and validates trimmed query and limits before provider calls', async () => {
+    const {session} = fixture();
+    const values = Array.from({length: 25}, (_, index) => ({id: index + 1, firstName: 'Match'}));
+    let calls = 0;
+    session.attach({getMe: async () => ({id: 1}), getContacts: async () => {calls += 1; return values;}});
+    assert.equal((await session.searchContacts('ma')).contacts.length, 10);
+    assert.equal((await session.searchContacts('ma', 20)).contacts.length, 20);
+    assert.equal((await session.searchContacts('ma', 1)).contacts[0].userId, '1');
+    await session.searchContacts(' ' + 'x'.repeat(100) + ' ');
+    await session.searchContacts('😀'.repeat(100));
+    const count = calls;
+    for (const query of [undefined, null, 123, {}, '', ' ', ' a ', '@', 'x'.repeat(101), '\ud800x', 'ab\u0000', 'ab\ncd'])
+        await assert.rejects(session.searchContacts(/** @type {*} */ (query)), {code: 'invalid_input'});
+    for (const limit of [null, '10', 0, 21, -1, 1.5, NaN, Infinity])
+        await assert.rejects(session.searchContacts('ma', /** @type {*} */ (limit)), {code: 'invalid_input'});
+    assert.equal(calls, count);
+});
+
+test('contact search rejects malformed provider data and sanitizes exceptions without diagnostics', async () => {
+    const records = [];
+    const {session} = fixture(record => records.push(record));
+    let values;
+    session.attach({getMe: async () => ({id: 1}), getContacts: async () => values});
+    for (values of [null, {}, [null], [{}], [{id: 0}], [{id: -1}], [{id: '1'}], [{id: 1.1}],
+        [{id: Number.MAX_SAFE_INTEGER + 1}], Array(1), [{id: 1, firstName: 1}],
+        [{id: 1, firstName: 'x'.repeat(257)}], [{id: 1, lastName: 'x'.repeat(257)}],
+        [{id: 1, username: 'x'.repeat(257)}], [{id: 1, firstName: '\ud800'}],
+        [{id: 1, firstName: 'ab\u0000'}]]) {
+        await assert.rejects(session.searchContacts('ab'), (/** @type {*} */ error) => {
+            assert.deepEqual(Object.keys(error), ['code']);
+            assert.equal(error.code, 'execution_failed');
+            assert.equal(error.cause, undefined);
+            return true;
+        });
+    }
+    values = [{id: Number.MAX_SAFE_INTEGER, username: 'ab', firstName: null, lastName: undefined}];
+    assert.deepEqual(await session.searchContacts('@ab'), {contacts: [{userId: String(Number.MAX_SAFE_INTEGER), username: 'ab'}]});
+    values = [{id: 1, firstName: 'ab', lastName: 'x'.repeat(256)}];
+    assert.equal((await session.searchContacts('ab')).contacts[0].lastName.length, 256);
+    session.detach();
+    session.attach({getMe: async () => ({id: 1}), getContacts: async () => {throw Object.assign(new Error('private-marker'), {phone: 'private-marker', raw: {accessHash: 'private-marker'}});}});
+    await assert.rejects(session.searchContacts('ab'), (/** @type {*} */ error) => error.code === 'execution_failed' && !String(error).includes('private-marker') && !JSON.stringify(error).includes('private-marker'));
+    assert.deepEqual(records, []);
+});
+
+test('unavailable, detached and replaced sessions cannot return old-account contacts', async () => {
+    const {session} = fixture();
+    await assert.rejects(session.searchContacts('ab'), {code: 'unavailable'});
+    session.attach({getMe: async () => ({id: 1})});
+    assert.equal(session.supports('search_contacts'), false);
+    await assert.rejects(session.searchContacts('ab'), {code: 'unavailable'});
+    session.detach();
+    /** @type {(value: any) => void} */
+    let finish = value => {throw new Error("Deferred call not started.");};
+    session.attach({getMe: async () => ({id: 1}), getContacts: () => new Promise(resolve => {finish = resolve;})});
+    const result = session.searchContacts('ab');
+    session.detach();
+    session.attach({getMe: async () => ({id: 2}), getContacts: async () => [{id: 2, firstName: 'ab'}]});
+    finish([{id: 1, firstName: 'ab'}]);
+    await assert.rejects(result, {code: 'unavailable'});
+    assert.deepEqual(await session.searchContacts('ab'), {contacts: [{userId: '2', firstName: 'ab'}]});
+});
