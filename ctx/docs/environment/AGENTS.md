@@ -32,3 +32,7 @@ Does NOT define:
 ## Local Rules
 
 - Preserve project-specific nested environment subdirectories such as deployment, runtime, or operations areas when they improve maintainability.
+
+## Isolated Desk Documentation Scope
+
+The active package target is `ctx/docs/product/overview.md` and `ctx/docs/architecture/overview.md` from the repository root, under canonical pde-skill. Earlier product/architecture designs and code/environment evidence are version-specific where explicitly retained. They do not govern new browser Desk authority or certify target mechanisms. Read existing public consumer APIs separately from target integration requirements.

@@ -1,18 +1,10 @@
-# Product Overview
+# Product Scope
 
 - Path: `ctx/docs/product/overview.md`
-- Changed: `20261013`
+- Changed: `20261014`
 
-Telegram Desk is a first-party browser-local Resource Adapter in PDE v2. It enables bounded Telegram
-work for the represented Person through a Personal Runtime and connected Hubs/Invokers.
-Read [current scope](next-iteration.md) before [migration plan](../architecture/migration/overview.md).
+Telegram Resource integration and account setup. Telegram setup/restore, identity, contact discovery, bounded chat/history reads and text sending are separate from grants. Account-wide discovery requires independent explicit authority and never grants follow-up read/send. Login code/password are transient setup only. Browser restart restores saved desired connection intent when facilities permit; it cannot preserve a live socket through shutdown.
 
-Implemented Operations provide identity, contact search, bounded chat/history reads and text sending. Local authorization
-asks for phone, code and optional 2FA password, or restores the same-origin browser session. These inputs
-never become delegated Operations. Account-wide contact/chat discovery requires independent deliberate grants; discovery never authorizes follow-up reads or sends.
-Historical product documents describe only the preserved `v0.x` implementation.
+This package enables the Person-controlled workflow within its scope. Registration, attachment, technical support and execution availability do not grant Resource access. Hub storage/setup of Telegram secrets, mandatory browser PRT, mtcute internals in Hub, login secrets as Operations are excluded.
 
-An authorized browser connection remains desired until explicit Close connection or Sign out.
-Browser termination/reload preserves this intent and startup restores it automatically. Parameters
-API ID/hash may be saved locally; interactive login challenges may not. Physical browser shutdown
-stops execution and cannot preserve a live socket.
+Global meaning belongs to [pde-desk-telegram target allocation](https://github.com/flancer32/pde-skill/blob/main/skills/pde-skill/references/desk/pde-desk-telegram.md); package-private target design is [architecture overview](../architecture/overview.md). Public integration uses package `skills/` when available. Retained implementation contracts are identified separately and do not certify the architectural target.

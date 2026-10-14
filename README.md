@@ -1,5 +1,10 @@
 # @flancer32/pde-desk-telegram
 
+## Architecture and API Scope
+
+The canonical isolated-Desk target is [pde-skill](https://github.com/flancer32/pde-skill/blob/main/skills/pde-skill/SKILL.md). Read the package target context/public skill before target development. Existing usage, browser PRT examples and API/verification claims below describe the unchanged source version, not implementation of the target isolation, attachment or routing mechanisms.
+
+
 Browser-local Telegram Resource Adapter for PDE v2. `main` starts the new implementation;
 `v0.x` preserves the previous Node/TDLib/Bot API Desk at `73ab307b157a911b3e8fca541c9195ae39096390`.
 The browser Adapter and PRT integration are implemented; live-account acceptance remains pending.

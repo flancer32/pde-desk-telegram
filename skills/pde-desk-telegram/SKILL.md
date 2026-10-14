@@ -1,7 +1,14 @@
 ---
 name: pde-desk-telegram
-description: Integrate the browser-local Telegram Resource Adapter with public PDE SDK Desk/Core contracts; excludes Hub/PRT internals and legacy TDLib integration.
+description: Consume pde-desk-telegram target responsibilities and explicitly retained version-specific APIs for independent PDE Desk architecture.
 ---
+# pde-desk-telegram Integration
+
+Read [target integration](references/isolated-desks.md) first for responsibility, authority, execution profile and public contract areas. This is an architectural target, not a list of newly exported APIs. It requires no dependency-private context.
+
+## Retained Version-Specific Consumer API
+
+The following contract describes the unchanged package/source version. Browser PRT, host-owned Exposure, Binding selectors and shared-host examples are scoped to that retained API profile; they do not override the isolated-Desk architecture. Verify actual package version/exports and evidence before using examples or claiming enforcement.
 
 # Browser Telegram Adapter
 

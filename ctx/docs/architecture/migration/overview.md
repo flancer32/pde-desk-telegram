@@ -1,5 +1,10 @@
 # Browser Telegram Migration Plan
 
+## Retained Plan Scope
+
+This plan records the unchanged version-specific migration design. It is historical evidence, not the active isolated-Desk architecture or a required target execution sequence. Read [package target architecture](../overview.md) and the canonical independent Desk contracts for active responsibility.
+
+
 - Path: `ctx/docs/architecture/migration/overview.md`
 - Changed: `20261013`
 

@@ -1,17 +1,28 @@
-# Architecture Overview
+# Package Target Architecture
 
 - Path: `ctx/docs/architecture/overview.md`
-- Changed: `20261013`
+- Changed: `20261014`
 
-Target call path: Invoker → Hub Permission/MCP → Hub–PRT protocol → current PRT-local Exposure →
-Telegram Adapter → mtcute browser client → Telegram. Only generic representations cross Hub/PRT;
-Telegram session material stays on the browser side.
+## Responsibility and Owned State
 
-Current package blocks: immutable SDK Desk descriptor/Adapter; an in-memory session boundary with
-bounded identity/contact/chat/history projection, private pagination offsets, uncertainty-safe sending and availability events; POC-derived local authentication/lock orchestration;
-Node static mounting; a declarative browser initializer. Node mounting never instantiates a Telegram client.
+Telegram Resource integration and account setup.
 
-The browser host selects both Adapter and local setup owner in one DI Container, delivers the mtcute
-ESM/WASM dependency graph and retains the connection handle. PRT-local policy remains mandatory.
-These host controls are staged in the [migration plan](migration/overview.md), which owns transition status.
-Historical architecture documents, including the Russian integration skin, describe `v0.x` only.
+Owned state: Desk-local Telegram session/keys, client/account configuration, Capability, local Hub grant/Exposure and execution ownership. Telegram setup/restore, identity, contact discovery, bounded chat/history reads and text sending are separate from grants. Account-wide discovery requires independent explicit authority and never grants follow-up read/send. Login code/password are transient setup only. Browser restart restores saved desired connection intent when facilities permit; it cannot preserve a live socket through shutdown.
+
+## Collaboration and Dependencies
+
+SDK Desk/Core and verified Telegram client public contracts. Consumers use distributed public contracts without dependency-private ctx. Global boundary and applicability belong to [pde-desk-telegram target allocation](https://github.com/flancer32/pde-skill/blob/main/skills/pde-skill/references/desk/pde-desk-telegram.md).
+
+## Execution and Lifecycle
+
+Authenticate/configure inside Desk, validate and execute Telegram Operations, coordinate exclusive clients and sanitize diagnostics.
+
+Independent-origin browser Desk; Node variant requires its own explicitly supported Resource client/profile. Before readiness, restore current local state and verify compatible facilities/authenticated relationship. Shutdown/revocation stops admission, fences stale generations and reports truthful in-flight outcomes. A reconnect restores current authenticated communication, not new authority or automatic side-effect replay.
+
+## Security and Authority
+
+Hub storage/setup of Telegram secrets, mandatory browser PRT, mtcute internals in Hub, login secrets as Operations are excluded. Desk-side grants/Exposure remain authoritative; Hub Permission only narrows published state. Browser Desks execute at separate origins and validate actual sender/source/session, while autonomous independent Desk processes require OS-enforced secret/facility isolation and explicit instance IPC. A privileged execution host is an explicit trusted party. The Hub is trusted for Invoker identity inside approved Exposure; no end-to-end Invoker signature is implied.
+
+## Design Verification and Implementation Boundary
+
+Verify owned state/contract changes, current refusal after revocation, concurrent ownership/epoch fencing, safe publication correlation and truthful unavailable/unknown outcomes in the relevant profile. Documentation-only checks do not establish those runtime guarantees. [Code checks](../code/overview.md) and existing public APIs remain records for unchanged source; retained design documents are version-specific, not additional active authority owners.

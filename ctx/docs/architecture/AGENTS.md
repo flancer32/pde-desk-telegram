@@ -49,3 +49,7 @@ Does NOT define:
 
 - Preserve project-specific nested architecture subdirectories such as runtime, state, integration, or lifecycle areas when they improve maintainability.
 - Refine the product identity model without prescribing a Client-identity registry, authorization evaluator internals, transport, DTO, or adapter-routing implementation. Use public SDK Core/Desk contracts for the new browser Adapter. Historical documents apply only to `v0.x`.
+
+## Isolated Desk Documentation Scope
+
+The active package target is `ctx/docs/product/overview.md` and `ctx/docs/architecture/overview.md` from the repository root, under canonical pde-skill. Earlier product/architecture designs and code/environment evidence are version-specific where explicitly retained. They do not govern new browser Desk authority or certify target mechanisms. Read existing public consumer APIs separately from target integration requirements.

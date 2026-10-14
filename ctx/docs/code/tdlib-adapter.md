@@ -1,5 +1,11 @@
 # TDLib Adapter Mapping
 
+## Scope of This Retained Document
+
+Retained version-specific contract/design for unchanged source. Read [package target architecture](../architecture/overview.md) for the active target; browser PRT, Binding routing and host-owned Exposure here describe the retained profile only. This record does not certify target isolation or new APIs.
+
+## Retained Content
+
 - Path: `ctx/docs/code/tdlib-adapter.md`
 - Changed: `20260824`
 
