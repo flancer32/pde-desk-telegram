@@ -85,6 +85,7 @@ const SEND_INPUT_SCHEMA = Object.freeze({
     properties: Object.freeze({
         chatId: Object.freeze({type: 'string', description: 'Stable integer Telegram chat identifier.'}),
         text: Object.freeze({type: 'string', description: 'Non-empty message text; markup is parsed only when parseMode is provided.'}),
+        disableLinkPreview: Object.freeze({type: 'boolean', description: 'Set true to suppress URL link previews. False or omitted preserves Telegram defaults; independent of parseMode and entities.'}),
         parseMode: Object.freeze({type: 'string', description: 'Optional Telegram text markup mode: Markdown, MarkdownV2, or HTML. Cannot be combined with entities.'}),
         entities: Object.freeze({
             type: 'array',
@@ -308,7 +309,7 @@ function validateInput(operationId, input) {
         return {limit: limit(record.limit)};
     }
     if (!plainObject(input)) throw makeError('INVALID_INPUT', `${operationId} input must be an object.`);
-    const record = /** @type {{chatId?: unknown, messageId?: unknown, query?: unknown, beforeMessageId?: unknown, limit?: unknown, text?: unknown, parseMode?: unknown, entities?: unknown}} */ (input);
+    const record = /** @type {{chatId?: unknown, messageId?: unknown, query?: unknown, beforeMessageId?: unknown, limit?: unknown, text?: unknown, parseMode?: unknown, entities?: unknown, disableLinkPreview?: unknown}} */ (input);
     if (operationId === CHAT_GET_OPERATION) {
         if (Object.keys(input).some((key) => key !== 'chatId')) throw makeError('INVALID_INPUT', 'telegram.chat.get input contains an unknown field.');
         const normalizedChatId = chatId(record.chatId);
@@ -340,11 +341,13 @@ function validateInput(operationId, input) {
     if (!normalizedChatId) throw makeError('INVALID_INPUT', 'chatId must be a stable integer identifier.');
     const messageText = record.text;
     if (typeof messageText !== 'string' || messageText.trim().length === 0) throw makeError('INVALID_INPUT', 'text must be a non-empty string.');
-    if (Object.keys(input).some((key) => !['chatId', 'text', 'parseMode', 'entities'].includes(key))) throw makeError('INVALID_INPUT', 'telegram.message.send input contains an unknown field.');
+    if (Object.keys(input).some((key) => !['chatId', 'text', 'parseMode', 'entities', 'disableLinkPreview'].includes(key))) throw makeError('INVALID_INPUT', 'telegram.message.send input contains an unknown field.');
     const parseMode = record.parseMode;
     if (parseMode !== undefined && (typeof parseMode !== 'string' || !['Markdown', 'MarkdownV2', 'HTML'].includes(parseMode))) throw makeError('INVALID_INPUT', 'parseMode must be Markdown, MarkdownV2, or HTML.');
     if (record.parseMode !== undefined && record.entities !== undefined) throw makeError('INVALID_INPUT', 'parseMode and entities cannot be combined.');
+    if (record.disableLinkPreview !== undefined && typeof record.disableLinkPreview !== 'boolean') throw makeError('INVALID_INPUT', 'disableLinkPreview must be a boolean.');
     const result = {chatId: normalizedChatId, text: messageText};
+    if (record.disableLinkPreview !== undefined) result.disableLinkPreview = record.disableLinkPreview;
     if (parseMode !== undefined) result.parseMode = parseMode;
     if (record.entities !== undefined) {
         const types = new Set(['bold', 'italic', 'underline', 'strikethrough', 'spoiler', 'blockQuote', 'expandableBlockQuote', 'code', 'pre', 'preCode', 'textUrl', 'mentionName', 'customEmoji']);
@@ -414,7 +417,7 @@ export default function DeskService({telegram}) {
     const descriptors = Object.freeze([
         descriptor(ACCOUNT_OPERATION, ACCOUNT_INPUT_SCHEMA, ACCOUNT_OUTPUT_SCHEMA, 'Get Telegram account identity', 'Get the account identity from this Desk\'s configured Telegram account.', telegram),
         descriptor(CONTACTS_OPERATION, CONTACTS_INPUT_SCHEMA, CONTACTS_OUTPUT_SCHEMA, 'List Telegram contacts', 'List contacts from this Desk\'s configured Telegram user account.', telegram),
-        descriptor(SEND_OPERATION, SEND_INPUT_SCHEMA, SEND_OUTPUT_SCHEMA, 'Send a Telegram text message', 'Send text with optional Telegram formatting through this Desk\'s configured Telegram account.', telegram),
+        descriptor(SEND_OPERATION, SEND_INPUT_SCHEMA, SEND_OUTPUT_SCHEMA, 'Send a Telegram text message', 'Send text with optional Telegram formatting and link preview suppression through this Desk\'s configured Telegram account.', telegram),
         descriptor(CHAT_LIST_OPERATION, CHAT_LIST_INPUT_SCHEMA, CHATS_OUTPUT_SCHEMA, 'List Telegram chats', 'List known chats from this Desk\'s configured Telegram user account.', telegram),
         descriptor(CHAT_GET_OPERATION, CHAT_GET_INPUT_SCHEMA, CHAT_SCHEMA, 'Get Telegram chat', 'Get one known Telegram chat by its stable identifier.', telegram),
         descriptor(CHAT_SEARCH_OPERATION, CHAT_SEARCH_INPUT_SCHEMA, CHATS_OUTPUT_SCHEMA, 'Search Telegram chats', 'Search known Telegram chats by display name or title.', telegram),

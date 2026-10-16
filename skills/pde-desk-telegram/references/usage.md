@@ -35,6 +35,21 @@ const outcome = await descriptor.handler({
 `telegram.chat.list` accepts optional bounded `limit`; `telegram.chat.get` requires `chatId`; `telegram.chat.search` requires non-empty `query` and optional bounded `limit`; `telegram.chat.history` requires `chatId` and accepts optional `beforeMessageId`/bounded `limit`. Canonical descriptor handlers return `{operation, status, result?, error?}`. Chat reads are TDLib user-only: list/search declare `telegram:chat:*`, whereas get/history declare concrete `telegram:chat:<chatId>`. For get/history and send, Runtime may authorize the exact Resource or `telegram:chat:*`; Resource masks are Runtime-wide and the Desk never evaluates them. A chat is `{chatId, type, title}`; history is newest-first normalized messages and an optional `nextBeforeMessageId` cursor. `telegram.contact.list` is supported only by TDLib user connections; its successful `result` has `totalCount` and `contacts`, and each contact has a required stable `userId` plus optional public profile fields.
 Verify those facts in the installed version before coupling a host to them.
 
+## Sending URLs Without Previews
+
+Set optional boolean `disableLinkPreview: true` to send URLs without a Telegram link preview. `false` or omission preserves existing Telegram behavior; the flag does not force a preview to appear. It is independent of `parseMode` and `entities`, and does not change URL text or formatting. Other types, including strings, numbers, and `null`, are rejected with `INVALID_INPUT`.
+
+```js
+const send = desk.contribution().operations.find(item => item.operationId === 'telegram.message.send');
+const outcome = await send.handler({
+    chatId: '-1002446873068',
+    text: 'https://example.com',
+    disableLinkPreview: true,
+});
+```
+
+The published operation input schema exposes `disableLinkPreview` as an optional boolean for PDE/MCP discovery. A Runtime that wraps operation arguments in `input` uses the same flag inside that existing wrapper. The Telegram service forwards it unchanged. For `true`, TDLib 1.8.66 receives `inputMessageText.link_preview_options = {_: 'linkPreviewOptions', is_disabled: true}`; Bot API `sendMessage` receives `link_preview_options = {is_disabled: true}`. For `false` or omission, neither adapter adds preview options, preserving its previous payload.
+
 ## History Pagination
 
 A history call collects messages across short TDLib batches until `limit` is filled or TDLib returns an empty batch. `beforeMessageId` is exclusive; pages do not repeat the anchor. A short non-empty TDLib batch alone does not end the read. A non-advancing or malformed response fails the read rather than returning partial success. `nextBeforeMessageId` remains the oldest returned ID on non-empty pages, even when exhaustion was reached; it does not guarantee another non-empty page. Internal calls request only the remaining capacity, use TDLib 1.8.66 `offset: 0`, and allow network loading (`only_local: false`). Assembly needs at most `limit + 1` provider calls.

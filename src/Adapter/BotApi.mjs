@@ -151,10 +151,12 @@ export default function BotApiAdapter({token, fetch}) {
     const sendMessage = async function(input) {
         const chatId = idString(input?.chatId);
         const text = input?.text;
-        if (!chatId || typeof text !== 'string' || text.trim().length === 0) {
+        if (!chatId || typeof text !== 'string' || text.trim().length === 0
+            || (input.disableLinkPreview !== undefined && typeof input.disableLinkPreview !== 'boolean')) {
             return {status: 'failed', error: errorData(token ?? '', 'INVALID_INPUT')};
         }
         const payload = {chat_id: chatId, text};
+        if (input.disableLinkPreview === true) payload.link_preview_options = {is_disabled: true};
         if (input.parseMode !== undefined) payload.parse_mode = input.parseMode;
         if (Array.isArray(input.entities)) payload.entities = input.entities.map((entity) => botApiEntity(entity, text));
         const outcome = await request('sendMessage', payload, true);

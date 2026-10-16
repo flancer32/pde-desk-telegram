@@ -96,6 +96,7 @@ declare global {
   type Pde_Desk_Telegram_Message_Input = Readonly<{
     chatId?: unknown,
     text?: unknown,
+    disableLinkPreview?: boolean,
     parseMode?: 'Markdown'|'MarkdownV2'|'HTML',
     entities?: ReadonlyArray<Pde_Desk_Telegram_Message_Entity>,
   }>;

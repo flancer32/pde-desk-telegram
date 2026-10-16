@@ -171,3 +171,23 @@ test('history and message descriptors publish the same optional aggregate reacti
     assert.equal(singleMessage.properties.reactions.items.properties.count.type, 'number');
     assert.equal(descriptors.length, 8);
 });
+
+test('send descriptor declares an optional boolean disableLinkPreview and validates without coercion', async () => {
+    const received = [];
+    const desk = makeDesk({async execute(operation, input) { received.push(input); return {status: 'success'}; }});
+    const operation = desk.contribution().operations.find(item => item.operationId === 'telegram.message.send');
+    assert.match(operation.description, /link preview suppression/);
+    assert.equal(operation.inputSchema.properties.disableLinkPreview.type, 'boolean');
+    assert.equal(operation.inputSchema.required.includes('disableLinkPreview'), false);
+    const base = {chatId: '-1002446873068', text: 'https://example.com'};
+    for (const flag of [{}, {disableLinkPreview: true}, {disableLinkPreview: false}]) {
+        const outcome = /** @type {Pde_Desk_Telegram_DeskOutcome} */ (await operation.handler({...base, ...flag}));
+        assert.equal(outcome.status, 'success');
+        assert.deepEqual(received.at(-1), {...base, ...flag});
+    }
+    for (const disableLinkPreview of [null, 'true', 'false', 0, 1, [], {}]) {
+        await assert.rejects(async () => operation.handler({...base, disableLinkPreview}), {code: 'INVALID_INPUT'});
+    }
+    assert.equal(received.length, 3);
+    await assert.rejects(async () => operation.handler({...base, disableLinkPreview: true, parseMode: 'HTML', entities: []}), {code: 'INVALID_INPUT'});
+});

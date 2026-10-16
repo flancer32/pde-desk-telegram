@@ -4,6 +4,8 @@
 
 ### Added
 
+- Optional boolean `disableLinkPreview` on `telegram.message.send` for TDLib and Bot API, exposed in the public PDE/MCP input schema independently of text formatting.
+
 - Optional aggregate emoji, custom emoji, and paid reactions in `telegram.chat.history` and `telegram.message.get`, without reactor identities.
 
 - Optional Telegram text entities and Markdown/HTML parse modes for message sending, including Unicode-safe spoiler ranges.

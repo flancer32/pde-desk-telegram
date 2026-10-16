@@ -1,7 +1,7 @@
 # Code Overview
 
 - Path: `ctx/docs/code/overview.md`
-- Changed: `20260821`
+- Changed: `20261016`
 
 ## Current Code Boundary
 
@@ -32,7 +32,7 @@ All DI-managed source modules use explicit canonical `__deps__`, default factory
 
 - Runtime selects active Delegations by the descriptor's Capability coverage and passes them with public operation input to this Desk's `authorize` callback. Private Telegram connection selection remains a Desk concern and never becomes Runtime authorization input. The two-argument legacy facade is transitional only.
 - The Desk declares five Capabilities: `telegram.account.read`, `telegram.contacts.read`, `telegram.chats.read`, `telegram.history.read`, and `telegram.messages.send`. Only the send Capability has bounded Permission data; its `chatIds` remain opaque to Runtime.
-- `telegram.message.send` accepts only a stable integer chat identifier and non-empty plain text.
+- `telegram.message.send` requires a stable integer chat identifier and non-empty text, with existing optional `parseMode` or UTF-16 `entities` formatting. Optional boolean `disableLinkPreview` is independent of formatting: only `true` adds provider link-preview suppression options; `false` and omission preserve existing payloads. Invalid types are rejected at the public input boundary. The public descriptor schema feeds PDE/MCP discovery; the Telegram service forwards the flag to the selected TDLib or Bot API adapter unchanged.
 - `telegram.contact.list` accepts no input, uses `telegram:contacts`, and is supported only by TDLib user connections. It returns normalized public user profiles, not raw TDLib objects.
 - Chat list/search use `telegram:chat:*`; chat get/history use exact `telegram:chat:<chatId>`. List/search/history limits are 1–100 with default 50. Chats normalize to required `chatId`, `type`, and `title`; history is newest first and emits only normalized message fields plus optional cursor/sender/text values that TDLib actually provided.
 - A normalized Telegram identity always contains string `userId`. `username`, `firstName`, `lastName`, and `isBot` are optional typed fields: when Telegram does not provide one, the Desk omits its key rather than returning `undefined` or `null`. This keeps Desk output valid against the shared descriptor schema and its MCP projection.

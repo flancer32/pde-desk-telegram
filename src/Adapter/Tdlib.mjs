@@ -947,6 +947,9 @@ export default function TdlibAdapter({bridge, config, logger, fs}) {
         if (!normalizedChatId || typeof text !== 'string' || text.trim().length === 0) {
             throw makeError('INVALID_INPUT', 'A stable chatId and non-empty text are required.');
         }
+        if (input.disableLinkPreview !== undefined && typeof input.disableLinkPreview !== 'boolean') {
+            throw makeError('INVALID_INPUT', 'disableLinkPreview must be a boolean.');
+        }
         await ensureReady();
         if (/^[1-9]\d*$/.test(normalizedChatId)) {
             let privateChat;
@@ -987,6 +990,7 @@ export default function TdlibAdapter({bridge, config, logger, fs}) {
                 input_message_content: {
                     _: 'inputMessageText',
                     text: formattedText,
+                    ...(input.disableLinkPreview === true ? {link_preview_options: {_: 'linkPreviewOptions', is_disabled: true}} : {}),
                 },
             });
         } catch (error) {

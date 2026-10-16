@@ -156,3 +156,34 @@ test('raw TDLib reactions reach both public handlers through the real DI adapter
         }
     }
 });
+
+test('public send handlers propagate disableLinkPreview through the service and selected user or bot adapter', async () => {
+    for (const kind of ['user', 'bot']) {
+        const received = [];
+        const adapter = {...fakeAdapter(), async sendMessage(input) {
+            received.push(input);
+            return {status: 'success', result: {chatId: input.chatId, messageId: '7', senderUserId: '42', text: input.text}};
+        }};
+        const host = await createHost({mocks: {[ADAPTER_TOKEN]: adapter}});
+        try {
+            const router = await host.container.get(ROUTER_TOKEN);
+            router.bind('telegram:primary', {kind, adapter});
+            const desk = await host.container.get(host.deskToken);
+            // Runtime/MCP discovery consumes this published contribution schema.
+            const operation = desk.contribution().operations.find(item => item.operationId === 'telegram.message.send');
+            const schema = JSON.parse(JSON.stringify(operation.inputSchema));
+            assert.equal(schema.properties.disableLinkPreview.type, 'boolean');
+            assert.equal(schema.required.includes('disableLinkPreview'), false);
+            const base = {chatId: '-1002446873068', text: 'https://example.com'};
+            for (const flag of [{}, {disableLinkPreview: false}, {disableLinkPreview: true}]) {
+                for (const format of [{}, {parseMode: 'HTML'}, {entities: [{type: 'bold', offset: 0, length: base.text.length}]}]) {
+                    const input = {...base, ...flag, ...format};
+                    assert.equal((await operation.handler(input)).status, 'success');
+                    assert.deepEqual(received.at(-1), input);
+                }
+            }
+            await assert.rejects(operation.handler({...base, disableLinkPreview: 'true'}), {code: 'INVALID_INPUT'});
+            assert.equal(received.length, 9);
+        } finally { await host.close(); }
+    }
+});

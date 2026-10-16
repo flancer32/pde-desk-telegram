@@ -94,3 +94,34 @@ test('Bot API sendMessage returns failed for API/malformed responses and uncerta
     assert.equal(networkResult.error.code, 'TELEGRAM_BOT_NETWORK_UNCERTAIN');
     assertNoToken({rejectedResult, malformedResult, networkResult});
 });
+
+test('Bot API link preview suppression is opt-in and independent of formatting', async () => {
+    const text = 'https://example.com';
+    const formats = /** @type {Array<Partial<Pde_Desk_Telegram_Message_Input>>} */ ([{}, {parseMode: 'HTML'}, {entities: [{type: 'bold', offset: 0, length: text.length}]}]);
+    for (const disableLinkPreview of [undefined, false, true]) for (const format of formats) {
+        const input = {chatId: '-1007', text, ...format, ...(disableLinkPreview === undefined ? {} : {disableLinkPreview})};
+        let payload;
+        const adapter = adapterWith(async (_url, init) => {
+            payload = JSON.parse(init.body);
+            return response({ok: true, result: {message_id: 9, chat: {id: -1007}, from: {id: 42}, text}});
+        });
+        assert.equal((await adapter.sendMessage(input)).status, 'success');
+        assert.deepEqual(payload, {
+            chat_id: '-1007', text,
+            ...(format.parseMode ? {parse_mode: format.parseMode} : {}),
+            ...(format.entities ? {entities: format.entities} : {}),
+            ...(disableLinkPreview === true ? {link_preview_options: {is_disabled: true}} : {}),
+        });
+    }
+});
+
+test('Bot API rejects invalid disableLinkPreview without an API request', async () => {
+    let calls = 0;
+    const adapter = adapterWith(async () => { calls += 1; throw new Error('must not send'); });
+    for (const value of [null, 0, 1, 'true', 'false', [], {}]) {
+        const outcome = await adapter.sendMessage(/** @type {Pde_Desk_Telegram_Message_Input} */ (/** @type {unknown} */ ({chatId: '-1007', text: 'https://example.com', disableLinkPreview: value})));
+        assert.equal(outcome.status, 'failed');
+        assert.equal(outcome.error.code, 'INVALID_INPUT');
+    }
+    assert.equal(calls, 0);
+});

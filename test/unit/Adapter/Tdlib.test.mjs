@@ -580,3 +580,53 @@ test('history propagates a later TDLib failure instead of returning a falsely co
         assert.equal(fixture.client.invocations.filter(request => request._ === 'getChatHistory').length, 2);
     } finally { await fixture.adapter.close(); }
 });
+
+test('TDLib link preview suppression is opt-in and independent of formatting', async () => {
+    const fixture = createAdapter();
+    const text = 'https://example.com';
+    let sequence = 0;
+    fixture.client.setInvokeHandler(async request => {
+        if (request._ === 'parseTextEntities') {
+            assert.deepEqual(request.parse_mode, {_: 'textParseModeHTML'});
+            return {_: 'formattedText', text: request.text, entities: [{_: 'textEntity', offset: 0, length: text.length, type: {_: 'textEntityTypeBold'}}]};
+        }
+        if (request._ === 'sendMessage') {
+            const id = String(++sequence);
+            fixture.client.emit('update', {_: 'updateMessageSendSucceeded', old_message_id: id, message: {
+                _: 'message', id: String(sequence + 100), chat_id: request.chat_id,
+                sender_id: {_: 'messageSenderUser', user_id: '42'},
+                content: {_: 'messageText', text: request.input_message_content.text},
+            }});
+            return {_: 'message', id, chat_id: request.chat_id};
+        }
+        return request._ === 'getMe' ? {id: '42'} : {};
+    });
+    try {
+        await fixture.adapter.initialize();
+        fixture.client.emit('update', {_: 'updateAuthorizationState', authorization_state: {_: 'authorizationStateReady'}});
+        await delay(0);
+        const formats = /** @type {Array<Partial<Pde_Desk_Telegram_Message_Input>>} */ ([{}, {parseMode: 'HTML'}, {entities: [{type: 'bold', offset: 0, length: text.length}]}]);
+        for (const disableLinkPreview of [undefined, false, true]) for (const format of formats) {
+            const outcome = await fixture.adapter.sendMessage({chatId: '-1007', text, ...format, ...(disableLinkPreview === undefined ? {} : {disableLinkPreview})});
+            assert.equal(outcome.status, 'success');
+            const sent = fixture.client.invocations.filter(request => request._ === 'sendMessage').at(-1);
+            assert.deepEqual(sent.input_message_content, {
+                _: 'inputMessageText',
+                text: {_: 'formattedText', text, entities: format.parseMode || format.entities
+                    ? [{_: 'textEntity', offset: 0, length: text.length, type: {_: 'textEntityTypeBold'}}] : []},
+                ...(disableLinkPreview === true ? {link_preview_options: {_: 'linkPreviewOptions', is_disabled: true}} : {}),
+            });
+        }
+        assert.equal(fixture.client.invocations.filter(request => request._ === 'parseTextEntities').length, 3);
+    } finally { await fixture.adapter.close(); }
+});
+
+test('TDLib rejects invalid disableLinkPreview before client initialization or sending', async () => {
+    const fixture = createAdapter();
+    try {
+        for (const value of [null, 0, 1, 'true', 'false', [], {}]) {
+            await assert.rejects(fixture.adapter.sendMessage(/** @type {Pde_Desk_Telegram_Message_Input} */ (/** @type {unknown} */ ({chatId: '-1007', text: 'https://example.com', disableLinkPreview: value}))), {code: 'INVALID_INPUT'});
+        }
+        assert.equal(fixture.client.invocations.length, 0);
+    } finally { await fixture.adapter.close(); }
+});

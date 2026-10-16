@@ -56,6 +56,18 @@ Chat and message reads use TDLib user connections only: `telegram.chat.list` and
 `telegram.chat.list` accepts optional `limit` (1–100, default 50), loads the TDLib main chat list, and returns its currently known ordered chats. `telegram.chat.search` requires a non-empty `query` and searches TDLib-known chats by title/display name; it does not perform a general public-directory search. `telegram.chat.history` accepts `chatId`, optional `beforeMessageId`, and optional `limit` (1–100, default 50). Messages are newest first; use returned `nextBeforeMessageId` as the next request's `beforeMessageId`. Each normalized history message has `chatId`, `messageId`, Unix-second `date`, and `contentType`; sender IDs and `text` are present only when TDLib provides them. A replying message may additionally include `replyTo` with the replied message's `chatId` and `messageId`, plus the exact selected `quote` when Telegram provides one. History does not include the full parent text; request it explicitly with `telegram.message.get` when needed. `telegram.message.get` accepts `chatId` and `messageId` and returns one normalized message, including its text or media caption when available, without downloading binary media.
 A history call collects messages across short TDLib batches until `limit` is filled or TDLib returns an empty batch. `beforeMessageId` is exclusive; pages do not repeat the anchor. A short non-empty TDLib batch alone does not end the read. A non-advancing or malformed response fails the read rather than returning partial success. `nextBeforeMessageId` remains the oldest returned ID on non-empty pages, even when exhaustion was reached; it does not guarantee another non-empty page.
 Both message reads also expose optional aggregate `reactions` for emoji, custom emoji, and paid reactions. The field is omitted when no reactions are reported; it never includes reactor identities. See the [normalized reaction contract](skills/pde-desk-telegram/references/usage.md#message-reactions) for shapes, TDLib version evidence, and malformed-data handling.
+To send a URL without a preview, pass `disableLinkPreview: true` to `telegram.message.send`:
+
+```js
+await desk.invoke('telegram.message.send', {
+    chatId: '-1002446873068',
+    text: 'https://example.com',
+    disableLinkPreview: true,
+});
+```
+
+The flag is an optional boolean supported by both TDLib and Bot API. `false` or omission preserves existing behavior. It can accompany either `parseMode` or `entities`; invalid types are rejected. See [consumer usage](skills/pde-desk-telegram/references/usage.md#sending-urls-without-previews) for the public handler and MCP schema details.
+
 Canonical descriptor handlers return `{operation, status, result?, error?}`. A successful contact outcome has `result.totalCount` and `result.contacts`; every contact has a required stable `userId` and optional public profile fields.
 For `telegram.message.send`, the concrete `chatId` remains explicit Operation input and is validated and authorized by the Desk. Message text can stay plain or use Telegram `parseMode` (`Markdown`, `MarkdownV2`, or `HTML`) or a `entities` array; the two formatting methods cannot be combined. Entity `offset` and `length` count UTF-16 code units, as required by TDLib. Supported entities include bold, italic, underline, strikethrough, spoiler, block quotes, code/preformatted text, text links, user mentions, and custom emoji. The Desk validates entity types, parameters, text ranges, and Unicode boundaries before dispatch.
 Runtime may project an operation as an MCP tool, but an MCP tool list never authorizes it.
