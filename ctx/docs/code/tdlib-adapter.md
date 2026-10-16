@@ -1,7 +1,7 @@
 # TDLib Adapter Mapping
 
 - Path: `ctx/docs/code/tdlib-adapter.md`
-- Changed: `20260824`
+- Changed: `20261016`
 
 ## Current Source Mapping
 
@@ -52,3 +52,17 @@ No `@teqfw/db` backend, nor any other database, may be inserted as a TDLib stora
 - `test/acceptance/production.test.mjs` is the opt-in real Production TDLib acceptance path and requires the canonical root.
 
 Unit and plugin verification cover configuration projection, root/profile derivation, lazy private directory creation, distinct fake-TDLib paths, invalid storage handling, known-chat loading/update normalization, search, and cursor-based message history.
+
+## History Page Assembly (v1)
+
+`getChatHistory` fills the public `limit` (1–100, default 50) from successive TDLib batches, with each request limited to the remaining capacity and `only_local: false`.
+A short non-empty batch must be followed; only an empty batch proves exhaustion for this read.
+The provider is TDLib 1.8.66 (`prebuilt-tdlib@0.1008066.0`, commit `022d60202e446ad1287b9fb68e687c8a0760788b`). Its [OrderedMessages::get_history implementation](https://github.com/tdlib/td/blob/022d60202e446ad1287b9fb68e687c8a0760788b/td/telegram/OrderedMessage.cpp#L346-L445) skips an existing anchor at `offset: 0`; `offset: -1` can include it. Preserve this version-specific fact despite the schema's ambiguous “exactly the message” wording. Do not subtract from IDs: TDLib message identifiers have an internal format.
+
+`beforeMessageId` and each internal cursor are exclusive bounds. Compare IDs with `BigInt`; suppress overlapping IDs and enforce strictly decreasing accepted IDs. The output preserves all message metadata, including aggregate reactions.
+A non-empty batch with no accepted older messages, invalid IDs, malformed message data, or out-of-order accepted messages fails the operation. A later TDLib error also fails the entire operation; do not publish an incomplete successful result.
+Each non-terminal batch contributes at least one message, so assembly makes at most `limit + 1` TDLib calls, including a possible final empty probe. It stops immediately when the limit is filled.
+`nextBeforeMessageId` remains the oldest returned ID for every non-empty page, including a final short page; an empty page omits it. It is a continuation position, not proof that older messages exist. The next operation may therefore return an empty page.
+Diagnostics contain the last TDLib request, `tdlibRequestCount`, cumulative raw `responseMessageCount`, safe cursor IDs, and elapsed time; message text and raw reaction containers remain redacted.
+
+Regression tests in `test/unit/Adapter/Tdlib.test.mjs` model exclusive provider cursors independently, cover an initial one-message batch followed by more data, deleted anchors, final short/empty pages, one-message batches at limit 100, overlaps/duplicates, unordered/stalled batches, and failures during assembly.

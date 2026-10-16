@@ -166,7 +166,7 @@ test('chat operations normalize TDLib chats, search, and cursor-based history', 
     assert.deepEqual(result.client.invocations.filter(({_}) => _ === 'loadChats' || _ === 'searchChats' || _ === 'getChatHistory'), [
         {_: 'loadChats', limit: 4},
         {_: 'searchChats', query: 'a', limit: 2},
-        {_: 'getChatHistory', chat_id: '-1004', from_message_id: '21', offset: -1, limit: 2},
+        {_: 'getChatHistory', chat_id: '-1004', from_message_id: '21', offset: 0, limit: 2, only_local: false},
     ]);
     await result.adapter.close();
 });
@@ -200,8 +200,8 @@ test('chat history logs safe cursor diagnostics and advances without duplicating
     const result = createAdapter();
     const pages = new Map([
         ['0:0', ['30', '29', '28']],
-        ['28:-1', ['27', '26', '25']],
-        ['25:-1', []],
+        ['28:0', ['27', '26', '25']],
+        ['25:0', []],
     ]);
     result.client.setInvokeHandler(async (request) => {
         if (request._ === 'getAuthorizationState') return {_: 'authorizationStateReady'};
@@ -231,27 +231,27 @@ test('chat history logs safe cursor diagnostics and advances without duplicating
     assert.equal(new Set([...first.messages, ...second.messages].map(({messageId}) => messageId)).size, 6);
     assert.equal(first.messages.length <= 3 && second.messages.length <= 3 && empty.messages.length <= 3, true);
     assert.deepEqual(result.client.invocations.filter(({_}) => _ === 'getChatHistory'), [
-        {_: 'getChatHistory', chat_id: '-1004', from_message_id: '0', offset: 0, limit: 3},
-        {_: 'getChatHistory', chat_id: '-1004', from_message_id: '28', offset: -1, limit: 3},
-        {_: 'getChatHistory', chat_id: '-1004', from_message_id: '25', offset: -1, limit: 3},
+        {_: 'getChatHistory', chat_id: '-1004', from_message_id: '0', offset: 0, limit: 3, only_local: false},
+        {_: 'getChatHistory', chat_id: '-1004', from_message_id: '28', offset: 0, limit: 3, only_local: false},
+        {_: 'getChatHistory', chat_id: '-1004', from_message_id: '25', offset: 0, limit: 3, only_local: false},
     ]);
     const historyLogs = result.info.filter(({message}) => message === 'Telegram chat history completed');
     assert.equal(historyLogs.length, 3);
     assert.deepEqual(historyLogs.map(({data}) => data), [
         {
             operation: 'telegram.chat.history', chatId: '-1004', requestedLimit: 3, beforeMessageId: null,
-            tdlibRequest: {_: 'getChatHistory', chat_id: '-1004', from_message_id: '0', offset: 0, limit: 3},
-            responseType: 'messages', responseMessageCount: 3, firstMessageId: '30', lastMessageId: '28', nextBeforeMessageId: '28', requestDurationMs: historyLogs[0].data.requestDurationMs,
+            tdlibRequest: {_: 'getChatHistory', chat_id: '-1004', from_message_id: '0', offset: 0, limit: 3, only_local: false},
+            tdlibRequestCount: 1, responseType: 'messages', responseMessageCount: 3, firstMessageId: '30', lastMessageId: '28', nextBeforeMessageId: '28', requestDurationMs: historyLogs[0].data.requestDurationMs,
         },
         {
             operation: 'telegram.chat.history', chatId: '-1004', requestedLimit: 3, beforeMessageId: '28',
-            tdlibRequest: {_: 'getChatHistory', chat_id: '-1004', from_message_id: '28', offset: -1, limit: 3},
-            responseType: 'messages', responseMessageCount: 3, firstMessageId: '27', lastMessageId: '25', nextBeforeMessageId: '25', requestDurationMs: historyLogs[1].data.requestDurationMs,
+            tdlibRequest: {_: 'getChatHistory', chat_id: '-1004', from_message_id: '28', offset: 0, limit: 3, only_local: false},
+            tdlibRequestCount: 1, responseType: 'messages', responseMessageCount: 3, firstMessageId: '27', lastMessageId: '25', nextBeforeMessageId: '25', requestDurationMs: historyLogs[1].data.requestDurationMs,
         },
         {
             operation: 'telegram.chat.history', chatId: '-1004', requestedLimit: 3, beforeMessageId: '25',
-            tdlibRequest: {_: 'getChatHistory', chat_id: '-1004', from_message_id: '25', offset: -1, limit: 3},
-            responseType: 'messages', responseMessageCount: 0, firstMessageId: null, lastMessageId: null, nextBeforeMessageId: null, requestDurationMs: historyLogs[2].data.requestDurationMs,
+            tdlibRequest: {_: 'getChatHistory', chat_id: '-1004', from_message_id: '25', offset: 0, limit: 3, only_local: false},
+            tdlibRequestCount: 1, responseType: 'messages', responseMessageCount: 0, firstMessageId: null, lastMessageId: null, nextBeforeMessageId: null, requestDurationMs: historyLogs[2].data.requestDurationMs,
         },
     ]);
     assert.equal(historyLogs.every(({data}) => Number.isSafeInteger(data.requestDurationMs) && data.requestDurationMs >= 0), true);
@@ -295,7 +295,7 @@ test('chat history bounds oversized pages and logs malformed response diagnostic
     assert.equal(malformed.data.responseMessageCount, 1);
     assert.equal(malformed.data.code, 'TELEGRAM_GET_CHAT_HISTORY_FAILED');
     const failure = result.errors.find(({message, data}) => message === 'Telegram chat history failed' && data.beforeMessageId === '3');
-    assert.deepEqual(failure.data.tdlibRequest, {_: 'getChatHistory', chat_id: '-1004', from_message_id: '3', offset: -1, limit: 2});
+    assert.deepEqual(failure.data.tdlibRequest, {_: 'getChatHistory', chat_id: '-1004', from_message_id: '3', offset: 0, limit: 2, only_local: false});
     assert.equal(failure.data.code, 'TELEGRAM_GET_CHAT_HISTORY_FAILED_401');
     assert.equal(failure.data.message.includes(secret), false);
     assert.equal(JSON.stringify(failure).includes(secret), false);
@@ -479,4 +479,104 @@ test('history and message lookup share aggregate reactions from TDLib 1.8.66', a
             await result.adapter.close();
         }
     });
+});
+
+// Model TDLib 1.8.66's exclusive offset=0 cursor independently of Desk code.
+async function historyAdapter(handler) {
+    const fixture = createAdapter();
+    fixture.client.setInvokeHandler(async request => {
+        if (request._ === 'getChatHistory') {
+            assert.equal(request.offset, 0);
+            assert.equal(request.only_local, false);
+            assert.ok(request.limit > 0 && request.limit <= 100);
+            const ids = await handler(request);
+            return {_: 'messages', messages: ids.map(id => ({
+                _: 'message', id, chat_id: request.chat_id, date: 1700000000,
+                sender_id: {_: 'messageSenderUser', user_id: '7'},
+                content: {_: 'messageText', text: {text: `message ${id}`}},
+                interaction_info: {reactions: {_: 'messageReactions', reactions: [
+                    {_: 'messageReaction', type: {_: 'reactionTypeEmoji', emoji: '👍'}, total_count: 2},
+                ]}},
+            }))};
+        }
+        return request._ === 'getMe' ? {id: '42'} : {};
+    });
+    await fixture.adapter.initialize();
+    fixture.client.emit('update', {_: 'updateAuthorizationState', authorization_state: {_: 'authorizationStateReady'}});
+    await delay(0);
+    return fixture;
+}
+
+test('history fills limit 5 after TDLib initially returns only one message', async () => {
+    const batches = new Map([['0', ['10']], ['10', ['9', '8']], ['8', ['7', '6']]]);
+    const fixture = await historyAdapter(request => batches.get(request.from_message_id));
+    try {
+        const page = await fixture.adapter.getChatHistory({chatId: '-1004', limit: 5});
+        assert.deepEqual(page.messages.map(message => message.messageId), ['10', '9', '8', '7', '6']);
+        assert.equal(page.nextBeforeMessageId, '6');
+        assert.ok(page.messages.every(message => message.reactions[0].count === 2));
+        const calls = fixture.client.invocations.filter(request => request._ === 'getChatHistory');
+        assert.deepEqual(calls.map(request => [request.from_message_id, request.limit]), [['0', 5], ['10', 4], ['8', 2]]);
+        const log = fixture.info.find(entry => entry.message === 'Telegram chat history completed');
+        assert.equal(log.data.tdlibRequestCount, 3);
+        assert.equal(log.data.responseMessageCount, 5);
+    } finally { await fixture.adapter.close(); }
+});
+
+test('history traverses deleted cursors and short batches without omissions or repeated IDs', async () => {
+    const rows = ['12', '10', '8', '6', '4', '2'];
+    const fixture = await historyAdapter(request => rows
+        .filter(id => request.from_message_id === '0' || BigInt(id) < BigInt(request.from_message_id))
+        .slice(0, Math.min(request.limit, 2)));
+    try {
+        const first = await fixture.adapter.getChatHistory({chatId: '-1004', beforeMessageId: '11', limit: 3});
+        assert.deepEqual(first.messages.map(message => message.messageId), ['10', '8', '6']);
+        const second = await fixture.adapter.getChatHistory({chatId: '-1004', beforeMessageId: first.nextBeforeMessageId, limit: 3});
+        assert.deepEqual(second.messages.map(message => message.messageId), ['4', '2']);
+        const empty = await fixture.adapter.getChatHistory({chatId: '-1004', beforeMessageId: second.nextBeforeMessageId, limit: 3});
+        assert.deepEqual(empty, {chatId: '-1004', messages: []});
+        const ids = [...first.messages, ...second.messages].map(message => message.messageId);
+        assert.equal(new Set(ids).size, ids.length);
+    } finally { await fixture.adapter.close(); }
+});
+
+test('history fills a maximum-size page even when every TDLib batch has one message', async () => {
+    const fixture = await historyAdapter(request => [request.from_message_id === '0' ? '1000' : String(BigInt(request.from_message_id) - 1n)]);
+    try {
+        const page = await fixture.adapter.getChatHistory({chatId: '-1004', limit: 100});
+        assert.equal(page.messages.length, 100);
+        assert.equal(page.messages[0].messageId, '1000');
+        assert.equal(page.nextBeforeMessageId, '901');
+        assert.equal(fixture.client.invocations.filter(request => request._ === 'getChatHistory').length, 100);
+    } finally { await fixture.adapter.close(); }
+});
+
+test('history handles overlap and duplicate IDs while enforcing its output limit', async () => {
+    const batches = new Map([['0', ['10', '10', '9']], ['9', ['9', '8']], ['8', ['7']]]);
+    const fixture = await historyAdapter(request => batches.get(request.from_message_id));
+    try {
+        const page = await fixture.adapter.getChatHistory({chatId: '-1004', limit: 4});
+        assert.deepEqual(page.messages.map(message => message.messageId), ['10', '9', '8', '7']);
+    } finally { await fixture.adapter.close(); }
+});
+
+test('history refuses a non-advancing or unordered response without looping or returning partial success', async t => {
+    for (const ids of [['10'], ['11', '10'], ['8', '9']]) await t.test(JSON.stringify(ids), async () => {
+        const fixture = await historyAdapter(() => ids);
+        try {
+            await assert.rejects(fixture.adapter.getChatHistory({chatId: '-1004', beforeMessageId: '10', limit: 5}), {code: 'TELEGRAM_GET_CHAT_HISTORY_FAILED'});
+            assert.equal(fixture.client.invocations.filter(request => request._ === 'getChatHistory').length, 1);
+        } finally { await fixture.adapter.close(); }
+    });
+});
+
+test('history propagates a later TDLib failure instead of returning a falsely complete page', async () => {
+    const fixture = await historyAdapter(request => {
+        if (request.from_message_id === '0') return ['10'];
+        throw Object.assign(new Error('unavailable'), {code: 503});
+    });
+    try {
+        await assert.rejects(fixture.adapter.getChatHistory({chatId: '-1004', limit: 5}), {code: 'TELEGRAM_GET_CHAT_HISTORY_FAILED_503'});
+        assert.equal(fixture.client.invocations.filter(request => request._ === 'getChatHistory').length, 2);
+    } finally { await fixture.adapter.close(); }
 });

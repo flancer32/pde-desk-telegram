@@ -1,7 +1,7 @@
 # Product Use Cases
 
 - Path: `ctx/docs/product/use-cases.md`
-- Changed: `20260821`
+- Changed: `20261016`
 
 ## Establish Owner-Controlled Telegram Representation
 
@@ -34,7 +34,7 @@ Current slice exposes `telegram.account.getMe` and `telegram.message.send` throu
 ## Current Iteration: Read Known Chats and History
 
 - **Goal:** let an authorized Client inspect known Telegram chats and their message history through the selected user Resource Connection.
-- **Expected outcome:** chat DTOs expose only stable chat ID, normalized type, and title; history exposes normalized newest-first message data and an optional cursor.
+- **Expected outcome:** chat DTOs expose only stable chat ID, normalized type, and title; history exposes normalized newest-first message data and an optional cursor. A successful history request collects the requested number of messages when available, rather than returning an intermediate short provider batch. Fewer messages are returned only after the provider reports no further messages; cursors exclude the anchor and never repeat messages from the preceding page.
 - **Boundary:** list/search use operation-wide `telegram:chat:*`; get/history use exact `telegram:chat:<chatId>`. Bot connections are technically unsupported. TDLib determines known-chat state and history; the Desk neither provides a public directory nor stores a parallel durable cache.
 
 ## Use-Case Invariants

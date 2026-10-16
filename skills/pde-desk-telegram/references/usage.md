@@ -35,6 +35,10 @@ const outcome = await descriptor.handler({
 `telegram.chat.list` accepts optional bounded `limit`; `telegram.chat.get` requires `chatId`; `telegram.chat.search` requires non-empty `query` and optional bounded `limit`; `telegram.chat.history` requires `chatId` and accepts optional `beforeMessageId`/bounded `limit`. Canonical descriptor handlers return `{operation, status, result?, error?}`. Chat reads are TDLib user-only: list/search declare `telegram:chat:*`, whereas get/history declare concrete `telegram:chat:<chatId>`. For get/history and send, Runtime may authorize the exact Resource or `telegram:chat:*`; Resource masks are Runtime-wide and the Desk never evaluates them. A chat is `{chatId, type, title}`; history is newest-first normalized messages and an optional `nextBeforeMessageId` cursor. `telegram.contact.list` is supported only by TDLib user connections; its successful `result` has `totalCount` and `contacts`, and each contact has a required stable `userId` plus optional public profile fields.
 Verify those facts in the installed version before coupling a host to them.
 
+## History Pagination
+
+A history call collects messages across short TDLib batches until `limit` is filled or TDLib returns an empty batch. `beforeMessageId` is exclusive; pages do not repeat the anchor. A short non-empty TDLib batch alone does not end the read. A non-advancing or malformed response fails the read rather than returning partial success. `nextBeforeMessageId` remains the oldest returned ID on non-empty pages, even when exhaustion was reached; it does not guarantee another non-empty page. Internal calls request only the remaining capacity, use TDLib 1.8.66 `offset: 0`, and allow network loading (`only_local: false`). Assembly needs at most `limit + 1` provider calls.
+
 ## Message Reactions
 
 Both `telegram.chat.history` messages and the `telegram.message.get` result may contain the same optional `reactions` array:

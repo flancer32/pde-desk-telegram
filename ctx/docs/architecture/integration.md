@@ -1,7 +1,7 @@
 # Architecture Integration
 
 - Path: `ctx/docs/architecture/integration.md`
-- Changed: `20260915`
+- Changed: `20261016`
 
 ## Package Boundaries
 
@@ -52,7 +52,13 @@ TDLib owns its persistent database format and schema, Telegram authorization key
 The Desk must not read, modify, migrate, interpret, or expose TDLib's internal database schema or filesystem layout.
 The TDLib database and files directories are opaque trusted TDLib state, not application-managed database connections.
 
-For `telegram.chat.list`, the adapter asks TDLib to load the main chat list and derives a bounded in-process view from `updateNewChat`, title, and position updates. This view is not a second source of truth or durable registry: TDLib remains authoritative and the view is discarded on close. Search uses TDLib `searchChats` over known chats; it is not a public-directory lookup. History uses TDLib `getChatHistory` and returns a normalized reverse-chronological page with an optional oldest-message cursor.
+For `telegram.chat.list`, the adapter asks TDLib to load the main chat list and derives a bounded in-process view from `updateNewChat`, title, and position updates. This view is not a second source of truth or durable registry: TDLib remains authoritative and the view is discarded on close. Search uses TDLib `searchChats` over known chats; it is not a public-directory lookup.
+History uses successive TDLib `getChatHistory` calls to assemble one normalized reverse-chronological page up to the requested limit.
+A short non-empty provider batch is not exhaustion.
+The next internal request uses the oldest accepted message as an exclusive cursor; an empty batch ends the available history.
+Duplicate/cursor/newer messages are excluded, and unordered or non-advancing batches fail the whole read instead of looping or returning misleading partial success.
+Every non-terminal batch must contribute at least one message, bounding the call count to the public limit plus one exhaustion probe.
+No persistent Desk history cache is introduced.
 
 PostgreSQL, `@teqfw/db` with any of its possible database backends, or another RDBMS may independently serve future host or application metadata, audit, or resource-registry needs.
 They are outside the TDLib storage contract and must never be presented to TDLib as, adapted into, or used to replace its `databaseDirectory` or `filesDirectory` filesystem paths.

@@ -1122,13 +1122,9 @@ export default function TdlibAdapter({bridge, config, logger, fs}) {
      * @returns {Promise<Pde_Desk_Telegram_History_Result>}
      */
     const getChatHistory = async function(input) {
-        const request = Object.freeze({
-            _: 'getChatHistory',
-            chat_id: input.chatId,
-            from_message_id: input.beforeMessageId ?? '0',
-            offset: input.beforeMessageId ? -1 : 0,
-            limit: input.limit,
-        });
+        let cursor = input.beforeMessageId ?? '0';
+        let request;
+        let tdlibRequestCount = 0;
         let requestStartedAt;
         let responseType;
         let responseMessageCount;
@@ -1138,15 +1134,45 @@ export default function TdlibAdapter({bridge, config, logger, fs}) {
         try {
             await ensureReady();
             requestStartedAt = Date.now();
-            const response = await client.invoke(request);
-            responseType = tdlibType(response);
-            responseMessageCount = Array.isArray(response?.messages) ? response.messages.length : undefined;
-            if (!response || response._ !== 'messages' || !Array.isArray(response.messages)) {
-                throw makeError('TDLIB_INVALID_HISTORY', 'TDLib returned an invalid chat history.');
+            const messages = /** @type {Pde_Desk_Telegram_History_Message[]} */ ([]);
+            const seen = new Set();
+            responseMessageCount = 0;
+            while (messages.length < input.limit) {
+                // TDLib 1.8.66 OrderedMessages::get_history excludes an existing
+                // anchor at offset 0. Negative offsets can include it again.
+                request = Object.freeze({
+                    _: 'getChatHistory', chat_id: input.chatId,
+                    from_message_id: cursor, offset: 0, limit: input.limit - messages.length,
+                    only_local: false,
+                });
+                tdlibRequestCount += 1;
+                const response = await client.invoke(request);
+                responseType = tdlibType(response);
+                if (!response || response._ !== 'messages' || !Array.isArray(response.messages)) {
+                    throw makeError('TDLIB_INVALID_HISTORY', 'TDLib returned an invalid chat history.');
+                }
+                responseMessageCount += response.messages.length;
+                if (response.messages.length === 0) break;
+                const bound = cursor === '0' ? undefined : BigInt(cursor);
+                const previousCount = messages.length;
+                for (const raw of response.messages.slice(0, request.limit)) {
+                    const message = normalizeHistoryMessage(raw, input.chatId);
+                    const id = BigInt(message.messageId);
+                    if (id <= 0n) throw makeError('TDLIB_INVALID_HISTORY', 'TDLib returned an invalid history message identifier.');
+                    // Defend against overlapping provider pages without admitting
+                    // cursor/newer messages or duplicating an accumulated message.
+                    if ((bound !== undefined && id >= bound) || seen.has(id)) continue;
+                    if (messages.length && id >= BigInt(messages.at(-1).messageId)) {
+                        throw makeError('TDLIB_INVALID_HISTORY', 'TDLib returned unordered history messages.');
+                    }
+                    messages.push(message);
+                    seen.add(id);
+                }
+                if (messages.length === previousCount) {
+                    throw makeError('TDLIB_HISTORY_NO_PROGRESS', 'TDLib history did not advance before the requested cursor.');
+                }
+                cursor = messages.at(-1).messageId;
             }
-            const messages = response.messages
-                .slice(0, input.limit)
-                .map((message) => normalizeHistoryMessage(message, input.chatId));
             firstMessageId = messages.at(0)?.messageId;
             lastMessageId = messages.at(-1)?.messageId;
             const result = {chatId: input.chatId, messages: Object.freeze(messages)};
@@ -1158,6 +1184,7 @@ export default function TdlibAdapter({bridge, config, logger, fs}) {
                 requestedLimit: input.limit,
                 beforeMessageId: input.beforeMessageId ?? null,
                 tdlibRequest: request,
+                tdlibRequestCount,
                 responseType,
                 responseMessageCount,
                 firstMessageId: firstMessageId ?? null,
@@ -1174,6 +1201,7 @@ export default function TdlibAdapter({bridge, config, logger, fs}) {
                 requestedLimit: input.limit,
                 beforeMessageId: input.beforeMessageId ?? null,
                 tdlibRequest: request,
+                tdlibRequestCount,
                 responseType,
                 responseMessageCount,
                 firstMessageId: firstMessageId ?? null,

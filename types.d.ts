@@ -71,6 +71,7 @@ declare global {
   type Pde_Desk_Telegram_Chat_List_Input = Readonly<{limit: number}>;
   type Pde_Desk_Telegram_Chat_Get_Input = Readonly<{chatId: string}>;
   type Pde_Desk_Telegram_Chat_Search_Input = Readonly<{query: string, limit: number}>;
+  /** History fills limit from successive TDLib batches unless an empty batch ends the available history. */
   type Pde_Desk_Telegram_Chat_History_Input = Readonly<{chatId: string, beforeMessageId?: string, limit: number}>;
   type Pde_Desk_Telegram_Message_Get_Input = Readonly<{chatId: string, messageId: string}>;
   type Pde_Desk_Telegram_Chat_List_Result = Readonly<{chats: ReadonlyArray<Pde_Desk_Telegram_Chat>}>;

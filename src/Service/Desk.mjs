@@ -66,7 +66,7 @@ const CHAT_HISTORY_INPUT_SCHEMA = Object.freeze({
     properties: Object.freeze({
         chatId: Object.freeze({type: 'string', description: 'Stable integer Telegram chat identifier.'}),
         beforeMessageId: Object.freeze({type: 'string', description: 'Return messages older than this message identifier.'}),
-        limit: Object.freeze({type: 'number', description: 'Maximum number of messages to return (1-100; default 50).'}),
+        limit: Object.freeze({type: 'number', description: 'Number of messages to collect (1-100; default 50). Short TDLib batches are followed until this limit or an empty batch is reached.'}),
     }),
 });
 const MESSAGE_GET_INPUT_SCHEMA = Object.freeze({

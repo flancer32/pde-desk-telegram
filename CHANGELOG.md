@@ -13,6 +13,8 @@
 
 ### Fixed
 
+- Fill history pages across short TDLib batches up to the requested limit or empty exhaustion, and use an exclusive `offset: 0` cursor with duplicate/progress validation.
+
 - Use the Runtime control-session endpoint and Person-facing terminology in Telegram QR setup.
 
 ### Removed

@@ -100,7 +100,11 @@ test('raw TDLib reactions reach both public handlers through the real DI adapter
         async invoke(request) {
             requests.push(request._);
             if (request._ === 'getMessage') return raw;
-            if (request._ === 'getChatHistory') return {_: 'messages', messages: [raw]};
+            if (request._ === 'getChatHistory') {
+                assert.equal(request.offset, 0);
+                const next = request.from_message_id === '0' ? 7 : Number(request.from_message_id) - 1;
+                return {_: 'messages', messages: next > 0 ? [{...raw, id: String(next)}] : []};
+            }
             if (request._ === 'getMe') return {_: 'user', id: '42'};
             return {};
         },
@@ -136,6 +140,11 @@ test('raw TDLib reactions reach both public handlers through the real DI adapter
         assert.deepEqual(page.result.messages, [expected]);
         assert.deepEqual(fetched.result, expected);
         assert.deepEqual(requests.filter((type) => type !== 'getMe'), ['getChatHistory', 'getMessage']);
+        const filled = await desk.invoke('telegram.chat.history', {chatId: '42', limit: 5});
+        assert.equal(filled.status, 'success');
+        assert.deepEqual(filled.result.messages, ['7', '6', '5', '4', '3'].map(messageId => ({...expected, messageId})));
+        assert.equal(filled.result.nextBeforeMessageId, '3');
+        assert.equal(requests.filter(type => type === 'getChatHistory').length, 6);
         for (const field of ['recent_sender_ids', 'used_sender_id', 'paid_reactors']) {
             assert.equal(JSON.stringify(diagnostics).includes(field), false);
         }

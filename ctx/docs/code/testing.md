@@ -1,7 +1,7 @@
 # Testing Overview
 
 - Path: `ctx/docs/code/testing.md`
-- Changed: `20260915`
+- Changed: `20261016`
 
 ## Test Structure
 
@@ -33,6 +33,8 @@ Unit tests cover:
 - QR-only authorization state/revision replacement, password-required continuation, unsupported-state failure, terminal cleanup, and secret-free safe snapshots; and
 - server-side QR encoder output is tested without an external QR service; and
 - lifecycle startup/shutdown uses only `onStartup()` and `onShutdown()`, with adapter cleanup reached through the host lifecycle.
+
+History pagination regression tests must model TDLib 1.8.66 exclusive `offset: 0` behavior, not assume that `offset: -1` means older messages. Verify filling a requested limit across short batches, empty exhaustion, deleted anchors, strict decreasing IDs, duplicate suppression, bounded request counts, and failure without partial success when a provider stalls or fails.
 
 ## Plugin Coverage
 
