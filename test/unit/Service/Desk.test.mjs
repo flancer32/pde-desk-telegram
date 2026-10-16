@@ -154,3 +154,20 @@ test('Desk rejects unknown operations and invalid inputs deterministically', asy
     await assert.rejects(desk.execute('telegram.message.send', {chatId: '1', text: '   '}), {code: 'INVALID_INPUT'});
     await assert.rejects(desk.execute('telegram.message.send', {chatId: '1', text: 'x', extra: true}), {code: 'INVALID_INPUT'});
 });
+
+test('history and message descriptors publish the same optional aggregate reaction schema', () => {
+    const desk = makeDesk({});
+    const descriptors = desk.operations();
+    const history = descriptors.find(({operationId}) => operationId === 'telegram.chat.history');
+    const message = descriptors.find(({operationId}) => operationId === 'telegram.message.get');
+    const historyMessage = history.outputSchema.properties.result.properties.messages.items;
+    const singleMessage = message.outputSchema.properties.result;
+    assert.strictEqual(historyMessage, singleMessage);
+    assert.equal(historyMessage.required.includes('reactions'), false);
+    assert.deepEqual(singleMessage.properties.reactions.items.required, ['type', 'count']);
+    assert.equal(singleMessage.properties.reactions.type, 'array');
+    assert.equal(singleMessage.properties.reactions.items.additionalProperties, false);
+    assert.deepEqual(Object.keys(singleMessage.properties.reactions.items.properties), ['type', 'emoji', 'customEmojiId', 'count']);
+    assert.equal(singleMessage.properties.reactions.items.properties.count.type, 'number');
+    assert.equal(descriptors.length, 8);
+});

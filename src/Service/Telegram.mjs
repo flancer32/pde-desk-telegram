@@ -81,20 +81,46 @@ function validReplyTo(value) {
 }
 
 /**
+ * The portable SDK schema cannot express discriminated unions or integer
+ * bounds; enforce the complete normalized reaction contract here.
+ *
+ * @param {unknown} value
+ * @returns {boolean}
+ */
+function validReaction(value) {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+    const source = /** @type {{type?: unknown, count?: unknown, emoji?: unknown, customEmojiId?: unknown}} */ (value);
+    if (!Number.isSafeInteger(source.count) || /** @type {number} */ (source.count) <= 0) return false;
+    let keys;
+    if (source.type === 'emoji') {
+        if (typeof source.emoji !== 'string' || source.emoji.trim().length === 0) return false;
+        keys = ['type', 'emoji', 'count'];
+    } else if (source.type === 'customEmoji') {
+        if (!stableId(source.customEmojiId) || /^-?0+$/.test(/** @type {string} */ (source.customEmojiId))) return false;
+        keys = ['type', 'customEmojiId', 'count'];
+    } else if (source.type === 'paid') {
+        keys = ['type', 'count'];
+    } else return false;
+    return Object.keys(source).every((key) => keys.includes(key));
+}
+
+/**
  * @param {unknown} value
  * @param {string} chatId
  * @returns {boolean}
  */
 function validHistoryMessage(value, chatId) {
     const source = value && typeof value === 'object'
-        ? /** @type {{chatId?: unknown, messageId?: unknown, date?: unknown, contentType?: unknown, senderUserId?: unknown, senderChatId?: unknown, text?: unknown, replyTo?: unknown}} */ (value)
+        ? /** @type {{chatId?: unknown, messageId?: unknown, date?: unknown, contentType?: unknown, senderUserId?: unknown, senderChatId?: unknown, text?: unknown, replyTo?: unknown, reactions?: unknown}} */ (value)
         : undefined;
     if (!source || source.chatId !== chatId || !stableId(source.messageId)
         || !Number.isSafeInteger(source.date) || typeof source.contentType !== 'string') return false;
     return (source.senderUserId === undefined || stableId(source.senderUserId))
         && (source.senderChatId === undefined || stableId(source.senderChatId))
         && (source.text === undefined || typeof source.text === 'string')
-        && (source.replyTo === undefined || validReplyTo(source.replyTo));
+        && (source.replyTo === undefined || validReplyTo(source.replyTo))
+        && (source.reactions === undefined || (Array.isArray(source.reactions)
+            && source.reactions.length > 0 && source.reactions.every(validReaction)));
 }
 
 /**

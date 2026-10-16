@@ -35,6 +35,22 @@ const outcome = await descriptor.handler({
 `telegram.chat.list` accepts optional bounded `limit`; `telegram.chat.get` requires `chatId`; `telegram.chat.search` requires non-empty `query` and optional bounded `limit`; `telegram.chat.history` requires `chatId` and accepts optional `beforeMessageId`/bounded `limit`. Canonical descriptor handlers return `{operation, status, result?, error?}`. Chat reads are TDLib user-only: list/search declare `telegram:chat:*`, whereas get/history declare concrete `telegram:chat:<chatId>`. For get/history and send, Runtime may authorize the exact Resource or `telegram:chat:*`; Resource masks are Runtime-wide and the Desk never evaluates them. A chat is `{chatId, type, title}`; history is newest-first normalized messages and an optional `nextBeforeMessageId` cursor. `telegram.contact.list` is supported only by TDLib user connections; its successful `result` has `totalCount` and `contacts`, and each contact has a required stable `userId` plus optional public profile fields.
 Verify those facts in the installed version before coupling a host to them.
 
+## Message Reactions
+
+Both `telegram.chat.history` messages and the `telegram.message.get` result may contain the same optional `reactions` array:
+
+```js
+reactions: [
+    {type: 'emoji', emoji: '👍', count: 7},
+    {type: 'customEmoji', customEmojiId: '1234567890', count: 2},
+    {type: 'paid', count: 15},
+]
+```
+
+Each entry is a Telegram aggregate, not a list of people. `count` is a positive safe integer from TDLib `total_count` (paid reactions count additions, not distinct users). Custom emoji IDs are lossless non-zero integer strings. No reactor identities, chosen-state flags, paid-reactor details, raw TDLib fields, ranking, or sentiment are exposed. Raw reaction containers are redacted from TDLib diagnostics as well. When Telegram provides no reactions, the key is omitted. Malformed/unknown entries and zero counts are skipped without dropping the message; if no valid entries remain, the key is omitted. Saved Messages tags (`are_tags`) are excluded because they are not reactions. Counts describe the TDLib snapshot returned by the existing read, with no additional reactor-list requests or freshness guarantee.
+
+The v1 dependency is `tdl@8.1.0` with `prebuilt-tdlib@0.1008066.0` (TDLib 1.8.66, commit `022d60202e446ad1287b9fb68e687c8a0760788b`). Its [versioned schema](https://github.com/tdlib/td/blob/022d60202e446ad1287b9fb68e687c8a0760788b/td/generate/scheme/td_api.tl) and matching `@prebuilt-tdlib/types` define `message.interaction_info.reactions.reactions` as `messageReaction` entries with `type` and `total_count`; the reaction kinds are `reactionTypeEmoji`, `reactionTypeCustomEmoji`, and `reactionTypePaid`. Manually selected TDLib libraries must provide that compatible structure. The portable SDK output schema declares the aggregate fields; kind-specific field requirements and integer bounds are enforced by the Desk service and expressed as a discriminated union in `types.d.ts`.
+
 ## PDE Access Rule
 
 A host exposing Desk operations to external Clients must validate the access token, establish trusted Client context, select one authority layer, call `contribution.authorize`, and enforce its result before handler invocation.

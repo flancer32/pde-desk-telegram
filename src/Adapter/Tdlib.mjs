@@ -41,6 +41,8 @@ const SENSITIVE_FIELDS = new Set([
     'phone_number',
     'phoneNumber',
     'receipt',
+    // TDLib reaction containers include reactor identities, unlike public aggregates.
+    'reactions',
     'secret',
     'secret_token',
     'secretToken',
@@ -323,13 +325,43 @@ function normalizeReplyTo(replyTo) {
 }
 
 /**
+ * Project only aggregate facts from TDLib 1.8.66 messageReactions. Saved
+ * Messages tags are not reactions. Unknown or malformed entries cannot leak
+ * raw TDLib fields or make an otherwise readable message invalid.
+ *
+ * @param {unknown} value
+ * @returns {Pde_Desk_Telegram_Message_Reactions}
+ */
+function normalizeReactions(value) {
+    if (!value || typeof value !== 'object' || tdlibType(value) !== 'messageReactions') return undefined;
+    const source = /** @type {{reactions?: unknown, are_tags?: unknown}} */ (value);
+    if (source.are_tags === true || !Array.isArray(source.reactions)) return undefined;
+    const result = /** @type {Pde_Desk_Telegram_Message_Reaction[]} */ ([]);
+    for (const item of source.reactions) {
+        if (!item || typeof item !== 'object' || item._ !== 'messageReaction'
+            || !Number.isSafeInteger(item.total_count) || item.total_count <= 0) continue;
+        const count = item.total_count;
+        const type = item.type;
+        if (tdlibType(type) === 'reactionTypeEmoji' && typeof type.emoji === 'string' && type.emoji.trim().length > 0) {
+            result.push(Object.freeze({type: 'emoji', emoji: type.emoji, count}));
+        } else if (tdlibType(type) === 'reactionTypeCustomEmoji') {
+            const customEmojiId = idString(type.custom_emoji_id);
+            if (customEmojiId && !/^-?0+$/.test(customEmojiId)) result.push(Object.freeze({type: 'customEmoji', customEmojiId, count}));
+        } else if (tdlibType(type) === 'reactionTypePaid') {
+            result.push(Object.freeze({type: 'paid', count}));
+        }
+    }
+    return result.length > 0 ? Object.freeze(result) : undefined;
+}
+
+/**
  * @param {unknown} message
  * @param {string} expectedChatId
  * @returns {Pde_Desk_Telegram_History_Message}
  */
 function normalizeHistoryMessage(message, expectedChatId) {
     if (!message || typeof message !== 'object') throw makeError('TDLIB_INVALID_HISTORY', 'TDLib returned an invalid history message.');
-    const source = /** @type {{_?: unknown, id?: unknown, chat_id?: unknown, date?: unknown, sender_id?: {_: unknown, user_id?: unknown, chat_id?: unknown}, content?: {_: unknown, text?: {text?: unknown}, caption?: {text?: unknown}}, reply_to?: unknown}} */ (message);
+    const source = /** @type {{_?: unknown, id?: unknown, chat_id?: unknown, date?: unknown, sender_id?: {_: unknown, user_id?: unknown, chat_id?: unknown}, content?: {_: unknown, text?: {text?: unknown}, caption?: {text?: unknown}}, reply_to?: unknown, interaction_info?: {reactions?: unknown}}} */ (message);
     const messageId = idString(source.id);
     const chatId = idString(source.chat_id);
     if (source._ !== 'message' || !messageId || chatId !== expectedChatId || !Number.isSafeInteger(source.date)) {
@@ -344,6 +376,8 @@ function normalizeHistoryMessage(message, expectedChatId) {
     if (text !== undefined) result.text = text;
     const replyTo = normalizeReplyTo(source.reply_to);
     if (replyTo) result.replyTo = replyTo;
+    const reactions = normalizeReactions(source.interaction_info?.reactions);
+    if (reactions) result.reactions = reactions;
     return Object.freeze(result);
 }
 

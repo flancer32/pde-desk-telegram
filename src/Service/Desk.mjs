@@ -174,6 +174,18 @@ const REPLY_TO_SCHEMA = Object.freeze({
         quote: Object.freeze({type: 'string', description: 'The exact text fragment quoted from the replied message, when available.'}),
     }),
 });
+const REACTION_SCHEMA = Object.freeze({
+    type: 'object',
+    additionalProperties: false,
+    required: Object.freeze(['type', 'count']),
+    description: 'Aggregate reaction: emoji requires emoji; customEmoji requires customEmojiId; paid has neither. No other fields. Kind-specific constraints are validated by the Desk.',
+    properties: Object.freeze({
+        type: Object.freeze({type: 'string', description: 'emoji, customEmoji, or paid.'}),
+        emoji: Object.freeze({type: 'string', description: 'Non-empty Telegram emoji; present only for emoji reactions.'}),
+        customEmojiId: Object.freeze({type: 'string', description: 'Lossless non-zero integer identifier; present only for customEmoji reactions.'}),
+        count: Object.freeze({type: 'number', description: 'Positive safe integer aggregate count reported by Telegram.'}),
+    }),
+});
 const HISTORY_MESSAGE_SCHEMA = Object.freeze({
     type: 'object',
     additionalProperties: false,
@@ -187,6 +199,7 @@ const HISTORY_MESSAGE_SCHEMA = Object.freeze({
         contentType: Object.freeze({type: 'string'}),
         text: Object.freeze({type: 'string'}),
         replyTo: REPLY_TO_SCHEMA,
+        reactions: Object.freeze({type: 'array', items: REACTION_SCHEMA, description: 'Aggregate Telegram reactions. Omitted when none are reported; never contains reactor identities or Saved Messages tags.'}),
     }),
 });
 const HISTORY_OUTPUT_SCHEMA = Object.freeze({

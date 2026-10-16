@@ -4,6 +4,8 @@
 
 ### Added
 
+- Optional aggregate emoji, custom emoji, and paid reactions in `telegram.chat.history` and `telegram.message.get`, without reactor identities.
+
 - Optional Telegram text entities and Markdown/HTML parse modes for message sending, including Unicode-safe spoiler ranges.
 - Person-protected server-rendered Telegram QR setup at `/desk/telegram/`, with
   protected SSE state updates and a one-time TDLib 2FA continuation.

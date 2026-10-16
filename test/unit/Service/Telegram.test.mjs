@@ -92,3 +92,38 @@ test('Telegram service reports router capability failures as unavailable', async
         error: {code: 'TELEGRAM_CAPABILITY_UNSUPPORTED', message: 'unsupported'},
     });
 });
+
+test('Telegram service validates the same optional reaction contract for history and message get', async () => {
+    const valid = [
+        undefined,
+        [{type: 'emoji', emoji: '👍', count: 7}],
+        [{type: 'customEmoji', customEmojiId: '9223372036854775807', count: 2}],
+        [{type: 'paid', count: 15}],
+        [{type: 'emoji', emoji: '👍', count: 7}, {type: 'emoji', emoji: '👎', count: 3}, {type: 'customEmoji', customEmojiId: '123', count: 2}, {type: 'paid', count: 15}],
+    ];
+    const invalid = [
+        null, {}, [], [null], [{type: 'future', count: 1}],
+        [{type: 'emoji', count: 1}], [{type: 'emoji', emoji: '', count: 1}],
+        [{type: 'customEmoji', count: 1}], [{type: 'customEmoji', customEmojiId: 123, count: 1}],
+        [{type: 'customEmoji', customEmojiId: '0', count: 1}], [{type: 'customEmoji', customEmojiId: 'bad', count: 1}],
+        ...[0, -1, 1.5, NaN, Infinity, Number.MAX_SAFE_INTEGER + 1, '7', undefined].map((count) => [{type: 'paid', count}]),
+        [{type: 'paid', count: 1, emoji: '👍'}],
+        [{type: 'emoji', emoji: '👍', count: 7, recent_sender_ids: ['902']}],
+        [{type: 'paid', count: 1, paid_reactors: ['903']}],
+        [{_: 'messageReaction', type: {_: 'reactionTypeEmoji', emoji: '👍'}, total_count: 7}],
+    ];
+    for (const [reactions, accepted] of [...valid.map((value) => [value, true]), ...invalid.map((value) => [value, false])]) {
+        const message = {chatId: '7', messageId: '3', date: 1700000000, contentType: 'text',
+            ...(reactions === undefined ? {} : {reactions})};
+        const telegram = TelegramService({adapter: adapter({
+            async getChatHistory() { return {chatId: '7', messages: [message]}; },
+            async getMessage() { return message; },
+        })});
+        for (const operation of ['telegram.chat.history', 'telegram.message.get']) {
+            const result = await telegram.executeLegacy(operation, {chatId: '7', messageId: '3', limit: 1});
+            assert.equal(result.status, accepted ? 'success' : 'failed', JSON.stringify({operation, reactions}));
+            if (accepted) assert.deepEqual(operation === 'telegram.chat.history' ? result.result.messages[0] : result.result, message);
+            else assert.equal(result.error.code, 'ADAPTER_INVALID_RESULT');
+        }
+    }
+});

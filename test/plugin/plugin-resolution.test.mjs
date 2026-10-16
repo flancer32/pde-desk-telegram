@@ -1,4 +1,9 @@
 import assert from 'node:assert/strict';
+import {randomBytes} from 'node:crypto';
+import fs from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import {setTimeout as delay} from 'node:timers/promises';
 import {test} from 'node:test';
 import {createHost} from '../support/host.mjs';
 
@@ -69,5 +74,76 @@ test('real TeqFW namespace metadata resolves the public Desk service through DI'
     } finally {
         await host.close();
         assert.equal(adapter.state.closeCalls, 1);
+    }
+});
+
+test('raw TDLib reactions reach both public handlers through the real DI adapter and service', async () => {
+    const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'pde-v1-reactions-'));
+    const listeners = new Map();
+    const requests = [];
+    const raw = {
+        _: 'message', id: '7', chat_id: '42', date: 1700000000,
+        content: {_: 'messageText', text: {text: 'message text'}},
+        interaction_info: {_: 'messageInteractionInfo', reactions: {
+            _: 'messageReactions', are_tags: false, can_get_added_reactions: true,
+            paid_reactors: [{sender_id: {_: 'messageSenderUser', user_id: '902'}}],
+            reactions: [
+                {_: 'messageReaction', type: {_: 'reactionTypeEmoji', emoji: '👍'}, total_count: 7, recent_sender_ids: [{_: 'messageSenderUser', user_id: '901'}]},
+                {_: 'messageReaction', type: {_: 'reactionTypeCustomEmoji', custom_emoji_id: '9223372036854775807'}, total_count: 2},
+                {_: 'messageReaction', type: {_: 'reactionTypePaid'}, total_count: 15},
+            ],
+        }},
+    };
+    const client = {
+        on(event, listener) { listeners.set(event, listener); },
+        off(event) { listeners.delete(event); },
+        async invoke(request) {
+            requests.push(request._);
+            if (request._ === 'getMessage') return raw;
+            if (request._ === 'getChatHistory') return {_: 'messages', messages: [raw]};
+            if (request._ === 'getMe') return {_: 'user', id: '42'};
+            return {};
+        },
+        isClosed() { return false; },
+        async close() {},
+    };
+    const diagnostics = [];
+    const log = {info: (...args) => { diagnostics.push(args); }, debug: (...args) => { diagnostics.push(args); }, error: (...args) => { diagnostics.push(args); }};
+    const host = await createHost({mocks: {
+        'Pde_Desk_Telegram_Config$': {
+            apiId: 1, apiHash: randomBytes(16).toString('hex'), useTestDc: true, tdlibProfile: 'test-dc',
+            tdlibDatabaseDirectory: path.join(directory, 'database'), tdlibFilesDirectory: path.join(directory, 'files'), sendTimeoutMs: 30,
+        },
+        'Pde_Desk_Telegram_Bridge_Tdl$': {async load() { return {createClient: () => client}; }},
+        'TeqFw_Log_Provider$': {forSource: () => log},
+    }});
+    try {
+        const adapter = await host.container.get(ADAPTER_TOKEN);
+        await adapter.initialize();
+        listeners.get('update')({_: 'updateAuthorizationState', authorization_state: {_: 'authorizationStateReady'}});
+        await delay(0);
+        const router = await host.container.get(ROUTER_TOKEN);
+        router.bind('telegram:primary', {kind: 'user', adapter});
+        const desk = await host.container.get(host.deskToken);
+        const page = await desk.invoke('telegram.chat.history', {chatId: '42', limit: 1});
+        const fetched = await desk.invoke('telegram.message.get', {chatId: '42', messageId: '7'});
+        const expected = {
+            chatId: '42', messageId: '7', date: 1700000000, contentType: 'text', text: 'message text',
+            reactions: [{type: 'emoji', emoji: '👍', count: 7}, {type: 'customEmoji', customEmojiId: '9223372036854775807', count: 2}, {type: 'paid', count: 15}],
+        };
+        assert.equal(page.status, 'success');
+        assert.equal(fetched.status, 'success');
+        assert.deepEqual(page.result.messages, [expected]);
+        assert.deepEqual(fetched.result, expected);
+        assert.deepEqual(requests.filter((type) => type !== 'getMe'), ['getChatHistory', 'getMessage']);
+        for (const field of ['recent_sender_ids', 'used_sender_id', 'paid_reactors']) {
+            assert.equal(JSON.stringify(diagnostics).includes(field), false);
+        }
+    } finally {
+        try {
+            await host.close();
+        } finally {
+            await fs.rm(directory, {recursive: true, force: true});
+        }
     }
 });
