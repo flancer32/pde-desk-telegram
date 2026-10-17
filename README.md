@@ -25,7 +25,7 @@ Telegram account selection is private Desk configuration. It is not Client ident
 
 ## Current operations
 
-This executable slice implements eight Operations:
+This executable slice implements nine Operations:
 
 - `telegram.account.getMe`
 - `telegram.contact.list` (TDLib user connections only)
@@ -34,6 +34,7 @@ This executable slice implements eight Operations:
 - `telegram.chat.search` (TDLib user connections only)
 - `telegram.chat.history` (TDLib user connections only)
 - `telegram.message.get` (TDLib user connections only)
+- `telegram.message.reactions` (explicit TDLib user-only batch refinement)
 - `telegram.message.send`
 
 The package is a milestone toward broader Telegram integration, not a permanent limit on Telegram Capabilities.
@@ -56,6 +57,19 @@ Chat and message reads use TDLib user connections only: `telegram.chat.list` and
 `telegram.chat.list` accepts optional `limit` (1–100, default 50), loads the TDLib main chat list, and returns its currently known ordered chats. `telegram.chat.search` requires a non-empty `query` and searches TDLib-known chats by title/display name; it does not perform a general public-directory search. `telegram.chat.history` accepts `chatId`, optional `beforeMessageId`, and optional `limit` (1–100, default 50). Messages are newest first; use returned `nextBeforeMessageId` as the next request's `beforeMessageId`. Each normalized history message has `chatId`, `messageId`, Unix-second `date`, and `contentType`; sender IDs and `text` are present only when TDLib provides them. A replying message may additionally include `replyTo` with the replied message's `chatId` and `messageId`, plus the exact selected `quote` when Telegram provides one. History does not include the full parent text; request it explicitly with `telegram.message.get` when needed. `telegram.message.get` accepts `chatId` and `messageId` and returns one normalized message, including its text or media caption when available, without downloading binary media.
 A history call collects messages across short TDLib batches until `limit` is filled or TDLib returns an empty batch. `beforeMessageId` is exclusive; pages do not repeat the anchor. A short non-empty TDLib batch alone does not end the read. A non-advancing or malformed response fails the read rather than returning partial success. `nextBeforeMessageId` remains the oldest returned ID on non-empty pages, even when exhaustion was reached; it does not guarantee another non-empty page.
 Both message reads also expose optional aggregate `reactions` for emoji, custom emoji, and paid reactions. The field is omitted when no reactions are reported; it never includes reactor identities. See the [normalized reaction contract](skills/pde-desk-telegram/references/usage.md#message-reactions) for shapes, TDLib version evidence, and malformed-data handling.
+`telegram.message.reactions` explicitly refines 1–100 selected `messageIds` in one
+`chatId`. Its separate `telegram.reactions.read` Capability must be granted by
+Runtime; existing history access does not automatically grant it. By default it
+returns non-paid `totalCount` values using one list request per message;
+`includeBreakdown: true` collects complete emoji/custom emoji aggregates.
+Each message has `status: success` or `failed`; a failed lookup is unknown, not
+zero. The result declares `paidReactionsIncluded: false`. Ordinary history and
+message reads remain TDLib snapshots with no additional list requests.
+For an economical approximate digest ranking, refine only messages already
+reporting positive snapshot reactions and select the maximum among successful
+candidate results. This can miss newly reacted messages with absent metadata;
+it is not an exhaustive ranking of all chat reactions.
+
 To send a URL without a preview, pass `disableLinkPreview: true` to `telegram.message.send`:
 
 ```js

@@ -1,7 +1,7 @@
 # TDLib Adapter Mapping
 
 - Path: `ctx/docs/code/tdlib-adapter.md`
-- Changed: `20261016`
+- Changed: `20261017`
 
 ## Current Source Mapping
 
@@ -66,3 +66,45 @@ Each non-terminal batch contributes at least one message, so assembly makes at m
 Diagnostics contain the last TDLib request, `tdlibRequestCount`, cumulative raw `responseMessageCount`, safe cursor IDs, and elapsed time; message text and raw reaction containers remain redacted.
 
 Regression tests in `test/unit/Adapter/Tdlib.test.mjs` model exclusive provider cursors independently, cover an initial one-message batch followed by more data, deleted anchors, final short/empty pages, one-message batches at limit 100, overlaps/duplicates, unordered/stalled batches, and failures during assembly.
+
+## Reaction Snapshot Limitation (v1)
+
+Message/history normalization preserves TDLib's aggregate `total_count` values,
+including values greater than one. It cannot infer reactions absent from the
+raw message. Live read-only investigation on TDLib 1.8.66 confirmed that a
+message/history response can omit `interaction_info` while the separate
+`getMessageAddedReactions` request returns two reactions for the same message.
+A later message read need not reflect that list response.
+
+Therefore, an absent reaction field is unknown, not a reliable negative presence
+flag. A digest that checks only messages with reaction metadata can miss reacted
+messages. Checking every message with the list API requires a per-message TDLib
+request, even if a Desk operation batches message IDs to reduce MCP overhead.
+`limit: 1` provides a combined list total without collecting every reactor; a
+per-type breakdown needs complete list collection. The API does not support
+paid reactions and may be unavailable for particular messages/chats.
+Do not interpret an unavailable list as zero or publish partial aggregates as
+complete. Raw list entries contain reactor identities and must not escape the
+trusted adapter or diagnostics. Saved Messages tags are not reactions.
+
+A batch MTProto reaction request exists below the TDLib public API; it cannot
+be invoked as an arbitrary tdl JSON method. Supporting it requires a separate
+provider or an explicit TDLib extension, rather than inventing a presence flag
+from the cached history response. Ordinary reads continue to return
+snapshot reactions. Explicit refinement is implemented by `getMessageReactions`
+under `telegram.message.reactions` / `telegram.reactions.read`, with 1–100 unique
+IDs per chat. Default totals-only mode requests `limit: 1`; optional
+`includeBreakdown: true` requests complete pages of 100 (at most 100 pages per
+candidate). Up to four candidates run concurrently per call, in input order.
+Each per-message outcome is success with a non-paid total, or failure with no
+count. Missing cached metadata does not block a list query. Tags, duplicate list
+entries/cursors, malformed/incomplete pages, changed totals and errors do not
+produce partial successful aggregates. No identities or opaque offsets escape
+normalization or diagnostics. `paidReactionsIncluded: false` states the limitation.
+
+The accepted economical digest workflow refines only positive snapshot
+candidates and finds the maximum among successful candidates; it knowingly may
+miss newly reacted messages. The adapter does not select candidates or rank
+messages. A separate Permission avoids expanding existing history grants.
+Source/unit tests cover both modes, pagination and privacy; service/descriptor/
+router/plugin tests cover validation, discovery, authority and public outcomes.

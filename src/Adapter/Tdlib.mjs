@@ -6,6 +6,9 @@
  */
 
 const READY_STATE = 'authorizationStateReady';
+const REACTION_PAGE_LIMIT = 100;
+const REACTION_MAX_PAGES = 100;
+const REACTION_READ_CONCURRENCY = 4;
 const INTERACTIVE_STATES = new Set([
     'authorizationStateWaitPhoneNumber',
     'authorizationStateWaitCode',
@@ -43,6 +46,8 @@ const SENSITIVE_FIELDS = new Set([
     'receipt',
     // TDLib reaction containers include reactor identities, unlike public aggregates.
     'reactions',
+    'offset',
+    'next_offset',
     'secret',
     'secret_token',
     'secretToken',
@@ -697,7 +702,9 @@ export default function TdlibAdapter({bridge, config, logger, fs}) {
                     }
                     return response;
                 } catch (error) {
-                    const safe = safeError(error, 'TDLIB_REQUEST_FAILED');
+                    const safe = type === 'getMessageAddedReactions'
+                        ? {code: 'TDLIB_REACTIONS_REQUEST_FAILED', message: 'TDLib reaction list request failed.'}
+                        : safeError(error, 'TDLIB_REQUEST_FAILED');
                     log.error('TDLib request failed', {requestType: type, code: safe.code, message: safe.message});
                     throw error;
                 }
@@ -1088,6 +1095,129 @@ export default function TdlibAdapter({bridge, config, logger, fs}) {
     };
 
     /**
+     * Read server-backed non-paid reaction counts explicitly, without changing
+     * ordinary history/message snapshot semantics or relying on cache refresh.
+     *
+     * @param {Pde_Desk_Telegram_Reaction_Counts_Input} input
+     * @returns {Promise<Pde_Desk_Telegram_Reaction_Counts>}
+     */
+    const readReactionCounts = async function(input) {
+        try {
+            // Ensure TDLib knows the message before its list-only lookup. This
+            // may load a missing message, but does not force aggregate refresh.
+            const raw = await client.invoke({_: 'getMessage', chat_id: input.chatId, message_id: input.messageId});
+            const message = normalizeHistoryMessage(raw, input.chatId);
+            if (message.messageId !== input.messageId) throw makeError('TDLIB_INVALID_MESSAGE', 'TDLib returned a different message.');
+            if (raw.interaction_info?.reactions?.are_tags === true) {
+                throw makeError('TELEGRAM_CAPABILITY_UNSUPPORTED', 'Saved Messages tags are not message reactions.');
+            }
+            const groups = new Map();
+            const entries = new Set();
+            const cursors = new Set();
+            let offset = '';
+            let total;
+            let received = 0;
+            for (let page = 0; page < REACTION_MAX_PAGES; page += 1) {
+                let response;
+                try {
+                    response = await client.invoke({
+                        _: 'getMessageAddedReactions', chat_id: message.chatId, message_id: message.messageId,
+                        reaction_type: null, offset, limit: input.includeBreakdown ? REACTION_PAGE_LIMIT : 1,
+                    });
+                } catch (error) {
+                    throw makeError('TDLIB_REACTIONS_FAILED', 'TDLib reaction list request failed.');
+                }
+                if (response?._ !== 'addedReactions' || !Array.isArray(response.reactions)
+                    || !Number.isSafeInteger(response.total_count) || response.total_count < 0
+                    || (input.includeBreakdown && response.total_count > REACTION_PAGE_LIMIT * REACTION_MAX_PAGES)
+                    || typeof response.next_offset !== 'string'
+                    || response.reactions.length > (input.includeBreakdown ? REACTION_PAGE_LIMIT : 1)
+                    || response.reactions.length > response.total_count
+                    || (total !== undefined && response.total_count !== total)) {
+                    throw makeError('TDLIB_INVALID_REACTIONS', 'TDLib returned an invalid or changing reaction list.');
+                }
+                total = response.total_count;
+                if (!input.includeBreakdown) return Object.freeze({
+                    chatId: input.chatId, messageId: input.messageId, totalCount: total,
+                });
+                for (const entry of response.reactions) {
+                    const reaction = normalizeReactions({_: 'messageReactions', reactions: [
+                        {_: 'messageReaction', type: entry?.type, total_count: 1},
+                    ]})?.[0];
+                    const sender = entry?.sender_id;
+                    const senderId = sender?._ === 'messageSenderUser' ? idString(sender.user_id)
+                        : sender?._ === 'messageSenderChat' ? idString(sender.chat_id) : undefined;
+                    if (entry?._ !== 'addedReaction' || !reaction || reaction.type === 'paid' || !senderId || /^-?0+$/.test(senderId)) {
+                        throw makeError('TDLIB_INVALID_REACTIONS', 'TDLib returned an invalid added reaction.');
+                    }
+                    const key = reaction.type === 'emoji' ? `emoji:${reaction.emoji}` : `customEmoji:${reaction.customEmojiId}`;
+                    const identity = JSON.stringify([key, sender._, senderId]);
+                    if (entries.has(identity)) throw makeError('TDLIB_INVALID_REACTIONS', 'TDLib repeated an added reaction.');
+                    entries.add(identity);
+                    const previous = groups.get(key);
+                    groups.set(key, {...reaction, count: (previous?.count ?? 0) + 1});
+                }
+                received += response.reactions.length;
+                if (received > total) throw makeError('TDLIB_INVALID_REACTIONS', 'TDLib reaction count exceeded its reported total.');
+                if (response.next_offset === '') {
+                    if (received !== total) throw makeError('TDLIB_INVALID_REACTIONS', 'TDLib returned an incomplete reaction list.');
+                    return Object.freeze({
+                        chatId: input.chatId, messageId: input.messageId, totalCount: total,
+                        reactions: Object.freeze([...groups.values()].map(item => Object.freeze(item))),
+                    });
+                }
+                if (!response.reactions.length || received >= total || cursors.has(response.next_offset)) {
+                    throw makeError('TDLIB_INVALID_REACTIONS', 'TDLib reaction pagination did not advance.');
+                }
+                cursors.add(response.next_offset);
+                offset = response.next_offset;
+            }
+            throw makeError('TDLIB_INVALID_REACTIONS', 'TDLib reaction list exceeded the bounded page count.');
+        } catch (error) {
+            // Never forward list request payloads, offsets or sender details.
+            if (error?.code === 'TELEGRAM_CAPABILITY_UNSUPPORTED') throw error;
+            throw makeError('TELEGRAM_GET_MESSAGE_REACTIONS_FAILED', 'Telegram reaction counts could not be read completely.');
+        }
+    };
+
+    /**
+     * Explicit bounded batch read. One failed lookup remains unknown rather than
+     * suppressing successful candidates or becoming a zero reaction count.
+     * @param {Pde_Desk_Telegram_Message_Reactions_Input} input
+     * @returns {Promise<Pde_Desk_Telegram_Message_Reactions_Result>}
+     */
+    const getMessageReactions = async function(input) {
+        await ensureReady();
+        // Saved Messages use the current user's positive chat ID. Exclude the
+        // whole chat even if a stale message snapshot has lost its tag marker.
+        if (BigInt(input.chatId) > 0n && (await getMe()).userId === input.chatId) {
+            throw makeError('TELEGRAM_CAPABILITY_UNSUPPORTED', 'Saved Messages tags are not message reactions.');
+        }
+        const results = /** @type {Pde_Desk_Telegram_Reaction_Count_Outcome[]} */ (new Array(input.messageIds.length));
+        let next = 0;
+        /** @returns {Promise<void>} */
+        const worker = async function() {
+            while (next < input.messageIds.length) {
+                const index = next++;
+                const messageId = input.messageIds[index];
+                try {
+                    const result = await readReactionCounts({chatId: input.chatId, messageId, includeBreakdown: input.includeBreakdown});
+                    const {chatId: ignoredChat, ...counts} = result;
+                    void ignoredChat;
+                    results[index] = Object.freeze({status: 'success', ...counts});
+                } catch (error) {
+                    results[index] = Object.freeze({messageId, status: 'failed', error: Object.freeze({
+                        code: error?.code === 'TELEGRAM_CAPABILITY_UNSUPPORTED' ? error.code : 'TELEGRAM_GET_MESSAGE_REACTIONS_FAILED',
+                        message: 'Reaction counts are unavailable for this message.',
+                    })});
+                }
+            }
+        };
+        await Promise.all(Array.from({length: Math.min(REACTION_READ_CONCURRENCY, input.messageIds.length)}, worker));
+        return Object.freeze({chatId: input.chatId, paidReactionsIncluded: false, results: Object.freeze(results)});
+    };
+
+    /**
      * @param {Pde_Desk_Telegram_Message_Get_Input} input
      * @returns {Promise<Pde_Desk_Telegram_History_Message>}
      */
@@ -1280,7 +1410,7 @@ export default function TdlibAdapter({bridge, config, logger, fs}) {
         return authState?._ === READY_STATE;
     };
 
-    return Object.freeze({initialize, startQrAuthorization, submitAuthorizationPassword, cancelAuthorization, getMe, getContacts, listChats, getChat, getMessage, searchChats, getChatHistory, sendMessage, getSelfChatId, cleanupAcceptanceMessage, close, isReady});
+    return Object.freeze({initialize, startQrAuthorization, submitAuthorizationPassword, cancelAuthorization, getMe, getContacts, listChats, getChat, getMessage, getMessageReactions, searchChats, getChatHistory, sendMessage, getSelfChatId, cleanupAcceptanceMessage, close, isReady});
 }
 
 export const __deps__ = Object.freeze({

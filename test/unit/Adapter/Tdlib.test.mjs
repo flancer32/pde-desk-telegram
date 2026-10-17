@@ -411,6 +411,7 @@ test('history and message lookup share aggregate reactions from TDLib 1.8.66', a
         {name: 'no reactions', info: {_: 'messageInteractionInfo'}, expected: undefined},
         {name: 'null reactions', info: {reactions: null}, expected: undefined},
         {name: 'empty reactions', items: [], expected: undefined},
+        {name: 'two users with the same emoji', items: [reaction({_: 'reactionTypeEmoji', emoji: '👍'}, 2)], expected: [{type: 'emoji', emoji: '👍', count: 2}]},
         {name: 'one emoji', items: [emoji], expected: [{type: 'emoji', emoji: '👍', count: 7}]},
         {name: 'multiple emoji', items: [emoji, dislike], expected: [{type: 'emoji', emoji: '👍', count: 7}, {type: 'emoji', emoji: '👎', count: 3}]},
         {name: 'custom emoji preserves int64', items: [custom], expected: [{type: 'customEmoji', customEmojiId: '9223372036854775807', count: 2}]},
@@ -628,5 +629,145 @@ test('TDLib rejects invalid disableLinkPreview before client initialization or s
             await assert.rejects(fixture.adapter.sendMessage(/** @type {Pde_Desk_Telegram_Message_Input} */ (/** @type {unknown} */ ({chatId: '-1007', text: 'https://example.com', disableLinkPreview: value}))), {code: 'INVALID_INPUT'});
         }
         assert.equal(fixture.client.invocations.length, 0);
+    } finally { await fixture.adapter.close(); }
+});
+
+async function reactionFixture(handler) {
+    const fixture = createAdapter();
+    fixture.client.setInvokeHandler(async request => {
+        if (request._ === 'getMessageAddedReactions') return handler(request);
+        if (request._ === 'getMessage') return {_: 'message', chat_id: request.chat_id, id: request.message_id,
+            date: 1700000000, content: {_: 'messageText', text: {text: 'not for diagnostic logs'}}};
+        return request._ === 'getMe' ? {id: '42'} : {};
+    });
+    await fixture.adapter.initialize();
+    fixture.client.emit('update', {_: 'updateAuthorizationState', authorization_state: {_: 'authorizationStateReady'}});
+    return fixture;
+}
+
+function addedReaction(type, sender = '1') {
+    return {_: 'addedReaction', type, sender_id: {_: 'messageSenderUser', user_id: sender}, date: 1700000000};
+}
+
+const emojiReaction = {_: 'reactionTypeEmoji', emoji: '💯'};
+
+test('explicit reaction totals read one list entry per message, even without cached metadata', async () => {
+    const fixture = await reactionFixture(request => {
+        assert.equal(request.limit, 1);
+        assert.equal(request.offset, '');
+        return {_: 'addedReactions', total_count: request.message_id === '20' ? 7 : 0,
+            reactions: request.message_id === '20' ? [addedReaction(emojiReaction)] : [], next_offset: request.message_id === '20' ? 'not-needed' : ''};
+    });
+    try {
+        const result = await fixture.adapter.getMessageReactions({chatId: '-1004', messageIds: ['20', '19'], includeBreakdown: false});
+        assert.deepEqual(result, {chatId: '-1004', paidReactionsIncluded: false, results: [
+            {messageId: '20', status: 'success', totalCount: 7}, {messageId: '19', status: 'success', totalCount: 0},
+        ]});
+        assert.equal(fixture.client.invocations.filter(r => r._ === 'getMessageAddedReactions').length, 2);
+        assert.ok(Object.isFrozen(result.results));
+    } finally { await fixture.adapter.close(); }
+});
+
+test('explicit breakdown groups multiple users and custom emoji over all pages', async () => {
+    const custom = {_: 'reactionTypeCustomEmoji', custom_emoji_id: '9223372036854775807'};
+    const fixture = await reactionFixture(request => {
+        assert.equal(request.limit, 100);
+        return {_: 'addedReactions', total_count: 4, reactions: request.offset === ''
+            ? [addedReaction(emojiReaction, '1'), addedReaction(custom, '1')]
+            : [addedReaction(emojiReaction, '2'), addedReaction({_: 'reactionTypeEmoji', emoji: '😁'}, '3')],
+        next_offset: request.offset === '' ? 'private-cursor-marker' : ''};
+    });
+    try {
+        const result = await fixture.adapter.getMessageReactions({chatId: '-1004', messageIds: ['20'], includeBreakdown: true});
+        assert.deepEqual(result.results, [{messageId: '20', status: 'success', totalCount: 4, reactions: [
+            {type: 'emoji', emoji: '💯', count: 2}, {type: 'customEmoji', customEmojiId: '9223372036854775807', count: 1},
+            {type: 'emoji', emoji: '😁', count: 1},
+        ]}]);
+        assert.ok(Object.isFrozen(result.results[0]));
+        if (result.results[0].status === 'success') assert.ok(result.results[0].reactions.every(Object.isFrozen));
+        const logs = JSON.stringify([...fixture.info, ...fixture.debug, ...fixture.errors]);
+        for (const text of ['sender_id', 'private-cursor-marker', 'not for diagnostic logs']) assert.equal(logs.includes(text), false, text);
+    } finally { await fixture.adapter.close(); }
+});
+
+test('invalid, unavailable and changing reaction lists remain per-message failures rather than zeros', async t => {
+    const valid = {_: 'addedReactions', total_count: 2, reactions: [addedReaction(emojiReaction)], next_offset: 'next'};
+    const scenarios = [
+        {name: 'unavailable', page: () => { throw Object.assign(new Error('private-error-marker'), {code: 400}); }},
+        {name: 'temporary failure', page: () => { throw Object.assign(new Error('private-error-marker'), {code: 503}); }},
+        {name: 'invalid container', page: () => ({})},
+        {name: 'negative total', page: () => ({...valid, total_count: -1})},
+        {name: 'oversized full list', page: () => ({...valid, total_count: 10001})},
+        {name: 'invalid entry', page: () => ({...valid, reactions: [{type: emojiReaction}]})},
+        {name: 'unknown type', page: () => ({...valid, reactions: [addedReaction({_: 'reactionTypeFuture'})]})},
+        {name: 'paid unsupported', page: () => ({...valid, reactions: [addedReaction({_: 'reactionTypePaid'})]})},
+        {name: 'missing entries', page: () => ({...valid, next_offset: ''})},
+        {name: 'empty advancing page', page: () => ({...valid, reactions: []})},
+        {name: 'repeated entry', page: () => valid},
+        {name: 'changed total', page: request => request.offset ? {...valid, total_count: 3} : valid},
+        {name: 'repeated cursor', page: request => ({...valid, total_count: 4, reactions: [addedReaction(emojiReaction, request.offset ? '2' : '1')]})},
+        {name: 'bounded pagination', page: request => ({...valid, total_count: 101, next_offset: String(Number(request.offset || 0) + 1), reactions: [addedReaction(emojiReaction, String(Number(request.offset || 0) + 1))]})},
+    ];
+    for (const scenario of scenarios) await t.test(scenario.name, async () => {
+        const fixture = await reactionFixture(scenario.page);
+        try {
+            const result = await fixture.adapter.getMessageReactions({chatId: '-1004', messageIds: ['20'], includeBreakdown: true});
+            assert.equal(result.results[0].status, 'failed');
+            assert.equal(Object.hasOwn(result.results[0], 'totalCount'), false);
+            assert.equal(Object.hasOwn(result.results[0], 'reactions'), false);
+            assert.equal(JSON.stringify([...fixture.debug, ...fixture.errors]).includes('private-error-marker'), false);
+            assert.ok(fixture.client.invocations.filter(r => r._ === 'getMessageAddedReactions').length <= 100);
+        } finally { await fixture.adapter.close(); }
+    });
+});
+
+test('reaction batches bound concurrency, preserve input order, and isolate unavailable messages', async () => {
+    let active = 0;
+    let maximum = 0;
+    const fixture = await reactionFixture(async request => {
+        active += 1;
+        maximum = Math.max(maximum, active);
+        await delay(request.message_id === '1' ? 5 : 0);
+        active -= 1;
+        if (request.message_id === '2') throw Object.assign(new Error('Unavailable'), {code: 403});
+        return {_: 'addedReactions', total_count: 0, reactions: [], next_offset: ''};
+    });
+    try {
+        const ids = Array.from({length: 9}, (_, i) => String(i + 1));
+        const result = await fixture.adapter.getMessageReactions({chatId: '-1004', messageIds: ids, includeBreakdown: true});
+        assert.deepEqual(result.results.map(m => m.messageId), ids);
+        assert.equal(result.results[1].status, 'failed');
+        assert.equal(result.results.filter(m => m.status === 'success').length, 8);
+        assert.ok(maximum <= 4 && maximum > 1);
+        assert.equal(active, 0);
+        assert.equal(fixture.client.invocations.some(r => ['viewMessages', 'openChat', 'sendMessage', 'addMessageReaction'].includes(r._)), false);
+    } finally { await fixture.adapter.close(); }
+});
+
+test('refinement rejects Saved Messages tags and mismatched messages before reading lists', async t => {
+    for (const scenario of ['tags', 'different-message']) await t.test(scenario, async () => {
+        let lists = 0;
+        const fixture = await reactionFixture(() => { lists += 1; return {}; });
+        fixture.client.setInvokeHandler(async request => {
+            if (request._ === 'getMessage') return {_: 'message', chat_id: request.chat_id,
+                id: scenario === 'tags' ? request.message_id : '99', date: 1700000000,
+                interaction_info: {reactions: {_: 'messageReactions', are_tags: true, reactions: []}}};
+            if (request._ === 'getMessageAddedReactions') { lists += 1; return {}; }
+            return {};
+        });
+        try {
+            const result = await fixture.adapter.getMessageReactions({chatId: '-1004', messageIds: ['20'], includeBreakdown: false});
+            assert.equal(result.results[0].status, 'failed');
+            assert.equal(lists, 0);
+        } finally { await fixture.adapter.close(); }
+    });
+});
+
+test('refinement excludes Saved Messages even when the snapshot has lost tag metadata', async () => {
+    let lists = 0;
+    const fixture = await reactionFixture(() => { lists += 1; return {}; });
+    try {
+        await assert.rejects(fixture.adapter.getMessageReactions({chatId: '42', messageIds: ['20'], includeBreakdown: false}), {code: 'TELEGRAM_CAPABILITY_UNSUPPORTED'});
+        assert.equal(lists, 0);
     } finally { await fixture.adapter.close(); }
 });

@@ -12,6 +12,7 @@ function createAdapter(identity) {
         async listChats() { return {chats: []}; },
         async getChat(input) { return {chatId: input.chatId, type: 'private', title: 'Test'}; },
         async getMessage(input) { return {chatId: input.chatId, messageId: input.messageId, date: 1700000000, contentType: 'text', text: 'Test'}; },
+        async getMessageReactions(input) { return Object.freeze({chatId: input.chatId, paidReactionsIncluded: false, results: []}); },
         async searchChats() { return {chats: []}; },
         async getChatHistory(input) { return {chatId: input.chatId, messages: []}; },
         async sendMessage(input) { return {status: 'success', result: {chatId: input.chatId, messageId: '11', senderUserId: identity, text: input.text}}; },
@@ -33,6 +34,7 @@ test('Resource Connection router resolves the selected adapter for a supported o
     assert.equal(router.resolve(USER_RESOURCE_CONNECTION, 'telegram.chat.search'), user);
     assert.equal(router.resolve(USER_RESOURCE_CONNECTION, 'telegram.chat.history'), user);
     assert.equal(router.resolve(USER_RESOURCE_CONNECTION, 'telegram.message.get'), user);
+    assert.equal(router.resolve(USER_RESOURCE_CONNECTION, 'telegram.message.reactions'), user);
     assert.equal(router.resolve(BOT_RESOURCE_CONNECTION, 'telegram.message.send'), bot);
 });
 
@@ -50,6 +52,7 @@ test('Resource Connection router rejects missing, duplicate, and unsupported bin
     assert.throws(() => router.resolve(BOT_RESOURCE_CONNECTION, 'telegram.contact.list'), {code: 'TELEGRAM_CAPABILITY_UNSUPPORTED'});
     assert.throws(() => router.resolve(BOT_RESOURCE_CONNECTION, 'telegram.chat.history'), {code: 'TELEGRAM_CAPABILITY_UNSUPPORTED'});
     assert.throws(() => router.resolve(BOT_RESOURCE_CONNECTION, 'telegram.message.get'), {code: 'TELEGRAM_CAPABILITY_UNSUPPORTED'});
+    assert.throws(() => router.resolve(BOT_RESOURCE_CONNECTION, 'telegram.message.reactions'), {code: 'TELEGRAM_CAPABILITY_UNSUPPORTED'});
 });
 
 test('Resource Connection router selects the default Telegram connection when omitted', () => {

@@ -12,6 +12,7 @@ const CHAT_GET_OPERATION = 'telegram.chat.get';
 const CHAT_SEARCH_OPERATION = 'telegram.chat.search';
 const CHAT_HISTORY_OPERATION = 'telegram.chat.history';
 const MESSAGE_GET_OPERATION = 'telegram.message.get';
+const MESSAGE_REACTIONS_OPERATION = 'telegram.message.reactions';
 const SEND_OPERATION = 'telegram.message.send';
 const CHAT_TYPES = new Set(['private', 'basicGroup', 'supergroup', 'channel', 'secret']);
 
@@ -124,6 +125,39 @@ function validHistoryMessage(value, chatId) {
 }
 
 /**
+ * @param {unknown} value
+ * @param {Pde_Desk_Telegram_Message_Reactions_Input} input
+ * @returns {boolean}
+ */
+function validReactionCounts(value, input) {
+    if (!value || typeof value !== 'object') return false;
+    const source = /** @type {{chatId?: unknown, paidReactionsIncluded?: unknown, results?: unknown}} */ (value);
+    if (source.chatId !== input.chatId || source.paidReactionsIncluded !== false
+        || Object.keys(value).some(key => !['chatId', 'paidReactionsIncluded', 'results'].includes(key))
+        || !Array.isArray(source.results) || source.results.length !== input.messageIds.length) return false;
+    return source.results.every((item, index) => {
+        if (!item || item.messageId !== input.messageIds[index]) return false;
+        if (item.status === 'failed') return Object.keys(item).every(key => ['messageId', 'status', 'error'].includes(key))
+            && item.error && typeof item.error.code === 'string' && typeof item.error.message === 'string'
+            && Object.keys(item.error).every(key => key === 'code' || key === 'message');
+        if (item.status !== 'success' || !Number.isSafeInteger(item.totalCount) || item.totalCount < 0
+            || Object.keys(item).some(key => !['messageId', 'status', 'totalCount', 'reactions'].includes(key))) return false;
+        if (!input.includeBreakdown) return !Object.hasOwn(item, 'reactions');
+        if (!Array.isArray(item.reactions)) return false;
+        const types = new Set();
+        let total = 0;
+        for (const reaction of item.reactions) {
+            if (!validReaction(reaction) || reaction.type === 'paid') return false;
+            const key = reaction.type === 'emoji' ? `emoji:${reaction.emoji}` : `customEmoji:${reaction.customEmojiId}`;
+            if (types.has(key)) return false;
+            types.add(key);
+            total += reaction.count;
+        }
+        return Number.isSafeInteger(total) && total === item.totalCount;
+    });
+}
+
+/**
  * @param {string} operation
  * @returns {string}
  */
@@ -135,6 +169,7 @@ function failureCode(operation) {
     if (operation === CHAT_SEARCH_OPERATION) return 'TELEGRAM_SEARCH_CHATS_FAILED';
     if (operation === CHAT_HISTORY_OPERATION) return 'TELEGRAM_GET_CHAT_HISTORY_FAILED';
     if (operation === MESSAGE_GET_OPERATION) return 'TELEGRAM_GET_MESSAGE_FAILED';
+    if (operation === MESSAGE_REACTIONS_OPERATION) return 'TELEGRAM_GET_MESSAGE_REACTIONS_FAILED';
     return 'TELEGRAM_SEND_FAILED';
 }
 
@@ -182,6 +217,18 @@ async function executeWithAdapter(adapter, operation, input) {
         const result = {chatId: input.chatId, messages: Object.freeze(response.messages.map((message) => Object.freeze({...message})))};
         if (response.nextBeforeMessageId !== undefined) result.nextBeforeMessageId = response.nextBeforeMessageId;
         return {status: 'success', result: Object.freeze(result)};
+    }
+    if (operation === MESSAGE_REACTIONS_OPERATION) {
+        const request = /** @type {Pde_Desk_Telegram_Message_Reactions_Input} */ (input);
+        if (typeof adapter.getMessageReactions !== 'function') throw makeError('TELEGRAM_CAPABILITY_UNSUPPORTED', 'Reaction refinement requires a TDLib user connection.');
+        const response = await adapter.getMessageReactions(request);
+        if (!validReactionCounts(response, request)) throw makeError('ADAPTER_INVALID_RESULT', 'The adapter returned invalid reaction counts.');
+        return {status: 'success', result: Object.freeze({
+            chatId: response.chatId, paidReactionsIncluded: false,
+            results: Object.freeze(response.results.map(item => Object.freeze(item.status === 'success'
+                ? {...item, ...(item.reactions ? {reactions: Object.freeze(item.reactions.map(reaction => Object.freeze({...reaction})))} : {})}
+                : {...item, error: Object.freeze({...item.error})}))),
+        })};
     }
     if (operation === MESSAGE_GET_OPERATION) {
         if (typeof adapter.getMessage !== 'function') {

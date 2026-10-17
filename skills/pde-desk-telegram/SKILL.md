@@ -26,6 +26,15 @@ Telegram account selection is private Desk configuration. It is not Client ident
 5. Register the bounded `telegram.messages.send` web component through `Pde_Runtime_Web_DelegationEditorRegistry$` during lifecycle startup after registering the SDK Desk contribution. The component receives only Runtime's opaque configuration session, lists safe chat labels, and submits selected IDs to the narrow Runtime completion service. Do not put editor metadata in the SDK descriptor or accept Client/Capability values from the browser.
 6. Preserve the send-outcome boundary: a timeout or Bot API network failure after dispatch is `uncertain`, never evidence to resend automatically.
 
+## Explicit Reaction Refinement
+
+`telegram.message.reactions` accepts bounded selected IDs under a separately
+granted `telegram.reactions.read` Capability. Default totals-only mode is for
+cheap candidate comparisons; detail mode returns emoji/custom emoji aggregates.
+Keep paid exclusion and per-message unknown failures explicit. History metadata
+is only a candidate hint; accepted incomplete candidate ranking is not an
+exhaustive maximum over all messages. See consumer usage for the exact shapes.
+
 ## Read by Task
 
 - For host integration, operation data, configuration, CLI setup, and test selection, read [consumer usage](references/usage.md).

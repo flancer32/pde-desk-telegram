@@ -25,7 +25,7 @@ test('Desk declares and dispatches the implemented operations', async () => {
     const desk = makeDesk(telegram);
     assert.deepEqual(desk.operations().map((item) => item.operationId), [
         'telegram.account.getMe', 'telegram.contact.list', 'telegram.message.send', 'telegram.chat.list',
-        'telegram.chat.get', 'telegram.chat.search', 'telegram.chat.history', 'telegram.message.get',
+        'telegram.chat.get', 'telegram.chat.search', 'telegram.chat.history', 'telegram.message.get', 'telegram.message.reactions',
     ]);
     const contacts = desk.operations()[1];
     const contribution = desk.contribution();
@@ -56,6 +56,12 @@ test('Desk declares and dispatches the implemented operations', async () => {
             title: 'Read Telegram messages',
             description: 'Allows a Client to read message history and individual messages in known Telegram chats.',
             operationIds: ['telegram.chat.history', 'telegram.message.get'], authorizationRevision: 1,
+        },
+        {
+            capabilityId: 'telegram.reactions.read',
+            title: 'Refine Telegram reaction counts',
+            description: 'Allows a Client to request server-backed non-paid reaction totals and optional aggregate breakdowns for selected messages.',
+            operationIds: ['telegram.message.reactions'], authorizationRevision: 1,
         },
         {
             capabilityId: 'telegram.messages.send',
@@ -169,7 +175,7 @@ test('history and message descriptors publish the same optional aggregate reacti
     assert.equal(singleMessage.properties.reactions.items.additionalProperties, false);
     assert.deepEqual(Object.keys(singleMessage.properties.reactions.items.properties), ['type', 'emoji', 'customEmojiId', 'count']);
     assert.equal(singleMessage.properties.reactions.items.properties.count.type, 'number');
-    assert.equal(descriptors.length, 8);
+    assert.equal(descriptors.length, 9);
 });
 
 test('send descriptor declares an optional boolean disableLinkPreview and validates without coercion', async () => {
@@ -190,4 +196,23 @@ test('send descriptor declares an optional boolean disableLinkPreview and valida
     }
     assert.equal(received.length, 3);
     await assert.rejects(async () => operation.handler({...base, disableLinkPreview: true, parseMode: 'HTML', entities: []}), {code: 'INVALID_INPUT'});
+});
+
+test('reaction refinement has separate authority, bounded IDs and totals-only default', async () => {
+    const received = [];
+    const desk = makeDesk({async execute(operation, input) { received.push({operation, input}); return {status: 'success'}; }});
+    const contribution = desk.contribution();
+    assert.equal((await contribution.authorize({operationId: 'telegram.message.reactions', input: {chatId: '-7'}, layer: delegationLayer('telegram.history.read', {})})).allowed, false);
+    assert.equal((await contribution.authorize({operationId: 'telegram.message.reactions', input: {chatId: '-7'}, layer: delegationLayer('telegram.reactions.read', {})})).allowed, true);
+    await desk.invoke('telegram.message.reactions', {chatId: '-7', messageIds: ['20', '19']});
+    assert.deepEqual(received, [{operation: 'telegram.message.reactions', input: {chatId: '-7', messageIds: ['20', '19'], includeBreakdown: false}}]);
+    for (const invalid of [
+        {messageIds: []}, {messageIds: ['20', '20']}, {messageIds: ['0']}, {messageIds: ['-1']},
+        {messageIds: ['01']}, {messageIds: [20]}, {messageIds: Array.from({length: 101}, (_, i) => String(i + 1))},
+        {messageIds: ['20'], includeBreakdown: 'true'}, {messageIds: ['20'], apiHash: 'not-an-input'},
+    ]) await assert.rejects(desk.invoke('telegram.message.reactions', {chatId: '-7', ...invalid}), {code: 'INVALID_INPUT'});
+    assert.equal(received.length, 1);
+    const descriptor = desk.operations().find(d => d.operationId === 'telegram.message.reactions');
+    assert.deepEqual(descriptor.inputSchema.required, ['chatId', 'messageIds']);
+    assert.equal(descriptor.outputSchema.properties.result.properties.paidReactionsIncluded.type, 'boolean');
 });

@@ -40,7 +40,7 @@ test('real TeqFW namespace metadata resolves the public Desk service through DI'
         assert.equal(Object.isFrozen(desk), true);
         assert.deepEqual(desk.operations().map((item) => item.operationId), [
             'telegram.account.getMe', 'telegram.contact.list', 'telegram.message.send', 'telegram.chat.list',
-            'telegram.chat.get', 'telegram.chat.search', 'telegram.chat.history', 'telegram.message.get',
+            'telegram.chat.get', 'telegram.chat.search', 'telegram.chat.history', 'telegram.message.get', 'telegram.message.reactions',
         ]);
         for (const descriptor of desk.operations()) {
             assert.equal(typeof descriptor.operationId, 'string');
@@ -82,7 +82,7 @@ test('raw TDLib reactions reach both public handlers through the real DI adapter
     const listeners = new Map();
     const requests = [];
     const raw = {
-        _: 'message', id: '7', chat_id: '42', date: 1700000000,
+        _: 'message', id: '7', chat_id: '43', date: 1700000000,
         content: {_: 'messageText', text: {text: 'message text'}},
         interaction_info: {_: 'messageInteractionInfo', reactions: {
             _: 'messageReactions', are_tags: false, can_get_added_reactions: true,
@@ -100,6 +100,12 @@ test('raw TDLib reactions reach both public handlers through the real DI adapter
         async invoke(request) {
             requests.push(request._);
             if (request._ === 'getMessage') return raw;
+            if (request._ === 'getMessageAddedReactions') return {
+                _: 'addedReactions', total_count: 2, next_offset: request.limit === 1 ? 'redacted-next-page' : '',
+                reactions: ['901', '902'].slice(0, request.limit).map(user_id => ({
+                    _: 'addedReaction', type: {_: 'reactionTypeEmoji', emoji: '💯'}, sender_id: {_: 'messageSenderUser', user_id},
+                })),
+            };
             if (request._ === 'getChatHistory') {
                 assert.equal(request.offset, 0);
                 const next = request.from_message_id === '0' ? 7 : Number(request.from_message_id) - 1;
@@ -129,10 +135,10 @@ test('raw TDLib reactions reach both public handlers through the real DI adapter
         const router = await host.container.get(ROUTER_TOKEN);
         router.bind('telegram:primary', {kind: 'user', adapter});
         const desk = await host.container.get(host.deskToken);
-        const page = await desk.invoke('telegram.chat.history', {chatId: '42', limit: 1});
-        const fetched = await desk.invoke('telegram.message.get', {chatId: '42', messageId: '7'});
+        const page = await desk.invoke('telegram.chat.history', {chatId: '43', limit: 1});
+        const fetched = await desk.invoke('telegram.message.get', {chatId: '43', messageId: '7'});
         const expected = {
-            chatId: '42', messageId: '7', date: 1700000000, contentType: 'text', text: 'message text',
+            chatId: '43', messageId: '7', date: 1700000000, contentType: 'text', text: 'message text',
             reactions: [{type: 'emoji', emoji: '👍', count: 7}, {type: 'customEmoji', customEmojiId: '9223372036854775807', count: 2}, {type: 'paid', count: 15}],
         };
         assert.equal(page.status, 'success');
@@ -140,11 +146,21 @@ test('raw TDLib reactions reach both public handlers through the real DI adapter
         assert.deepEqual(page.result.messages, [expected]);
         assert.deepEqual(fetched.result, expected);
         assert.deepEqual(requests.filter((type) => type !== 'getMe'), ['getChatHistory', 'getMessage']);
-        const filled = await desk.invoke('telegram.chat.history', {chatId: '42', limit: 5});
+        const filled = await desk.invoke('telegram.chat.history', {chatId: '43', limit: 5});
         assert.equal(filled.status, 'success');
         assert.deepEqual(filled.result.messages, ['7', '6', '5', '4', '3'].map(messageId => ({...expected, messageId})));
         assert.equal(filled.result.nextBeforeMessageId, '3');
         assert.equal(requests.filter(type => type === 'getChatHistory').length, 6);
+        const totals = await desk.invoke('telegram.message.reactions', {chatId: '43', messageIds: ['7']});
+        assert.deepEqual(totals.result, {chatId: '43', paidReactionsIncluded: false, results: [
+            {messageId: '7', status: 'success', totalCount: 2},
+        ]});
+        const breakdown = await desk.invoke('telegram.message.reactions', {chatId: '43', messageIds: ['7'], includeBreakdown: true});
+        assert.deepEqual(breakdown.result, {chatId: '43', paidReactionsIncluded: false, results: [
+            {messageId: '7', status: 'success', totalCount: 2, reactions: [{type: 'emoji', emoji: '💯', count: 2}]},
+        ]});
+        assert.equal(requests.filter(type => type === 'getMessageAddedReactions').length, 2);
+        assert.equal(JSON.stringify(diagnostics).includes('redacted-next-page'), false);
         for (const field of ['recent_sender_ids', 'used_sender_id', 'paid_reactors']) {
             assert.equal(JSON.stringify(diagnostics).includes(field), false);
         }

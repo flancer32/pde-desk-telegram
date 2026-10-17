@@ -4,6 +4,11 @@
 
 ### Added
 
+- Explicit TDLib user-only `telegram.message.reactions` batch operation under a
+  separate `telegram.reactions.read` Capability. Read non-paid totals cheaply or
+  request complete emoji/custom emoji breakdowns, preserving per-message failures
+  as unknown. History/message snapshot behavior is unchanged.
+
 - Optional boolean `disableLinkPreview` on `telegram.message.send` for TDLib and Bot API, exposed in the public PDE/MCP input schema independently of text formatting.
 
 - Optional aggregate emoji, custom emoji, and paid reactions in `telegram.chat.history` and `telegram.message.get`, without reactor identities.

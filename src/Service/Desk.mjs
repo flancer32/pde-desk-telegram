@@ -12,6 +12,7 @@ const CHAT_GET_OPERATION = 'telegram.chat.get';
 const CHAT_SEARCH_OPERATION = 'telegram.chat.search';
 const CHAT_HISTORY_OPERATION = 'telegram.chat.history';
 const MESSAGE_GET_OPERATION = 'telegram.message.get';
+const MESSAGE_REACTIONS_OPERATION = 'telegram.message.reactions';
 const SEND_OPERATION = 'telegram.message.send';
 
 const CAPABILITY_METADATA = Object.freeze({
@@ -30,6 +31,10 @@ const CAPABILITY_METADATA = Object.freeze({
     'telegram.history.read': Object.freeze({
         title: 'Read Telegram messages',
         description: 'Allows a Client to read message history and individual messages in known Telegram chats.',
+    }),
+    'telegram.reactions.read': Object.freeze({
+        title: 'Refine Telegram reaction counts',
+        description: 'Allows a Client to request server-backed non-paid reaction totals and optional aggregate breakdowns for selected messages.',
     }),
     'telegram.messages.send': Object.freeze({
         title: 'Send Telegram messages',
@@ -222,6 +227,32 @@ const ERROR_OUTPUT_SCHEMA = Object.freeze({
         message: Object.freeze({type: 'string'}),
     }),
 });
+const MESSAGE_REACTIONS_INPUT_SCHEMA = Object.freeze({
+    type: 'object', additionalProperties: false, required: Object.freeze(['chatId', 'messageIds']),
+    properties: Object.freeze({
+        chatId: Object.freeze({type: 'string', description: 'Stable integer Telegram chat identifier.'}),
+        messageIds: Object.freeze({type: 'array', items: Object.freeze({type: 'string'}), description: '1-100 unique positive TDLib message IDs in one chat. Output order matches input.'}),
+        includeBreakdown: Object.freeze({type: 'boolean', description: 'Default false: read only total_count with one list request per message. True: collect all list pages and aggregate emoji/custom emoji counts.'}),
+    }),
+});
+const MESSAGE_REACTIONS_OUTPUT_SCHEMA = Object.freeze({
+    type: 'object', additionalProperties: false, required: Object.freeze(['chatId', 'paidReactionsIncluded', 'results']),
+    properties: Object.freeze({
+        chatId: Object.freeze({type: 'string'}),
+        paidReactionsIncluded: Object.freeze({type: 'boolean', description: 'Always false. TDLib list reads do not support paid reactions.'}),
+        results: Object.freeze({type: 'array', items: Object.freeze({
+            type: 'object', additionalProperties: false, required: Object.freeze(['messageId', 'status']),
+            description: 'success includes totalCount and optional requested reactions; failed includes error only. A failure is unknown, never zero.',
+            properties: Object.freeze({
+                messageId: Object.freeze({type: 'string'}),
+                status: Object.freeze({type: 'string', description: 'success or failed.'}),
+                totalCount: Object.freeze({type: 'number', description: 'Non-negative safe integer count of non-paid reactions from the server list; present only on success.'}),
+                reactions: Object.freeze({type: 'array', items: REACTION_SCHEMA, description: 'Present only on success when includeBreakdown is true. Emoji/customEmoji aggregates only; empty when totalCount is zero.'}),
+                error: ERROR_OUTPUT_SCHEMA,
+            }),
+        })}),
+    }),
+});
 
 /**
  * The canonical Desk handler returns an outcome envelope. Keep the descriptor
@@ -330,6 +361,16 @@ function validateInput(operationId, input) {
         if (beforeMessageId) result.beforeMessageId = beforeMessageId;
         return result;
     }
+    if (operationId === MESSAGE_REACTIONS_OPERATION) {
+        if (Object.keys(input).some(key => !['chatId', 'messageIds', 'includeBreakdown'].includes(key))) throw makeError('INVALID_INPUT', 'Reaction input contains an unknown field.');
+        const request = /** @type {{chatId?: unknown, messageIds?: unknown, includeBreakdown?: unknown}} */ (input);
+        const normalizedChatId = chatId(request.chatId);
+        if (!normalizedChatId || !Array.isArray(request.messageIds) || request.messageIds.length < 1 || request.messageIds.length > 100
+            || !request.messageIds.every(id => typeof id === 'string' && /^[1-9]\d*$/.test(id))
+            || new Set(request.messageIds).size !== request.messageIds.length) throw makeError('INVALID_INPUT', 'Provide chatId and 1-100 unique positive string messageIds.');
+        if (request.includeBreakdown !== undefined && typeof request.includeBreakdown !== 'boolean') throw makeError('INVALID_INPUT', 'includeBreakdown must be boolean.');
+        return {chatId: normalizedChatId, messageIds: Object.freeze([...request.messageIds]), includeBreakdown: request.includeBreakdown ?? false};
+    }
     if (operationId === MESSAGE_GET_OPERATION) {
         if (Object.keys(input).some((key) => key !== 'chatId' && key !== 'messageId')) throw makeError('INVALID_INPUT', 'telegram.message.get input contains an unknown field.');
         const normalizedChatId = chatId(record.chatId);
@@ -423,6 +464,7 @@ export default function DeskService({telegram}) {
         descriptor(CHAT_SEARCH_OPERATION, CHAT_SEARCH_INPUT_SCHEMA, CHATS_OUTPUT_SCHEMA, 'Search Telegram chats', 'Search known Telegram chats by display name or title.', telegram),
         descriptor(CHAT_HISTORY_OPERATION, CHAT_HISTORY_INPUT_SCHEMA, HISTORY_OUTPUT_SCHEMA, 'Get Telegram chat history', 'Get normalized messages in reverse chronological order.', telegram),
         descriptor(MESSAGE_GET_OPERATION, MESSAGE_GET_INPUT_SCHEMA, HISTORY_MESSAGE_SCHEMA, 'Get Telegram message', 'Get one normalized Telegram message by chat and message identifier without downloading binary content.', telegram),
+        descriptor(MESSAGE_REACTIONS_OPERATION, MESSAGE_REACTIONS_INPUT_SCHEMA, MESSAGE_REACTIONS_OUTPUT_SCHEMA, 'Refine Telegram reaction counts', 'Read server-backed non-paid reaction totals for selected messages. Optionally collect complete emoji/custom emoji breakdowns; per-message failures remain unknown.', telegram),
     ]);
     const byId = new Map(descriptors.map((item) => [item.operationId, item]));
     const capabilityByOperation = Object.freeze({
@@ -433,6 +475,7 @@ export default function DeskService({telegram}) {
         [CHAT_SEARCH_OPERATION]: 'telegram.chats.read',
         [CHAT_HISTORY_OPERATION]: 'telegram.history.read',
         [MESSAGE_GET_OPERATION]: 'telegram.history.read',
+        [MESSAGE_REACTIONS_OPERATION]: 'telegram.reactions.read',
         [SEND_OPERATION]: 'telegram.messages.send',
     });
     const capabilities = Object.freeze([
@@ -522,7 +565,7 @@ export default function DeskService({telegram}) {
         if (typeof operationId !== 'string') throw makeError('UNKNOWN_OPERATION', 'Operation identifier must be a string.');
         if (!byId.has(operationId)) throw makeError('UNKNOWN_OPERATION', `Unknown Desk operation: ${operationId}.`);
         const normalized = validateInput(operationId, input);
-        const legacyTelegram = /** @type {{executeLegacy?: (operation: string, value: object) => Promise<object>, getMe?: () => Promise<object>, getContacts?: () => Promise<object>, listChats?: (value: object) => Promise<object>, getChat?: (value: object) => Promise<object>, searchChats?: (value: object) => Promise<object>, getChatHistory?: (value: object) => Promise<object>, getMessage?: (value: object) => Promise<object>, send?: (value: object) => Promise<object>}} */ (telegram);
+        const legacyTelegram = /** @type {{executeLegacy?: (operation: string, value: object) => Promise<object>, getMe?: () => Promise<object>, getContacts?: () => Promise<object>, listChats?: (value: object) => Promise<object>, getChat?: (value: object) => Promise<object>, searchChats?: (value: object) => Promise<object>, getChatHistory?: (value: object) => Promise<object>, getMessage?: (value: object) => Promise<object>, getMessageReactions?: (value: object) => Promise<object>, send?: (value: object) => Promise<object>}} */ (telegram);
         const result = legacyTelegram.executeLegacy
             ? await legacyTelegram.executeLegacy(operationId, normalized)
             : operationId === ACCOUNT_OPERATION
@@ -539,7 +582,9 @@ export default function DeskService({telegram}) {
                                 ? await legacyTelegram.getChatHistory(normalized)
                                 : operationId === MESSAGE_GET_OPERATION
                                     ? await legacyTelegram.getMessage(normalized)
-                                    : await legacyTelegram.send(normalized);
+                                    : operationId === MESSAGE_REACTIONS_OPERATION
+                                        ? await legacyTelegram.getMessageReactions(normalized)
+                                        : await legacyTelegram.send(normalized);
         return Object.freeze({operation: operationId, ...result});
     };
 

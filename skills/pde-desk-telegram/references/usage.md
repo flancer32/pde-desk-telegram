@@ -70,6 +70,69 @@ Each entry is a Telegram aggregate, not a list of people. `count` is a positive 
 
 The v1 dependency is `tdl@8.1.0` with `prebuilt-tdlib@0.1008066.0` (TDLib 1.8.66, commit `022d60202e446ad1287b9fb68e687c8a0760788b`). Its [versioned schema](https://github.com/tdlib/td/blob/022d60202e446ad1287b9fb68e687c8a0760788b/td/generate/scheme/td_api.tl) and matching `@prebuilt-tdlib/types` define `message.interaction_info.reactions.reactions` as `messageReaction` entries with `type` and `total_count`; the reaction kinds are `reactionTypeEmoji`, `reactionTypeCustomEmoji`, and `reactionTypePaid`. Manually selected TDLib libraries must provide that compatible structure. The portable SDK output schema declares the aggregate fields; kind-specific field requirements and integer bounds are enforced by the Desk service and expressed as a discriminated union in `types.d.ts`.
 
+## Explicit Reaction Refinement
+
+History and individual reads remain snapshots. To refine selected candidates,
+call the separate operation through the authorized public Desk handler:
+
+```js
+const totals = await desk.invoke('telegram.message.reactions', {
+    chatId: '-1004',
+    messageIds: ['20', '19'],
+    // includeBreakdown defaults to false.
+});
+// result: {chatId, paidReactionsIncluded: false, results: [
+//   {messageId: '20', status: 'success', totalCount: 7},
+//   {messageId: '19', status: 'failed', error: {code, message}},
+// ]}
+const details = await desk.invoke('telegram.message.reactions', {
+    chatId: '-1004', messageIds: ['20'], includeBreakdown: true,
+});
+// Successful detail adds reactions: [{type: 'emoji', emoji: '💯', count: 7}].
+```
+
+The input requires 1–100 unique canonical positive string TDLib IDs in one chat.
+Results preserve input order. The TDLib user connection and separate
+`telegram.reactions.read` Permission (`{}`) are required. Runtime must authorize
+that Capability before invocation; an existing history grant does not cover it.
+Bot connections are unsupported. Public output contains no message text, reactor
+identity, raw list data, or list cursor. No new client-facing TDLib gateway exists.
+
+Each candidate is loaded with `getMessage` so TDLib knows it, then queried using
+`getMessageAddedReactions` directly, regardless of missing cached metadata.
+Totals-only mode requests `limit: 1` and reads the response's `total_count`, not
+the number of entries in that first page. It needs one list query per candidate,
+not a bulk Telegram RPC. At most four candidates execute concurrently per call.
+Detail mode requests pages of at most 100, collects all pages (at most 100 per
+message), and groups emoji/custom emoji by type. Repeated entries/cursors,
+changing totals, incomplete/malformed pages, list errors and exceeding the bound
+produce a failed outcome for that candidate, with no partial total or breakdown.
+Successful candidates remain usable when another fails. Cross-page validation
+cannot provide a transactional snapshot while users change reactions.
+
+Paid reactions are unsupported by this list API and are explicitly excluded by
+`paidReactionsIncluded: false`. Do not merge stale paid snapshot counts into a
+claimed fresh total. Saved Messages tags are not reactions and yield failure.
+A successful empty list yields `totalCount: 0` (and `reactions: []` in detail mode);
+an unavailable/failed query yields no total. This read never invokes viewMessages,
+openChat, login, sends or reaction mutations, and never relies on a subsequent
+message-cache refresh. Server-side cache/session bookkeeping remains TDLib-owned.
+
+For a daily digest with accepted incomplete candidate coverage:
+
+1. Collect and deduplicate all messages in the previous 24 hours.
+2. Select messages whose snapshot reactions contain a positive count; leave the
+   archival history unchanged. Missing metadata does not prove no reactions.
+3. Refine candidate IDs in batches with the default totals-only mode.
+4. Rank successful totals with deterministic tie-breaking; record failures as
+   unknown. No candidates means no observed candidates, not zero chat reactions.
+5. Request detail mode for selected leaders if a type breakdown is needed; if
+   totals changed between phases, update/re-evaluate that candidate ordering.
+
+The result is the maximum among successfully refined candidates, not a verified
+maximum over every message. Exhaustive coverage requires probing all messages or
+a separate bulk server mechanism. No background polling or new storage is added.
+
 ## PDE Access Rule
 
 A host exposing Desk operations to external Clients must validate the access token, establish trusted Client context, select one authority layer, call `contribution.authorize`, and enforce its result before handler invocation.

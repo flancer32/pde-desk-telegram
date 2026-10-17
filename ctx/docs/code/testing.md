@@ -1,7 +1,7 @@
 # Testing Overview
 
 - Path: `ctx/docs/code/testing.md`
-- Changed: `20261016`
+- Changed: `20261017`
 
 ## Test Structure
 
@@ -35,6 +35,21 @@ Unit tests cover:
 - lifecycle startup/shutdown uses only `onStartup()` and `onShutdown()`, with adapter cleanup reached through the host lifecycle.
 
 History pagination regression tests must model TDLib 1.8.66 exclusive `offset: 0` behavior, not assume that `offset: -1` means older messages. Verify filling a requested limit across short batches, empty exhaustion, deleted anchors, strict decreasing IDs, duplicate suppression, bounded request counts, and failure without partial success when a provider stalls or fails.
+
+## Explicit Reaction Refinement Coverage
+
+Adapter tests reproduce missing snapshot metadata with a positive server-list
+count, totals-only `limit: 1`, two users sharing an emoji, custom emoji, complete
+pagination, malformed/changing/incomplete lists, repeated entries/cursors, the
+page bound, per-message unknown failures and bounded concurrency. Diagnostics
+must redact reactor lists and opaque offsets. Ordinary history/get tests assert
+that no implicit list query is added.
+Service tests reject miscorrelated output, leaked fields, paid-list entries,
+invalid unions, duplicate type aggregates and mismatched totals. Descriptor and
+router tests verify bounded input, separate Capability authority and bot rejection.
+Plugin tests exercise discovery and both result modes through the real DI
+adapter/service/public handler chain with fake TDLib. Live read-only validation
+is separate from send-bearing integration/acceptance suites.
 
 ## Plugin Coverage
 

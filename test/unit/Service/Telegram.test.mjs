@@ -127,3 +127,37 @@ test('Telegram service validates the same optional reaction contract for history
         }
     }
 });
+
+test('reaction batches validate coverage, per-message failure shape, totals and privacy', async () => {
+    const request = {chatId: '7', messageIds: ['20', '19'], includeBreakdown: true};
+    const good = {chatId: '7', paidReactionsIncluded: false, results: [
+        {messageId: '20', status: 'success', totalCount: 2, reactions: [{type: 'emoji', emoji: '💯', count: 2}]},
+        {messageId: '19', status: 'failed', error: {code: 'TELEGRAM_GET_MESSAGE_REACTIONS_FAILED', message: 'Unavailable'}},
+    ]};
+    const cases = [
+        {result: good, accepted: true},
+        {result: {...good, chatId: '8'}, accepted: false},
+        {result: {...good, paidReactionsIncluded: true}, accepted: false},
+        {result: {...good, results: good.results.slice(0, 1)}, accepted: false},
+        {result: {...good, results: [...good.results].reverse()}, accepted: false},
+        ...[
+            {messageId: '20', status: 'success', totalCount: 3, reactions: [{type: 'emoji', emoji: '💯', count: 2}]},
+            {messageId: '20', status: 'success', totalCount: 2},
+            {messageId: '20', status: 'success', totalCount: 2, reactions: [{type: 'paid', count: 2}]},
+            {messageId: '20', status: 'success', totalCount: 2, reactions: [{type: 'emoji', emoji: '💯', count: 2, sender_id: 'private'}]},
+            {messageId: '20', status: 'success', totalCount: 2, reactions: [{type: 'emoji', emoji: '💯', count: 1}, {type: 'emoji', emoji: '💯', count: 1}]},
+            {messageId: '20', status: 'failed', totalCount: 0, error: {code: 'FAILED', message: 'Unknown'}},
+        ].map(item => ({result: {...good, results: [item, good.results[1]]}, accepted: false})),
+    ];
+    for (const scenario of cases) {
+        const telegram = TelegramService({adapter: adapter({async getMessageReactions() { return scenario.result; }})});
+        const result = await telegram.executeLegacy('telegram.message.reactions', request);
+        assert.equal(result.status, scenario.accepted ? 'success' : 'failed');
+        if (scenario.accepted) assert.deepEqual(result.result, good);
+        else assert.equal(result.error.code, 'ADAPTER_INVALID_RESULT');
+    }
+    const totalOnly = {chatId: '7', paidReactionsIncluded: false, results: [{messageId: '20', status: 'success', totalCount: 7}]};
+    const telegram = TelegramService({adapter: adapter({async getMessageReactions() { return totalOnly; }})});
+    assert.equal((await telegram.executeLegacy('telegram.message.reactions', {...request, messageIds: ['20'], includeBreakdown: false})).status, 'success');
+    assert.equal((await telegram.executeLegacy('telegram.message.reactions', {...request, messageIds: ['20'], includeBreakdown: true})).status, 'failed');
+});
