@@ -53,7 +53,7 @@ export default class Adapter {
                 outputSchema: {type: 'object', properties: {chats: {type: 'array', items: chatSchema, maxItems: 20}, nextCursor: {type: 'string', minLength: 36, maxLength: 36}}, required: ['chats'], additionalProperties: false}, restrictions: {},
             }, {
                 operationCode: 'get_chat_history', title: 'Get Telegram chat history',
-                description: 'Returns up to 10 messages in descending ID order. Continue with nextBeforeMessageId; an extra empty page can mark the end. Text only, without raw media or access hashes.',
+                description: 'Returns up to 10 messages in descending ID order. Continue with nextBeforeMessageId; an extra empty page can mark the end. Text only, without raw media, access hashes or reactions. This operation makes no claim about reaction presence or counts.',
                 inputSchema: {type: 'object', properties: {chatId: idSchema, limit: {type: 'integer', minimum: 1, maximum: 10}, beforeMessageId: {type: 'string', minLength: 1, maxLength: 10}}, required: ['chatId', 'limit'], additionalProperties: false},
                 outputSchema: {type: 'object', properties: {
                     messages: {type: 'array', maxItems: 10, items: {type: 'object', properties: {

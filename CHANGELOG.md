@@ -1,6 +1,9 @@
 # Changelog
 
-## Unreleased — contact search and browser pagination fix
+## Unreleased — contact search, browser pagination and reaction separation
+
+- Explicitly document and regression-test the existing content-only history contract: provider reaction metadata never enters history, and schemas reject added reaction fields.
+- Record the reaction-read separation policy and [profile-specific migration notes](skills/pde-desk-telegram/references/reactions-migration.md). The Node/TDLib v1 contract removes snapshot reactions and uses -1 for failed per-message reaction totals; browser main adds no reaction operation or sentinel to its existing history output.
 
 - Add independently grantable `search_contacts` using browser-local mtcute contacts, Unicode name/username
   matching, bounded sanitized results and stale-account/Invocation refusal. Document enumeration risks.

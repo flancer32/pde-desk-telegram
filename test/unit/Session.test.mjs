@@ -102,6 +102,25 @@ test('history rejects cross-chat, noncanonical, unordered and oversized provider
     values = [{...values[0], chat: {id: -123}, text: 'x'.repeat(4097)}]; await assert.rejects(session.getHistory('-123', 2), {code: 'execution_failed'});
 });
 
+test('history excludes populated, absent and unreadable provider reaction metadata', async () => {
+    const {session} = fixture();
+    const base = {id: 3, chat: {id: -123}, date: new Date('2026-10-11T00:00:00Z'), text: 'hello'};
+    const unreadable = Object.defineProperty({...base}, 'reactions', {
+        get() { throw new Error('Reaction metadata must not be inspected by history.'); },
+    });
+    const cases = [base, {...base, reactions: {results: [{emoji: '👍', count: 7}]}},
+        {...base, reactions: []}, {...base, reactions: null}, unreadable];
+    let current = base;
+    session.attach({getMe: async () => ({id: 1}), getHistory: async () => [current]});
+    for (const value of cases) {
+        current = value;
+        assert.deepEqual(await session.getHistory('-123', 2), {messages: [
+            {messageId: '3', chatId: '-123', date: '2026-10-11T00:00:00.000Z', text: 'hello'},
+        ]});
+    }
+    session.detach();
+});
+
 test('in-flight chat reads cannot complete into a replacement account', async () => {
     const {session} = fixture();
     let finish = value => {};

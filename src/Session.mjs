@@ -193,6 +193,8 @@ export default class Session {
                         || String(value.chat?.id) !== chatId || !(value.date instanceof Date) || !Number.isFinite(value.date.getTime())
                         || typeof value.text !== 'string' || [...value.text].length > 4096
                         || (before && value.id >= before)) throw failure('execution_failed');
+                    // Reaction snapshots are intentionally outside the message contract.
+                    // Project content fields explicitly, even if the provider has aggregates.
                     return {messageId: String(value.id), chatId, date: value.date.toISOString(), text: value.text};
                 });
                 for (let index = 1; index < messages.length; index += 1) {

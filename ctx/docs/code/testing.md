@@ -7,7 +7,7 @@ Retained version-specific contract/design for unchanged source. Read [package ta
 ## Retained Content
 
 - Path: `ctx/docs/code/testing.md`
-- Changed: `20261013`
+- Changed: `20261018`
 
 Owned target: public SDK Desk Adapter conformance, browser-owned session lifetime and bounded Telegram
 identity/contact/chat/history outputs and uncertainty-safe sends. Finish this package's checks first; do not recursively run SDK/Hub/PRT suites.
@@ -31,3 +31,7 @@ Contact-search tests use deterministic `getContacts` fakes for Unicode matching,
 malformed provider/input data, privacy, unavailable/replaced sessions and aborted/expired Invocations.
 Real SDK DI tests validate the descriptor/output contract and independent generic allow/deny policies;
 these do not establish a new assembled Hub/MCP or real-account acceptance claim.
+
+## Reaction Separation Regression Coverage
+
+History tests must return exactly message IDs, chat IDs, UTC dates and text even when the fake provider supplies populated, empty, null or unreadable reaction metadata. A throwing reaction getter verifies that content reads do not inspect reaction snapshots. The real SDK/DI test verifies that provider reaction fields do not escape, the public schema excludes `reactions`, old reaction fields fail output validation and an unsupported `includeReactions` input fails before provider access. These tests exercise the current browser history contract; they do not claim a browser reaction operation or live Telegram acceptance.

@@ -61,3 +61,8 @@ operations occurs. Parameters/session remain browser-local trusted-origin data, 
 This `main` implementation requires browser mtcute facilities, Web Locks, ESM/WASM and origin-local IndexedDB session/preferences stores. Its Node lifecycle plugin delivers browser assets; it does not execute Telegram Operations in an autonomous Node PRT. Restoration occurs while the browser page runs. PWA installation/Wake Lock do not guarantee continuous background MTProto/PRT execution; OS/page suspension affects current Availability and transport, not Hub Binding trust.
 
 A native or Node equivalent requires a separately supported facility/session/lifecycle implementation; none is promised here. Those platform requirements preserve the common public SDK API and [PRT authority model](https://github.com/flancer32/pde-skill/blob/main/skills/pde-skill/references/adapters.md#platform-compatibility); no credentials move into the Hub or management console.
+
+## Message and Reaction Separation
+
+`get_chat_history` returns content only, never reaction counts or presence flags, even when provider aggregates exist. Main currently has no separate reaction-read or individual message-get operation. Do not use the Node/TDLib v1 names or credentials here. Reaction access must be separately declared and authorized before it is usable.
+For the v1 contract change and future integration constraints, read [reaction migration](references/reactions-migration.md). Unknown reads must never become zeros or enter ranking arithmetic. A complete period ranking checks every message and includes the entire fifth-message tie group; unresolved failures prevent claiming completeness. Current browser history failures keep their fixed-code rejection behavior, without an invented `totalCount` field.

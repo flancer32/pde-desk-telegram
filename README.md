@@ -72,7 +72,7 @@ acceptance criteria, failure semantics and rollback limits.
 
 Use canonical signed decimal Telegram IDs as strings, including negative group/channel IDs. Usernames,
 leading zeros and unsafe integers are rejected. `get_chat` accepts private peers as well as group/channel chats.
-History returns descending message IDs, UTC dates and text only; media bodies are excluded. Messages
+History returns descending message IDs, UTC dates and text only; media bodies and reactions are excluded. Even populated provider reaction metadata is deliberately ignored: history makes no claim about reaction presence, absence or counts. Reaction reads require a separate declared/authorized operation; main currently exposes none. See [reaction contract migration notes](skills/pde-desk-telegram/references/reactions-migration.md) for the distinction from the Node/TDLib v1 profile. Messages
 longer than 4096 code points or malformed/cross-chat results fail rather than returning truncated data.
 The public SDK JSON size cap also applies. A full final page may yield one extra empty page.
 Discovery includes archived and pinned dialogs in provider order; opaque cursors expire on teardown or after

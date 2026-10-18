@@ -7,7 +7,7 @@ Retained version-specific contract/design for unchanged source. Read [package ta
 ## Retained Content
 
 - Path: `ctx/docs/code/overview.md`
-- Changed: `20261013`
+- Changed: `20261018`
 
 `src/Adapter.mjs` implements the public SDK Desk contract. `src/Session.mjs` owns the private client seam,
 availability, safe identity/contact/chat/history projection, private cursors and bounded send tracking. `src/Cli/Plugin.mjs` mounts only allowlisted browser modules.
@@ -44,3 +44,8 @@ trimmed 2–100-code-point queries and limits (default 10, max 20), normalizes N
 and explicitly projects positive safe IDs and optional 256-code-point names/username. No contact cache,
 raw structures or search diagnostics are retained. SDK v1 lacks trimmed-length/pattern schema support;
 local domain validation supplements public shape/bounds validation without a new SDK contract.
+
+## Message Projection Invariant (2026-10-18)
+
+For the current browser implementation, `src/Session.mjs#getHistory` explicitly projects `{messageId, chatId, date, text}` and never reads/spreads reaction metadata. `src/Adapter.mjs` publishes the same content-only schema with `additionalProperties: false`; `types.d.ts` includes no history reactions. Provider reactions may be populated, absent, malformed or unreadable without changing message content output. The [reaction separation decision](../architecture/overview.md) applies to the active package target as well as this retained browser execution profile.
+No reaction-read method is currently implemented in main. Do not copy v1 method names, failure sentinels or TDLib state into browser history. Migration applicability is explained in the [published notes](../../../skills/pde-desk-telegram/references/reactions-migration.md).

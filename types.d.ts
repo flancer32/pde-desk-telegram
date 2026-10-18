@@ -14,6 +14,7 @@ declare global {
     type Pde_Desk_Telegram_ContactPage = {contacts: Pde_Desk_Telegram_Identity[]};
     type Pde_Desk_Telegram_Diagnostics = (data: {operation: string; limit: number; continuation: boolean; yieldedCount: number; hasNextCursor: boolean}) => void;
     type Pde_Desk_Telegram_Failure = Error & {code: string};
+    /** Content-only projection; reaction presence and counts are never part of history. */
     type Pde_Desk_Telegram_HistoryPage = {messages: Array<{messageId: string; chatId: string; date: string; text: string}>; nextBeforeMessageId?: string};
     type Pde_Desk_Telegram_Identity = Readonly<{userId: string; firstName?: string; lastName?: string; username?: string}>;
     type Pde_Desk_Telegram_ReadAction = (current: Pde_Desk_Telegram_Client) => Promise<any>;

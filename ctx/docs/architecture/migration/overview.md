@@ -6,7 +6,7 @@ This plan records the unchanged version-specific migration design. It is histori
 
 
 - Path: `ctx/docs/architecture/migration/overview.md`
-- Changed: `20261013`
+- Changed: `20261018`
 
 ## Decision and evidence
 
@@ -307,3 +307,8 @@ Verification on Node 22.12.0 with pinned mtcute web 0.32.3 and unchanged install
 `npm run check:topology` and `npm run check:esm` (valid, zero violations), and `git diff --check` passed.
 Artifact/ESM checks required execution outside the sandbox because local child spawning returned EPERM.
 No live Telegram requests or new assembled Hub/MCP contact acceptance were performed.
+
+## Message and Reaction Contract Separation (2026-10-18)
+
+The current browser `get_chat_history` remains content-only and must not acquire reaction snapshots as part of migration. The retained Node/TDLib v1 branch now removes reactions from both message-read outputs and gives failed explicit reaction items `totalCount: -1` alongside failure status/error. These operation names, schemas and the TDLib session are not browser APIs. Consumers moving between profiles must use the actual published descriptor; main currently declares no separate reaction operation.
+See the active [decision](../overview.md) and the self-contained [consumer notes](../../../../skills/pde-desk-telegram/references/reactions-migration.md). This main update preserves the existing history shape and adds regression coverage; it is not a new provider, permission grant or deployment.

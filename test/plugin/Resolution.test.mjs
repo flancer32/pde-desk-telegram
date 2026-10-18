@@ -30,6 +30,32 @@ test('production namespace resolves the new Adapter with real SDK contracts and 
     assert.deepEqual(adapter.describe(), descriptor);
 });
 
+test('public history schema and real DI omit provider reactions and reject old fields', async () => {
+    const mappings = await new NamespaceRegistry({fs, path, appRoot}).build();
+    const container = new Container({namespaces: mappings.map(({prefix, dirAbs, ext}) => ({prefix, target: dirAbs, defaultExt: ext}))});
+    const adapter = await container.get('Pde_Desk_Telegram_Adapter$');
+    const session = await container.get('Pde_Desk_Telegram_Session$');
+    const policy = await container.get('Pde_Sdk_Core_Policy$');
+    let reads = 0;
+    session.attach({getMe: async () => ({id: 1}), getHistory: async () => {
+        reads++;
+        return [{id: 3, chat: {id: -123}, date: new Date('2026-10-11T00:00:00Z'), text: 'hello',
+            reactions: {results: [{emoji: '👍', count: 7}]}, interaction_info: {reactions: {count: 7}}}];
+    }});
+    const operation = adapter.describe().operations.find(value => value.operationCode === 'get_chat_history');
+    assert.equal(operation.outputSchema.properties.messages.items.additionalProperties, false);
+    assert.equal(Object.hasOwn(operation.outputSchema.properties.messages.items.properties, 'reactions'), false);
+    const context = () => ({invocationId: crypto.randomUUID(), bindingId: crypto.randomUUID(), deadline: Date.now() + 5000, signal: new AbortController().signal});
+    const result = await adapter.invoke('get_chat_history', {chatId: '-123', limit: 2}, context());
+    assert.deepEqual(result, {messages: [{messageId: '3', chatId: '-123', date: '2026-10-11T00:00:00.000Z', text: 'hello'}]});
+    assert.equal(policy.validateInput(operation.outputSchema, {...result,
+        messages: [{...result.messages[0], reactions: []}]}), false);
+    await assert.rejects(adapter.invoke('get_chat_history', {chatId: '-123', limit: 2, includeReactions: true}, context()), {code: 'invalid_input'});
+    assert.equal(reads, 1);
+    assert.equal(adapter.describe().operations.some(value => value.operationCode.includes('reaction')), false);
+    session.detach();
+});
+
 test('chat membership policies reject other targets and reads/sends use bounded public contracts', async () => {
     const mappings = await new NamespaceRegistry({fs, path, appRoot}).build();
     const container = new Container({namespaces: mappings.map(({prefix, dirAbs, ext}) => ({prefix, target: dirAbs, defaultExt: ext}))});
