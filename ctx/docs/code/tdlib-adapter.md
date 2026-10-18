@@ -1,7 +1,7 @@
 # TDLib Adapter Mapping
 
 - Path: `ctx/docs/code/tdlib-adapter.md`
-- Changed: `20261017`
+- Changed: `20261018`
 
 ## Current Source Mapping
 
@@ -59,7 +59,7 @@ Unit and plugin verification cover configuration projection, root/profile deriva
 A short non-empty batch must be followed; only an empty batch proves exhaustion for this read.
 The provider is TDLib 1.8.66 (`prebuilt-tdlib@0.1008066.0`, commit `022d60202e446ad1287b9fb68e687c8a0760788b`). Its [OrderedMessages::get_history implementation](https://github.com/tdlib/td/blob/022d60202e446ad1287b9fb68e687c8a0760788b/td/telegram/OrderedMessage.cpp#L346-L445) skips an existing anchor at `offset: 0`; `offset: -1` can include it. Preserve this version-specific fact despite the schema's ambiguous “exactly the message” wording. Do not subtract from IDs: TDLib message identifiers have an internal format.
 
-`beforeMessageId` and each internal cursor are exclusive bounds. Compare IDs with `BigInt`; suppress overlapping IDs and enforce strictly decreasing accepted IDs. The output preserves all message metadata, including aggregate reactions.
+`beforeMessageId` and each internal cursor are exclusive bounds. Compare IDs with `BigInt`; suppress overlapping IDs and enforce strictly decreasing accepted IDs. The output preserves normalized content and reply metadata and deliberately excludes reactions.
 A non-empty batch with no accepted older messages, invalid IDs, malformed message data, or out-of-order accepted messages fails the operation. A later TDLib error also fails the entire operation; do not publish an incomplete successful result.
 Each non-terminal batch contributes at least one message, so assembly makes at most `limit + 1` TDLib calls, including a possible final empty probe. It stops immediately when the limit is filled.
 `nextBeforeMessageId` remains the oldest returned ID for every non-empty page, including a final short page; an empty page omits it. It is a continuation position, not proof that older messages exist. The next operation may therefore return an empty page.
@@ -67,44 +67,16 @@ Diagnostics contain the last TDLib request, `tdlibRequestCount`, cumulative raw 
 
 Regression tests in `test/unit/Adapter/Tdlib.test.mjs` model exclusive provider cursors independently, cover an initial one-message batch followed by more data, deleted anchors, final short/empty pages, one-message batches at limit 100, overlaps/duplicates, unordered/stalled batches, and failures during assembly.
 
-## Reaction Snapshot Limitation (v1)
+## Separate Reaction Read Contract (v1)
 
-Message/history normalization preserves TDLib's aggregate `total_count` values,
-including values greater than one. It cannot infer reactions absent from the
-raw message. Live read-only investigation on TDLib 1.8.66 confirmed that a
-message/history response can omit `interaction_info` while the separate
-`getMessageAddedReactions` request returns two reactions for the same message.
-A later message read need not reflect that list response.
+`normalizeHistoryMessage` deliberately ignores TDLib reaction snapshots for both `getChatHistory` and `getMessage`, whether aggregates are populated, absent, empty or malformed. `Pde_Desk_Telegram_History_Message` and both descriptor output schemas contain no reaction field. The Telegram service rejects an adapter message that includes unsupported fields, including `reactions`, rather than leaking them through a spread.
 
-Therefore, an absent reaction field is unknown, not a reliable negative presence
-flag. A digest that checks only messages with reaction metadata can miss reacted
-messages. Checking every message with the list API requires a per-message TDLib
-request, even if a Desk operation batches message IDs to reduce MCP overhead.
-`limit: 1` provides a combined list total without collecting every reactor; a
-per-type breakdown needs complete list collection. The API does not support
-paid reactions and may be unavailable for particular messages/chats.
-Do not interpret an unavailable list as zero or publish partial aggregates as
-complete. Raw list entries contain reactor identities and must not escape the
-trusted adapter or diagnostics. Saved Messages tags are not reactions.
+TDLib 1.8.66 can omit `interaction_info` for a message whose separate server list contains reactions. `only_local: false` permits missing history to load; it does not force cached reaction refresh. The decision and bounded live evidence are in [architecture decisions](../architecture/decisions.md). Do not infer a negative reaction-presence flag from history.
 
-A batch MTProto reaction request exists below the TDLib public API; it cannot
-be invoked as an arbitrary tdl JSON method. Supporting it requires a separate
-provider or an explicit TDLib extension, rather than inventing a presence flag
-from the cached history response. Ordinary reads continue to return
-snapshot reactions. Explicit refinement is implemented by `getMessageReactions`
-under `telegram.message.reactions` / `telegram.reactions.read`, with 1–100 unique
-IDs per chat. Default totals-only mode requests `limit: 1`; optional
-`includeBreakdown: true` requests complete pages of 100 (at most 100 pages per
-candidate). Up to four candidates run concurrently per call, in input order.
-Each per-message outcome is success with a non-paid total, or failure with no
-count. Missing cached metadata does not block a list query. Tags, duplicate list
-entries/cursors, malformed/incomplete pages, changed totals and errors do not
-produce partial successful aggregates. No identities or opaque offsets escape
-normalization or diagnostics. `paidReactionsIncluded: false` states the limitation.
+`getMessageReactions` implements `telegram.message.reactions` under the separate `telegram.reactions.read` Capability, accepting 1–100 unique IDs per chat. Default totals-only mode requests `limit: 1`; `includeBreakdown: true` collects complete pages of 100, at most 100 pages per message. At most four messages run concurrently, and results preserve input order. Missing cached metadata must not prevent a list query.
 
-The accepted economical digest workflow refines only positive snapshot
-candidates and finds the maximum among successful candidates; it knowingly may
-miss newly reacted messages. The adapter does not select candidates or rank
-messages. A separate Permission avoids expanding existing history grants.
-Source/unit tests cover both modes, pagination and privacy; service/descriptor/
-router/plugin tests cover validation, discovery, authority and public outcomes.
+Each successful item has a non-negative safe integer `totalCount`; a successful empty list is zero. Each failed item has `status: failed`, `totalCount: -1` and a safe `error`, with no `reactions`. This sentinel is mandatory and means unknown; it is not a count and must never participate in ranking or sums. Reject missing/other negative failure sentinels and negative success counts at the service boundary. Whole-operation errors retain the existing outer outcome envelope and do not fabricate per-message results.
+
+`MSG_ID_INVALID`, unavailable lists, tags, duplicate entries/cursors, malformed/incomplete pages, changing totals and page-bound failures remain unknown. Paid reactions are unsupported and `paidReactionsIncluded` remains false. Raw list entries contain reactor identities; identities and opaque offsets must not escape normalization or diagnostics. No read/view-state changes, sends, reaction mutations, cache-refresh barrier, background polling or new store are introduced.
+
+A full-period ranking must explicitly check all period messages and report unresolved failures. Its completeness is not proved merely by requesting every ID. The consumer, not the adapter, sorts positive successful totals and includes the entire fifth-message tie group. A batch MTProto aggregate method exists below the TDLib JSON API; this contract change does not add an extension or a new provider.

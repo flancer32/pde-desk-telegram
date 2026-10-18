@@ -198,7 +198,7 @@ The diagnostic retained no reactor identities, message text, credentials, or unr
 
 The smallest demonstrated correction candidate for this supergroup is to aggregate the direct `getMessageAddedReactions` response on demand. Do not rely on this query to refresh a subsequent `getMessage`, and do not require existing `can_get_added_reactions` metadata as the sole prerequisite: it was absent here and the list query succeeded. Handle unavailable lists, errors, pagination, and unsupported paid reactions as described in section 5. At the time of this live follow-up no production correction had been implemented; the subsequent worktree implementation is described in section 8.
 
-## 8. Reviewed v1 correction: explicit candidate refinement
+## 8. Reviewed v1 correction: explicit candidate refinement (superseded on 2026-10-18)
 
 The user accepted incomplete candidate coverage for digest maxima: retrieve the
 24-hour history, select messages reporting positive snapshot reactions, and refine
@@ -228,3 +228,20 @@ HEAD v1 produced the same 55 type-map/JSDoc violations with no new violations.
 The earlier live test validates the TDLib method and missing-metadata diagnosis;
 the new public batch operation has deterministic DI/public-handler coverage but
 has not been deployed or accepted against the production Runtime.
+
+## 9. Local 24-hour follow-up and accepted contract change (2026-10-18)
+
+A trusted local invocation of the installed DI-resolved Desk scanned 193 messages from one supergroup in a 24-hour window. Separate reaction lists succeeded for 39 messages; 38 of those messages had no reaction metadata in the first history snapshot. Later runs exposed snapshot metadata for 38 of the 39 successful messages, while the refined ranking remained stable. This observation does not establish which background cache/update event changed the snapshots. The remaining 154 list reads returned `400 MSG_ID_INVALID`; their counts remain unknown. Paid reactions were excluded. The provisional fifth-message cutoff contained a tie, giving six included messages.
+
+The Owner approved replacing the former candidate-filter workflow: both history and individual message reads must exclude reactions, and reactions must be read explicitly. For per-message errors, the approved representation is `status: failed`, `totalCount: -1` and a safe error, not zero. The exact initial cache cause remains unproven. See the canonical [architecture decision](../ctx/docs/architecture/decisions.md) and [consumer migration](../skills/pde-desk-telegram/references/reactions-migration.md).
+
+### Change issue: reaction-only public facts
+
+- Capability/resource/inputs: existing `telegram.message.reactions` / `telegram.reactions.read`, bounded selected message IDs in one explicit chat; message/history inputs unchanged.
+- Public outputs: remove cached snapshot reaction fields and obsolete snapshot type aliases; failed reaction items gain the mandatory unknown sentinel while successful counts and optional non-paid breakdowns keep their meaning.
+- Authority/security: Runtime authorization remains required in deployment; trusted local diagnostics are not a Client bypass. No credentials, reactor identities, offsets or new grants are exposed.
+- Side effects/idempotency: read-only provider requests; no send, reaction mutation, read/view-state changes, background work or durable Desk store. Repeated reads can observe changed server state and are not an atomic snapshot.
+- Failure modes: malformed, incomplete, unavailable and changing lists remain explicit failures with -1 and no breakdown. Whole-operation errors retain their envelope. Checking all IDs cannot prove completeness while any fail.
+- Verification: adapter/service/schema/type and real-DI fake-provider tests prove exclusion of populated reaction snapshots, explicit breakdown privacy, confirmed zero versus failed -1, and rejection of invalid status/count combinations. Live provider limitations are evidence, not converted into passing assertions.
+
+This supersedes section 8's accepted snapshot-based candidate selection. Earlier sections remain historical investigation evidence; their old output shapes and acceptance expectations are not the current contract.

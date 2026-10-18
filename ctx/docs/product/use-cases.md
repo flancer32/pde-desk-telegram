@@ -1,7 +1,7 @@
 # Product Use Cases
 
 - Path: `ctx/docs/product/use-cases.md`
-- Changed: `20261017`
+- Changed: `20261018`
 
 ## Establish Owner-Controlled Telegram Representation
 
@@ -34,22 +34,14 @@ Current slice exposes `telegram.account.getMe` and `telegram.message.send` throu
 ## Current Iteration: Read Known Chats and History
 
 - **Goal:** let an authorized Client inspect known Telegram chats and their message history through the selected user Resource Connection.
-- **Expected outcome:** chat DTOs expose only stable chat ID, normalized type, and title; history exposes normalized newest-first message data and an optional cursor. A successful history request collects the requested number of messages when available, rather than returning an intermediate short provider batch. Fewer messages are returned only after the provider reports no further messages; cursors exclude the anchor and never repeat messages from the preceding page.
+- **Expected outcome:** chat DTOs expose only stable chat ID, normalized type, and title; history exposes normalized newest-first message content and reply metadata without reactions, plus an optional cursor. Individual message reads also exclude reactions. A successful history request collects the requested number of messages when available, rather than returning an intermediate short provider batch. Fewer messages are returned only after the provider reports no further messages; cursors exclude the anchor and never repeat messages from the preceding page.
 - **Boundary:** list/search use operation-wide `telegram:chat:*`; get/history use exact `telegram:chat:<chatId>`. Bot connections are technically unsupported. TDLib determines known-chat state and history; the Desk neither provides a public directory nor stores a parallel durable cache.
 
-## Refine Reaction Candidates for an Approximate Digest Ranking
+## Read Reactions Separately and Rank Messages
 
-- **Goal:** identify the maximum reaction total among selected messages without
-  requiring exhaustive reaction checks across every message in a daily history.
-- **Expected outcome:** the authorized Client collects history, selects messages
-  already reporting positive reactions, and explicitly refines those candidates.
-  Missing metadata may hide newly reacted messages; incomplete candidate coverage
-  is accepted for this use case. The Client must not claim an exhaustive maximum.
-- **Boundary:** refinement is a separately granted read Capability. It returns
-  aggregate facts only, with unknown failures distinguished from successful zeros.
-  Current provider coverage excludes paid reactions. Ranking, digest composition,
-  scheduling and storage remain consumer responsibilities. Reading does not alter
-  Telegram read/view state, send messages, or change reactions.
+- **Goal:** inspect message content without implying reaction presence, then obtain reaction facts explicitly for the messages in a chosen period.
+- **Expected outcome:** history and individual message reads contain no reactions. A separately authorized reaction read supplies counts and optional type aggregates. A full-period ranking checks every message in that period; history metadata must never select reaction candidates. The consumer includes the first five reacted messages and the entire group tied with the fifth message's count.
+- **Boundary:** failures mean unknown, never zero. A consumer must identify incomplete coverage and cannot claim an exhaustive ranking while any selected messages remain unknown. Current provider coverage excludes paid reactions. Ranking, digest composition, scheduling and storage remain consumer responsibilities. Reading does not alter Telegram read/view state, send messages, or change reactions.
 
 ## Use-Case Invariants
 

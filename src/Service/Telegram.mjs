@@ -99,8 +99,6 @@ function validReaction(value) {
     } else if (source.type === 'customEmoji') {
         if (!stableId(source.customEmojiId) || /^-?0+$/.test(/** @type {string} */ (source.customEmojiId))) return false;
         keys = ['type', 'customEmojiId', 'count'];
-    } else if (source.type === 'paid') {
-        keys = ['type', 'count'];
     } else return false;
     return Object.keys(source).every((key) => keys.includes(key));
 }
@@ -112,7 +110,7 @@ function validReaction(value) {
  */
 function validHistoryMessage(value, chatId) {
     const source = value && typeof value === 'object'
-        ? /** @type {{chatId?: unknown, messageId?: unknown, date?: unknown, contentType?: unknown, senderUserId?: unknown, senderChatId?: unknown, text?: unknown, replyTo?: unknown, reactions?: unknown}} */ (value)
+        ? /** @type {{chatId?: unknown, messageId?: unknown, date?: unknown, contentType?: unknown, senderUserId?: unknown, senderChatId?: unknown, text?: unknown, replyTo?: unknown}} */ (value)
         : undefined;
     if (!source || source.chatId !== chatId || !stableId(source.messageId)
         || !Number.isSafeInteger(source.date) || typeof source.contentType !== 'string') return false;
@@ -120,8 +118,7 @@ function validHistoryMessage(value, chatId) {
         && (source.senderChatId === undefined || stableId(source.senderChatId))
         && (source.text === undefined || typeof source.text === 'string')
         && (source.replyTo === undefined || validReplyTo(source.replyTo))
-        && (source.reactions === undefined || (Array.isArray(source.reactions)
-            && source.reactions.length > 0 && source.reactions.every(validReaction)));
+        && Object.keys(source).every(key => ['chatId', 'messageId', 'date', 'contentType', 'senderUserId', 'senderChatId', 'text', 'replyTo'].includes(key));
 }
 
 /**
@@ -137,7 +134,8 @@ function validReactionCounts(value, input) {
         || !Array.isArray(source.results) || source.results.length !== input.messageIds.length) return false;
     return source.results.every((item, index) => {
         if (!item || item.messageId !== input.messageIds[index]) return false;
-        if (item.status === 'failed') return Object.keys(item).every(key => ['messageId', 'status', 'error'].includes(key))
+        if (item.status === 'failed') return item.totalCount === -1
+            && Object.keys(item).every(key => ['messageId', 'status', 'totalCount', 'error'].includes(key))
             && item.error && typeof item.error.code === 'string' && typeof item.error.message === 'string'
             && Object.keys(item.error).every(key => key === 'code' || key === 'message');
         if (item.status !== 'success' || !Number.isSafeInteger(item.totalCount) || item.totalCount < 0

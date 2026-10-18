@@ -77,7 +77,7 @@ test('real TeqFW namespace metadata resolves the public Desk service through DI'
     }
 });
 
-test('raw TDLib reactions reach both public handlers through the real DI adapter and service', async () => {
+test('raw TDLib reactions are excluded from both public message handlers through the real DI adapter and service', async () => {
     const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'pde-v1-reactions-'));
     const listeners = new Map();
     const requests = [];
@@ -99,7 +99,8 @@ test('raw TDLib reactions reach both public handlers through the real DI adapter
         off(event) { listeners.delete(event); },
         async invoke(request) {
             requests.push(request._);
-            if (request._ === 'getMessage') return raw;
+            if (request._ === 'getMessage') return {...raw, id: request.message_id};
+            if (request._ === 'getMessageAddedReactions' && request.message_id === '6') throw Object.assign(new Error('private-provider-error'), {code: 400});
             if (request._ === 'getMessageAddedReactions') return {
                 _: 'addedReactions', total_count: 2, next_offset: request.limit === 1 ? 'redacted-next-page' : '',
                 reactions: ['901', '902'].slice(0, request.limit).map(user_id => ({
@@ -139,7 +140,6 @@ test('raw TDLib reactions reach both public handlers through the real DI adapter
         const fetched = await desk.invoke('telegram.message.get', {chatId: '43', messageId: '7'});
         const expected = {
             chatId: '43', messageId: '7', date: 1700000000, contentType: 'text', text: 'message text',
-            reactions: [{type: 'emoji', emoji: '👍', count: 7}, {type: 'customEmoji', customEmojiId: '9223372036854775807', count: 2}, {type: 'paid', count: 15}],
         };
         assert.equal(page.status, 'success');
         assert.equal(fetched.status, 'success');
@@ -151,15 +151,16 @@ test('raw TDLib reactions reach both public handlers through the real DI adapter
         assert.deepEqual(filled.result.messages, ['7', '6', '5', '4', '3'].map(messageId => ({...expected, messageId})));
         assert.equal(filled.result.nextBeforeMessageId, '3');
         assert.equal(requests.filter(type => type === 'getChatHistory').length, 6);
-        const totals = await desk.invoke('telegram.message.reactions', {chatId: '43', messageIds: ['7']});
+        const totals = await desk.invoke('telegram.message.reactions', {chatId: '43', messageIds: ['7', '6']});
         assert.deepEqual(totals.result, {chatId: '43', paidReactionsIncluded: false, results: [
             {messageId: '7', status: 'success', totalCount: 2},
+            {messageId: '6', status: 'failed', totalCount: -1, error: {code: 'TELEGRAM_GET_MESSAGE_REACTIONS_FAILED', message: 'Reaction counts are unavailable for this message.'}},
         ]});
         const breakdown = await desk.invoke('telegram.message.reactions', {chatId: '43', messageIds: ['7'], includeBreakdown: true});
         assert.deepEqual(breakdown.result, {chatId: '43', paidReactionsIncluded: false, results: [
             {messageId: '7', status: 'success', totalCount: 2, reactions: [{type: 'emoji', emoji: '💯', count: 2}]},
         ]});
-        assert.equal(requests.filter(type => type === 'getMessageAddedReactions').length, 2);
+        assert.equal(requests.filter(type => type === 'getMessageAddedReactions').length, 3);
         assert.equal(JSON.stringify(diagnostics).includes('redacted-next-page'), false);
         for (const field of ['recent_sender_ids', 'used_sender_id', 'paid_reactors']) {
             assert.equal(JSON.stringify(diagnostics).includes(field), false);

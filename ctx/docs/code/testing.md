@@ -1,7 +1,7 @@
 # Testing Overview
 
 - Path: `ctx/docs/code/testing.md`
-- Changed: `20261017`
+- Changed: `20261018`
 
 ## Test Structure
 
@@ -41,14 +41,14 @@ History pagination regression tests must model TDLib 1.8.66 exclusive `offset: 0
 Adapter tests reproduce missing snapshot metadata with a positive server-list
 count, totals-only `limit: 1`, two users sharing an emoji, custom emoji, complete
 pagination, malformed/changing/incomplete lists, repeated entries/cursors, the
-page bound, per-message unknown failures and bounded concurrency. Diagnostics
+page bound, per-message unknown failures with mandatory `totalCount: -1`, successful confirmed zeros and bounded concurrency. Diagnostics
 must redact reactor lists and opaque offsets. Ordinary history/get tests assert
-that no implicit list query is added.
+that populated, absent, empty, malformed and tag reaction snapshots never enter the message DTO and that no implicit list query is added. Public schemas and history/message types must exclude reactions; service tests reject adapters that reintroduce the field, including an explicit undefined value.
 Service tests reject miscorrelated output, leaked fields, paid-list entries,
-invalid unions, duplicate type aggregates and mismatched totals. Descriptor and
+invalid unions, duplicate type aggregates, mismatched totals, failed items without exactly `totalCount: -1`, negative successful counts, and failed items carrying reaction breakdowns. Descriptor and
 router tests verify bounded input, separate Capability authority and bot rejection.
 Plugin tests exercise discovery and both result modes through the real DI
-adapter/service/public handler chain with fake TDLib. Live read-only validation
+adapter/service/public handler chain with fake TDLib, including a mixed successful/failed reaction batch and omission of provider reaction metadata from both message-read handlers. Live read-only validation
 is separate from send-bearing integration/acceptance suites.
 
 ## Plugin Coverage

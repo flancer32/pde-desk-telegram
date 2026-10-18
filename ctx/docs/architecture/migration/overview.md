@@ -1,7 +1,7 @@
 # Migration Boundary
 
 - Path: `ctx/docs/architecture/migration/overview.md`
-- Changed: `20261002`
+- Changed: `20261018`
 
 Read [next-iteration product boundary](../../product/next-iteration.md) first.
 
@@ -17,3 +17,7 @@ The canonical namespace maps to real existing `.mjs` components under `src/`. No
 - Legacy dependencies are retained; optional real Telegram/Test DC/Production acceptance is outside structural initialization and must not load local secret configuration.
 
 The adapter does not depend on any new `pde-prt-*` implementation package. The next-iteration migration requires an accepted SDK contract before source or dependency replacement.
+
+## Reaction output contract migration (v1)
+
+Message/history reads exclude reaction snapshots; reaction failures now require `totalCount: -1`. This is a package-owned output contract change, separate from the future SDK migration. See [decision](../decisions.md) and the published [consumer migration notes](../../../../skills/pde-desk-telegram/references/reactions-migration.md). Hosts must refresh generated descriptor/MCP schemas and consumers must stop using message reactions as a candidate filter. No SDK or authorization model change is introduced.

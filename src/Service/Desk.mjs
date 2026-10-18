@@ -184,9 +184,9 @@ const REACTION_SCHEMA = Object.freeze({
     type: 'object',
     additionalProperties: false,
     required: Object.freeze(['type', 'count']),
-    description: 'Aggregate reaction: emoji requires emoji; customEmoji requires customEmojiId; paid has neither. No other fields. Kind-specific constraints are validated by the Desk.',
+    description: 'Aggregate reaction: emoji requires emoji; customEmoji requires customEmojiId. Paid reactions are excluded. No other fields. Kind-specific constraints are validated by the Desk.',
     properties: Object.freeze({
-        type: Object.freeze({type: 'string', description: 'emoji, customEmoji, or paid.'}),
+        type: Object.freeze({type: 'string', description: 'emoji or customEmoji.'}),
         emoji: Object.freeze({type: 'string', description: 'Non-empty Telegram emoji; present only for emoji reactions.'}),
         customEmojiId: Object.freeze({type: 'string', description: 'Lossless non-zero integer identifier; present only for customEmoji reactions.'}),
         count: Object.freeze({type: 'number', description: 'Positive safe integer aggregate count reported by Telegram.'}),
@@ -205,7 +205,6 @@ const HISTORY_MESSAGE_SCHEMA = Object.freeze({
         contentType: Object.freeze({type: 'string'}),
         text: Object.freeze({type: 'string'}),
         replyTo: REPLY_TO_SCHEMA,
-        reactions: Object.freeze({type: 'array', items: REACTION_SCHEMA, description: 'Aggregate Telegram reactions. Omitted when none are reported; never contains reactor identities or Saved Messages tags.'}),
     }),
 });
 const HISTORY_OUTPUT_SCHEMA = Object.freeze({
@@ -241,12 +240,12 @@ const MESSAGE_REACTIONS_OUTPUT_SCHEMA = Object.freeze({
         chatId: Object.freeze({type: 'string'}),
         paidReactionsIncluded: Object.freeze({type: 'boolean', description: 'Always false. TDLib list reads do not support paid reactions.'}),
         results: Object.freeze({type: 'array', items: Object.freeze({
-            type: 'object', additionalProperties: false, required: Object.freeze(['messageId', 'status']),
-            description: 'success includes totalCount and optional requested reactions; failed includes error only. A failure is unknown, never zero.',
+            type: 'object', additionalProperties: false, required: Object.freeze(['messageId', 'status', 'totalCount']),
+            description: 'success includes a non-negative totalCount and optional requested reactions; failed includes totalCount -1 and error. -1 means unknown, never zero, and must be excluded from ranking.',
             properties: Object.freeze({
                 messageId: Object.freeze({type: 'string'}),
                 status: Object.freeze({type: 'string', description: 'success or failed.'}),
-                totalCount: Object.freeze({type: 'number', description: 'Non-negative safe integer count of non-paid reactions from the server list; present only on success.'}),
+                totalCount: Object.freeze({type: 'number', description: 'Non-negative safe integer non-paid count on success; exactly -1 on failed reads. Zero is a successfully confirmed empty list.'}),
                 reactions: Object.freeze({type: 'array', items: REACTION_SCHEMA, description: 'Present only on success when includeBreakdown is true. Emoji/customEmoji aggregates only; empty when totalCount is zero.'}),
                 error: ERROR_OUTPUT_SCHEMA,
             }),

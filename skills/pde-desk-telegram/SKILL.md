@@ -31,9 +31,13 @@ Telegram account selection is private Desk configuration. It is not Client ident
 `telegram.message.reactions` accepts bounded selected IDs under a separately
 granted `telegram.reactions.read` Capability. Default totals-only mode is for
 cheap candidate comparisons; detail mode returns emoji/custom emoji aggregates.
-Keep paid exclusion and per-message unknown failures explicit. History metadata
-is only a candidate hint; accepted incomplete candidate ranking is not an
-exhaustive maximum over all messages. See consumer usage for the exact shapes.
+History and individual message reads never return reactions. Obtain reactions
+separately for every message in a ranking period. Failed items retain status/error
+and have `totalCount: -1`; successful counts are non-negative and zero is confirmed.
+Exclude unknowns from arithmetic and disclose incomplete coverage. Preserve paid
+exclusion and include the whole fifth-message tie group. See consumer usage for
+the exact shapes and [migration notes](references/reactions-migration.md) when
+upgrading from snapshot reactions or failures without a total.
 
 ## Read by Task
 

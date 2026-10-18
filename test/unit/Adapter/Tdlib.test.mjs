@@ -396,60 +396,29 @@ test('unsupported interactive states fail without requesting phone, code, email,
     await result.adapter.close();
 });
 
-test('history and message lookup share aggregate reactions from TDLib 1.8.66', async (t) => {
-    const reaction = (type, count = 2) => ({
-        _: 'messageReaction', type, total_count: count, is_chosen: true,
-        used_sender_id: {_: 'messageSenderUser', user_id: '901'},
-        recent_sender_ids: [{_: 'messageSenderUser', user_id: '902'}],
-    });
-    const emoji = reaction({_: 'reactionTypeEmoji', emoji: '👍'}, 7);
-    const dislike = reaction({_: 'reactionTypeEmoji', emoji: '👎'}, 3);
-    const custom = reaction({_: 'reactionTypeCustomEmoji', custom_emoji_id: '9223372036854775807'});
-    const paid = reaction({_: 'reactionTypePaid'}, 15);
+test('history and message lookup omit all TDLib reaction snapshots without list requests', async t => {
+    const entries = [
+        {_: 'messageReaction', type: {_: 'reactionTypeEmoji', emoji: '👍'}, total_count: 7,
+            recent_sender_ids: [{_: 'messageSenderUser', user_id: '902'}]},
+        {_: 'messageReaction', type: {_: 'reactionTypeCustomEmoji', custom_emoji_id: '9223372036854775807'}, total_count: 2},
+        {_: 'messageReaction', type: {_: 'reactionTypePaid'}, total_count: 15},
+    ];
+    const container = {_: 'messageReactions', reactions: entries, paid_reactors: [{user_id: '903'}]};
     const cases = [
-        {name: 'no interaction info', info: undefined, expected: undefined},
-        {name: 'no reactions', info: {_: 'messageInteractionInfo'}, expected: undefined},
-        {name: 'null reactions', info: {reactions: null}, expected: undefined},
-        {name: 'empty reactions', items: [], expected: undefined},
-        {name: 'two users with the same emoji', items: [reaction({_: 'reactionTypeEmoji', emoji: '👍'}, 2)], expected: [{type: 'emoji', emoji: '👍', count: 2}]},
-        {name: 'one emoji', items: [emoji], expected: [{type: 'emoji', emoji: '👍', count: 7}]},
-        {name: 'multiple emoji', items: [emoji, dislike], expected: [{type: 'emoji', emoji: '👍', count: 7}, {type: 'emoji', emoji: '👎', count: 3}]},
-        {name: 'custom emoji preserves int64', items: [custom], expected: [{type: 'customEmoji', customEmojiId: '9223372036854775807', count: 2}]},
-        {name: 'safe numeric custom emoji', items: [reaction({_: 'reactionTypeCustomEmoji', custom_emoji_id: 123})], expected: [{type: 'customEmoji', customEmojiId: '123', count: 2}]},
-        {name: 'paid', items: [paid], expected: [{type: 'paid', count: 15}]},
-        {name: 'mixed reaction kinds', items: [emoji, custom, paid], expected: [{type: 'emoji', emoji: '👍', count: 7}, {type: 'customEmoji', customEmojiId: '9223372036854775807', count: 2}, {type: 'paid', count: 15}]},
-        {name: 'saved message tags', tags: true, items: [emoji], expected: undefined},
-        {name: 'invalid container', info: {reactions: {_: 'unexpected', reactions: [emoji]}}, expected: undefined},
-        {name: 'invalid list', info: {reactions: {_: 'messageReactions', reactions: {}}}, expected: undefined},
-        {name: 'invalid entries are omitted', items: [
-            null, 3, {}, {...emoji, _: 'unexpected'}, {...emoji, type: null},
-            reaction({_: 'reactionTypeFuture'}),
-            reaction({_: 'reactionTypeEmoji', emoji: ''}),
-            reaction({_: 'reactionTypeEmoji', emoji: '  '}),
-            reaction({_: 'reactionTypeEmoji', emoji: 1}),
-            reaction({_: 'reactionTypeCustomEmoji', custom_emoji_id: 'invalid'}),
-            reaction({_: 'reactionTypeCustomEmoji', custom_emoji_id: '0'}),
-            reaction({_: 'reactionTypeCustomEmoji', custom_emoji_id: Number.MAX_SAFE_INTEGER + 1}),
-            ...[0, -1, 1.5, NaN, Infinity, Number.MAX_SAFE_INTEGER + 1, '7', null].map((count) => ({...emoji, total_count: count})),
-        ], expected: undefined},
-        {name: 'valid entries survive malformed neighbors', items: [null, emoji, reaction({_: 'reactionTypeFuture'}), custom, paid], expected: [{type: 'emoji', emoji: '👍', count: 7}, {type: 'customEmoji', customEmojiId: '9223372036854775807', count: 2}, {type: 'paid', count: 15}]},
+        {name: 'missing metadata', info: undefined},
+        {name: 'populated mixed aggregates', info: {reactions: container}},
+        {name: 'empty aggregates', info: {reactions: {_: 'messageReactions', reactions: []}}},
+        {name: 'malformed aggregates', info: {reactions: {_: 'messageReactions', reactions: [null, {unknown: true}]}}},
+        {name: 'Saved Messages tags', info: {reactions: {...container, are_tags: true}}},
     ];
     for (const scenario of cases) await t.test(scenario.name, async () => {
         const result = createAdapter();
-        const info = scenario.items === undefined ? scenario.info : {
-            _: 'messageInteractionInfo',
-            reactions: {_: 'messageReactions', reactions: scenario.items, are_tags: scenario.tags ?? false,
-                paid_reactors: [{sender_id: {_: 'messageSenderUser', user_id: '903'}, star_count: 15}], can_get_added_reactions: true},
-        };
-        const message = {
-            _: 'message', id: '20', chat_id: '-1004', date: 1700000020,
+        const message = {_: 'message', id: '20', chat_id: '-1004', date: 1700000020,
             sender_id: {_: 'messageSenderUser', user_id: '7'},
             content: {_: 'messageText', text: {text: 'message text'}},
             reply_to: {_: 'messageReplyToMessage', chat_id: '-1004', message_id: '19'},
-            interaction_info: info,
-        };
-        result.client.setInvokeHandler(async (request) => {
-            if (request._ === 'getAuthorizationState') return {_: 'authorizationStateReady'};
+            interaction_info: scenario.info};
+        result.client.setInvokeHandler(async request => {
             if (request._ === 'getMessage') return message;
             if (request._ === 'getChatHistory') return {_: 'messages', messages: [message]};
             return request._ === 'getMe' ? {id: '42'} : {};
@@ -460,25 +429,15 @@ test('history and message lookup share aggregate reactions from TDLib 1.8.66', a
             await delay(0);
             const history = await result.adapter.getChatHistory({chatId: '-1004', limit: 1});
             const fetched = await result.adapter.getMessage({chatId: '-1004', messageId: '20'});
-            const expected = {
-                chatId: '-1004', messageId: '20', date: 1700000020, contentType: 'text', text: 'message text',
-                senderUserId: '7', replyTo: {chatId: '-1004', messageId: '19'},
-                ...(scenario.expected ? {reactions: scenario.expected} : {}),
-            };
+            const expected = {chatId: '-1004', messageId: '20', date: 1700000020, contentType: 'text',
+                text: 'message text', senderUserId: '7', replyTo: {chatId: '-1004', messageId: '19'}};
             assert.deepEqual(history.messages, [expected]);
             assert.deepEqual(fetched, expected);
-            assert.equal(Object.hasOwn(fetched, 'reactions'), Boolean(scenario.expected));
-            if (fetched.reactions) {
-                assert.ok(Object.isFrozen(fetched.reactions));
-                assert.ok(fetched.reactions.every(Object.isFrozen));
-            }
+            assert.equal(Object.hasOwn(fetched, 'reactions'), false);
+            assert.equal(result.client.invocations.some(r => r._ === 'getMessageAddedReactions'), false);
             const diagnostics = JSON.stringify([...result.info, ...result.debug, ...result.errors]);
-            for (const field of ['recent_sender_ids', 'used_sender_id', 'paid_reactors']) {
-                assert.equal(diagnostics.includes(field), false, field);
-            }
-        } finally {
-            await result.adapter.close();
-        }
+            for (const field of ['recent_sender_ids', 'paid_reactors']) assert.equal(diagnostics.includes(field), false);
+        } finally { await result.adapter.close(); }
     });
 });
 
@@ -515,7 +474,7 @@ test('history fills limit 5 after TDLib initially returns only one message', asy
         const page = await fixture.adapter.getChatHistory({chatId: '-1004', limit: 5});
         assert.deepEqual(page.messages.map(message => message.messageId), ['10', '9', '8', '7', '6']);
         assert.equal(page.nextBeforeMessageId, '6');
-        assert.ok(page.messages.every(message => message.reactions[0].count === 2));
+        assert.ok(page.messages.every(message => !Object.hasOwn(message, 'reactions')));
         const calls = fixture.client.invocations.filter(request => request._ === 'getChatHistory');
         assert.deepEqual(calls.map(request => [request.from_message_id, request.limit]), [['0', 5], ['10', 4], ['8', 2]]);
         const log = fixture.info.find(entry => entry.message === 'Telegram chat history completed');
@@ -713,7 +672,7 @@ test('invalid, unavailable and changing reaction lists remain per-message failur
         try {
             const result = await fixture.adapter.getMessageReactions({chatId: '-1004', messageIds: ['20'], includeBreakdown: true});
             assert.equal(result.results[0].status, 'failed');
-            assert.equal(Object.hasOwn(result.results[0], 'totalCount'), false);
+            assert.equal(result.results[0].totalCount, -1);
             assert.equal(Object.hasOwn(result.results[0], 'reactions'), false);
             assert.equal(JSON.stringify([...fixture.debug, ...fixture.errors]).includes('private-error-marker'), false);
             assert.ok(fixture.client.invocations.filter(r => r._ === 'getMessageAddedReactions').length <= 100);
@@ -737,6 +696,8 @@ test('reaction batches bound concurrency, preserve input order, and isolate unav
         const result = await fixture.adapter.getMessageReactions({chatId: '-1004', messageIds: ids, includeBreakdown: true});
         assert.deepEqual(result.results.map(m => m.messageId), ids);
         assert.equal(result.results[1].status, 'failed');
+        assert.equal(result.results[1].totalCount, -1);
+        assert.ok(result.results.filter(m => m.status === 'success').every(m => m.totalCount === 0));
         assert.equal(result.results.filter(m => m.status === 'success').length, 8);
         assert.ok(maximum <= 4 && maximum > 1);
         assert.equal(active, 0);

@@ -1,7 +1,7 @@
 # Architecture State
 
 - Path: `ctx/docs/architecture/state.md`
-- Changed: `20260824`
+- Changed: `20261018`
 
 ## Package-Owned State
 
@@ -23,7 +23,7 @@ Telegram owns external account/message state.
 
 ## State Authority
 
-TDLib is authoritative for durable Telegram authorization and message state.
+Telegram owns actual message/reaction state. TDLib owns the durable Telegram authorization/session and its local message state; its cached reaction aggregates are not a completeness or freshness guarantee. Reaction facts exposed to consumers come only from the explicit reaction operation, with unknown failures distinguished from confirmed counts.
 Its opaque trusted filesystem state includes its internal database/schema, authorization keys and reusable session material, Telegram caches, media/file state, and locking/consistency data.
 The Desk neither interprets nor exposes this state.
 The Runtime Owner Session is authoritative for the opaque Owner key used to

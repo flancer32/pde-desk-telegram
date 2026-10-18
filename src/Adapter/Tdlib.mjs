@@ -330,33 +330,23 @@ function normalizeReplyTo(replyTo) {
 }
 
 /**
- * Project only aggregate facts from TDLib 1.8.66 messageReactions. Saved
- * Messages tags are not reactions. Unknown or malformed entries cannot leak
- * raw TDLib fields or make an otherwise readable message invalid.
- *
+ * Normalize one non-paid list entry. Message reads never inspect reaction snapshots.
  * @param {unknown} value
- * @returns {Pde_Desk_Telegram_Message_Reactions}
+ * @returns {Pde_Desk_Telegram_NonPaid_Reaction}
  */
-function normalizeReactions(value) {
-    if (!value || typeof value !== 'object' || tdlibType(value) !== 'messageReactions') return undefined;
-    const source = /** @type {{reactions?: unknown, are_tags?: unknown}} */ (value);
-    if (source.are_tags === true || !Array.isArray(source.reactions)) return undefined;
-    const result = /** @type {Pde_Desk_Telegram_Message_Reaction[]} */ ([]);
-    for (const item of source.reactions) {
-        if (!item || typeof item !== 'object' || item._ !== 'messageReaction'
-            || !Number.isSafeInteger(item.total_count) || item.total_count <= 0) continue;
-        const count = item.total_count;
-        const type = item.type;
-        if (tdlibType(type) === 'reactionTypeEmoji' && typeof type.emoji === 'string' && type.emoji.trim().length > 0) {
-            result.push(Object.freeze({type: 'emoji', emoji: type.emoji, count}));
-        } else if (tdlibType(type) === 'reactionTypeCustomEmoji') {
-            const customEmojiId = idString(type.custom_emoji_id);
-            if (customEmojiId && !/^-?0+$/.test(customEmojiId)) result.push(Object.freeze({type: 'customEmoji', customEmojiId, count}));
-        } else if (tdlibType(type) === 'reactionTypePaid') {
-            result.push(Object.freeze({type: 'paid', count}));
-        }
+function normalizeAddedReaction(value) {
+    if (!value || typeof value !== 'object' || tdlibType(value) !== 'addedReaction') {
+        throw makeError('TDLIB_INVALID_REACTIONS', 'TDLib returned an invalid added reaction.');
     }
-    return result.length > 0 ? Object.freeze(result) : undefined;
+    const {type} = /** @type {{type?: {_: unknown, emoji?: unknown, custom_emoji_id?: unknown}}} */ (value);
+    if (tdlibType(type) === 'reactionTypeEmoji' && typeof type.emoji === 'string' && type.emoji.trim().length > 0) {
+        return Object.freeze({type: 'emoji', emoji: type.emoji, count: 1});
+    }
+    if (tdlibType(type) === 'reactionTypeCustomEmoji') {
+        const customEmojiId = idString(type.custom_emoji_id);
+        if (customEmojiId && !/^-?0+$/.test(customEmojiId)) return Object.freeze({type: 'customEmoji', customEmojiId, count: 1});
+    }
+    throw makeError('TDLIB_INVALID_REACTIONS', 'TDLib returned an invalid added reaction.');
 }
 
 /**
@@ -366,7 +356,7 @@ function normalizeReactions(value) {
  */
 function normalizeHistoryMessage(message, expectedChatId) {
     if (!message || typeof message !== 'object') throw makeError('TDLIB_INVALID_HISTORY', 'TDLib returned an invalid history message.');
-    const source = /** @type {{_?: unknown, id?: unknown, chat_id?: unknown, date?: unknown, sender_id?: {_: unknown, user_id?: unknown, chat_id?: unknown}, content?: {_: unknown, text?: {text?: unknown}, caption?: {text?: unknown}}, reply_to?: unknown, interaction_info?: {reactions?: unknown}}} */ (message);
+    const source = /** @type {{_?: unknown, id?: unknown, chat_id?: unknown, date?: unknown, sender_id?: {_: unknown, user_id?: unknown, chat_id?: unknown}, content?: {_: unknown, text?: {text?: unknown}, caption?: {text?: unknown}}, reply_to?: unknown}} */ (message);
     const messageId = idString(source.id);
     const chatId = idString(source.chat_id);
     if (source._ !== 'message' || !messageId || chatId !== expectedChatId || !Number.isSafeInteger(source.date)) {
@@ -381,8 +371,6 @@ function normalizeHistoryMessage(message, expectedChatId) {
     if (text !== undefined) result.text = text;
     const replyTo = normalizeReplyTo(source.reply_to);
     if (replyTo) result.replyTo = replyTo;
-    const reactions = normalizeReactions(source.interaction_info?.reactions);
-    if (reactions) result.reactions = reactions;
     return Object.freeze(result);
 }
 
@@ -1141,13 +1129,11 @@ export default function TdlibAdapter({bridge, config, logger, fs}) {
                     chatId: input.chatId, messageId: input.messageId, totalCount: total,
                 });
                 for (const entry of response.reactions) {
-                    const reaction = normalizeReactions({_: 'messageReactions', reactions: [
-                        {_: 'messageReaction', type: entry?.type, total_count: 1},
-                    ]})?.[0];
+                    const reaction = normalizeAddedReaction(entry);
                     const sender = entry?.sender_id;
                     const senderId = sender?._ === 'messageSenderUser' ? idString(sender.user_id)
                         : sender?._ === 'messageSenderChat' ? idString(sender.chat_id) : undefined;
-                    if (entry?._ !== 'addedReaction' || !reaction || reaction.type === 'paid' || !senderId || /^-?0+$/.test(senderId)) {
+                    if (!senderId || /^-?0+$/.test(senderId)) {
                         throw makeError('TDLIB_INVALID_REACTIONS', 'TDLib returned an invalid added reaction.');
                     }
                     const key = reaction.type === 'emoji' ? `emoji:${reaction.emoji}` : `customEmoji:${reaction.customEmojiId}`;
@@ -1206,7 +1192,7 @@ export default function TdlibAdapter({bridge, config, logger, fs}) {
                     void ignoredChat;
                     results[index] = Object.freeze({status: 'success', ...counts});
                 } catch (error) {
-                    results[index] = Object.freeze({messageId, status: 'failed', error: Object.freeze({
+                    results[index] = Object.freeze({messageId, status: 'failed', totalCount: -1, error: Object.freeze({
                         code: error?.code === 'TELEGRAM_CAPABILITY_UNSUPPORTED' ? error.code : 'TELEGRAM_GET_MESSAGE_REACTIONS_FAILED',
                         message: 'Reaction counts are unavailable for this message.',
                     })});

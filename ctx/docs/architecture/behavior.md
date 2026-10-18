@@ -1,7 +1,7 @@
 # Architecture Behavior
 
 - Path: `ctx/docs/architecture/behavior.md`
-- Changed: `20260821`
+- Changed: `20261018`
 
 ## Implemented Desk Flow
 
@@ -53,15 +53,10 @@ It does not create PDE Owner Session, authenticate an external Client, perform O
 - Malformed adapter success cannot become public success.
 - Timeout remains uncertain and does not trigger retry.
 
-## Explicit Reaction Refinement
+## Separate Message and Reaction Reads
 
-Ordinary message/history reads retain their snapshot semantics; refinement is an
-explicit operation under the separately granted `telegram.reactions.read` Capability.
-The current typed inputs select bounded message IDs in one chat; they never select
-credentials or bypass the established Runtime invocation/connection boundary.
-Each message is independently resolved to a server-backed non-paid count or an
-unknown failure, with bounded in-flight work. Detail reads validate complete list
-pagination before publishing type aggregates. Transient grouping/duplicate state
-is local to the invocation; no durable cache or synchronization process is added.
-The consumer chooses candidate coverage and ranking, including the accepted
-possibility that messages with absent snapshot metadata are omitted.
+History and individual message reads return content and reply metadata without reactions. They neither publish provider reaction snapshots nor issue hidden reaction-list requests.
+Reaction reads use the explicit `telegram.message.reactions` operation and separately granted `telegram.reactions.read` Capability. Inputs select bounded message IDs in one chat, never credentials or authority.
+Each message independently returns a successful non-negative non-paid count or `status: failed`, `totalCount: -1` and a safe error. Detail reads validate complete list pagination before publishing type aggregates. A failure never includes a partial breakdown.
+Transient grouping/duplicate state is local to the invocation; no durable cache or synchronization process is added.
+The consumer selects the period, requests reactions for every message in it, excludes unknowns and declares any incomplete coverage. It owns ranking and includes all messages tied at the fifth-message cutoff.

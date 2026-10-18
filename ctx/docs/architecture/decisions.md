@@ -1,7 +1,7 @@
 # Architecture Decisions
 
 - Path: `ctx/docs/architecture/decisions.md`
-- Changed: `20260824`
+- Changed: `20261018`
 
 ## Telegram Desk is an execution module
 
@@ -58,3 +58,12 @@
 
 - Decision: one active Owner-bound QR transaction owns a bounded TTL, monotonic opaque QR revision, SSE subscribers, and terminal cleanup.
 - Consequence: replacement, expiry, cancellation, shutdown, failure, and success clear the QR link and private input; reconnect receives only a safe snapshot.
+
+## Reactions require a separate explicit read (2026-10-18)
+
+- Decision: `telegram.chat.history` and `telegram.message.get` exclude reaction fields even when TDLib provides snapshot aggregates. Only `telegram.message.reactions` returns non-paid reaction counts and optional emoji/custom emoji breakdowns under its existing separate Capability.
+- Reason: TDLib history/message reads can omit reaction metadata despite existing server reactions; allowing network loading does not force a refresh of cached aggregates. In a live 24-hour scan, separate reads found 39 reacted messages while the initial history exposed reaction metadata for only one. The exact cache/update event behind that initial state remains unproven.
+- Rejected: retaining optional snapshot reactions or a presence flag as a candidate filter, silently refreshing all reactions during ordinary message reads, or translating provider failures into zeros.
+- Consequence: this changes the public output contract. Per-message failures retain `status: failed` and `error`, with `totalCount: -1` as an unknown sentinel; successful counts are non-negative. Consumers exclude failures from ranking and report incomplete coverage. Checking all message IDs is necessary but does not guarantee success: the live scan also returned 154 `MSG_ID_INVALID` list errors. Paid reactions remain excluded and no atomic snapshot is promised.
+- Authority/security: existing Runtime enforcement and `telegram.reactions.read` remain unchanged. Reads do not send messages or alter read/view state or reactions. No additional store, background work or credentials are exposed.
+- Evidence: [investigation and superseded candidate workflow](../../../investigations/reactions-v1.md). Migration obligations are recorded in [migration overview](migration/overview.md).
