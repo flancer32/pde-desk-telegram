@@ -258,7 +258,7 @@ export const presentation = {mount({document, container, capabilities, route:ini
     const policyCodesLabel = document.createElement('label');
     policyCodesLabel.textContent = 'Allowed Operation codes';
     const policyCodes = document.createElement('input');
-    policyCodes.value = 'call';
+    policyCodes.value = 'get_me';
     policyCodesLabel.append(policyCodes);
     const savePolicy = document.createElement('button');
     savePolicy.type = 'button';
