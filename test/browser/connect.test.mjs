@@ -47,12 +47,21 @@ test('failed authentication destroys the client before releasing lock and omits 
 
 test('missing locks refuses setup without a client; teardown failures remain sanitized', async () => {
     const f = fixture();
-    await assert.rejects(connect({...f.options, locks: undefined}), {code: 'unavailable'});
+    await assert.rejects(connect({...f.options, locks: null}), {code: 'unavailable'});
     assert.deepEqual(f.actions, []);
     f.client.destroy = async () => {throw new Error('generated-private-marker');};
     const handle = await connect(f.options);
     await assert.rejects(handle.close(), (/** @type {*} */ error) => error.code === 'unavailable' && !error.message.includes('marker'));
     assert.equal(f.owned(), false); assert.equal(f.session.isReady(), false);
+});
+
+test('saved-session restoration does not prompt for a phone number when Telegram session is no longer authorized',async()=>{
+    const f=fixture(); let prompts=0;
+    f.client.start=async params=>{await params.phone();};
+    f.options.ui.ask=async()=>{prompts++;return 'never';};
+    await assert.rejects(connect({...f.options,silent:true}),{code:'unavailable'});
+    assert.equal(prompts,0);
+    assert.deepEqual(f.actions,['lock','destroy','unlock']);
 });
 
 test('cancelling a pending human challenge destroys client before unlocking, permits a fresh attempt', async () => {

@@ -35,14 +35,33 @@ export function preferences(factory = globalThis.indexedDB) {
             const value = await transaction('readonly', store => store.get('connection'));
             if (value === undefined) return null;
             if (!valid(value)) throw unavailable();
+            const reconnect = await transaction('readonly', store => store.get('restore'));
+            if (reconnect === false) return null;
             const record = /** @type {{apiId: number, apiHash: string}} */ (value);
             return {apiId: record.apiId, apiHash: record.apiHash, phone: ''};
+        },
+        async loadCredentials() {
+            const value=await transaction('readonly',store=>store.get('connection'));
+            if(value===undefined) return null;
+            if(!valid(value)) throw unavailable();
+            const record=/** @type {{apiId:number,apiHash:string}} */ (value);
+            return {apiId:record.apiId,apiHash:record.apiHash,phone:''};
         },
         /** @param {{apiId: number, apiHash: string}} value */
         async save(value) {
             if (!valid(value)) throw unavailable();
-            await transaction('readwrite', store => store.put({apiId: value.apiId, apiHash: value.apiHash}, 'connection'));
+            await transaction('readwrite', store => {store.put({apiId: value.apiId, apiHash: value.apiHash}, 'connection'); return store.put(true,'restore');});
         },
-        async clear() {await transaction('readwrite', store => store.delete('connection'));},
+        async disableRestoration() {await transaction('readwrite',store=>store.put(false,'restore'));},
+        async clear() {await transaction('readwrite', store => {store.delete('connection'); return store.delete('restore');});},
+        async clearResourceData() {
+            await transaction('readwrite', store => store.clear());
+            if (!factory) throw unavailable();
+            await new Promise((resolve,reject)=>{
+                const request=factory.deleteDatabase('pde-telegram-desk');
+                request.onsuccess=()=>resolve(undefined);
+                request.onerror=request.onblocked=()=>reject(unavailable());
+            });
+        },
     });
 }

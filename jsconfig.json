@@ -17,7 +17,10 @@
     "test",
     "types.d.ts",
     "node_modules/@teqfw/*/types.d.ts",
-    "node_modules/@flancer32/pde-sdk-core/types.d.ts",
-    "node_modules/@flancer32/pde-sdk-desk/types.d.ts"
-  ]
+    "node_modules/@flancer32/pde-desk-api/types.d.ts",
+    "node_modules/@flancer32/pde-desk-core/types.d.ts",
+    "node_modules/@flancer32/pde-desk-app-web/types.d.ts",
+    "node_modules/@flancer32/pde-wire/types.d.ts"
+  ],
+  "exclude": ["web/Mtcute.mjs"]
 }

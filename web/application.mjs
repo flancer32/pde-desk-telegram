@@ -1,0 +1,666 @@
+import {adapter, session, createSetup} from './resource.mjs';
+export const adapters = [adapter];
+export const defaultExposition = ['get_me'];
+export const presentation = {mount({document, container, capabilities, route:initialRoute, ready}) {
+    if (typeof ready !== 'function') throw Error('Desk loading readiness callback is unavailable');
+    if (!capabilities || typeof capabilities.readLocalInstallation !== 'function')
+        throw Error('Desk infrastructure capabilities are unavailable');
+    document.title = 'Telegram Desk';
+
+    const stylesheet = document.createElement('link');
+    stylesheet.rel = 'stylesheet';
+    stylesheet.href = '/application.css';
+    document.head.append(stylesheet);
+
+    const icon = document.createElement('link');
+    icon.rel = 'icon';
+    icon.type = 'image/png';
+    icon.href = '/application-mark.png';
+    document.head.append(icon);
+
+    const header = document.createElement('header');
+    header.className = 'telegram-header';
+    const mark = document.createElement('img');
+    mark.className = 'telegram-mark';
+    mark.src = '/application-mark.png';
+    mark.alt = '';
+    const title = document.createElement('h1');
+    title.textContent = 'Telegram Desk';
+    const identity = document.createElement('div');
+    const association = document.createElement('p');
+    association.className = 'telegram-association';
+    association.textContent = 'An independent application in the PDE Network';
+    identity.append(title, association);
+    header.append(mark, identity);
+
+    const nav = document.createElement('nav');
+    nav.className = 'telegram-navigation';
+    nav.setAttribute('aria-label', 'Telegram Desk');
+    for (const [route, label] of [['/about','About'], ['/dashboard','Dashboard'], ['/connect','Connect'],
+        ['/settings','Settings'], ['/monitor','Monitor']]) {
+        const link = document.createElement('a');
+        link.href = route;
+        link.dataset.deskRoute = route;
+        link.textContent = label;
+        nav.append(link);
+    }
+
+    const content = document.createElement('div');
+    content.className = 'telegram-content';
+    const dashboardPage = document.createElement('section');
+    dashboardPage.className = 'telegram-dashboard';
+    dashboardPage.setAttribute('aria-labelledby', 'dashboard-heading');
+    const dashboardHeading = document.createElement('h2');
+    dashboardHeading.id = 'dashboard-heading';
+    dashboardHeading.textContent = 'Telegram Dashboard';
+    const dashboardStatus = document.createElement('section');
+    dashboardStatus.className = 'telegram-dashboard-status';
+    dashboardStatus.setAttribute('aria-live', 'polite');
+    const dashboardSections = document.createElement('div');
+    dashboardSections.className = 'telegram-dashboard-grid';
+    const refresh = document.createElement('button');
+    refresh.type = 'button';
+    refresh.textContent = 'Refresh local information';
+    const dashboardNext = document.createElement('section');
+    dashboardNext.className = 'telegram-dashboard-next';
+    dashboardNext.setAttribute('aria-labelledby', 'dashboard-next-heading');
+    const dashboardNextHeading = document.createElement('h3');
+    dashboardNextHeading.id = 'dashboard-next-heading';
+    dashboardNextHeading.textContent = 'What to do next';
+    const nextContent = document.createElement('p');
+    dashboardNext.append(dashboardNextHeading, nextContent);
+    dashboardPage.append(dashboardHeading, dashboardNext, dashboardStatus, dashboardSections, refresh);
+
+    const monitorPage = document.createElement('section');
+    monitorPage.className = 'telegram-monitor';
+    monitorPage.setAttribute('aria-labelledby', 'monitor-heading');
+    const monitorHeading = document.createElement('h2');
+    monitorHeading.id = 'monitor-heading';
+    monitorHeading.textContent = 'Telegram Monitor';
+    const monitorIntro = document.createElement('p');
+    monitorIntro.textContent = 'What Telegram currently knows about its operation.';
+    const monitorStatus = document.createElement('section');
+    monitorStatus.className = 'telegram-monitor-status';
+    monitorStatus.setAttribute('aria-live', 'polite');
+    const monitorSections = document.createElement('div');
+    monitorSections.className = 'telegram-monitor-grid';
+    const monitorRefresh = document.createElement('button');
+    monitorRefresh.type = 'button';
+    monitorRefresh.textContent = 'Refresh Monitor';
+    monitorPage.append(monitorHeading, monitorIntro, monitorStatus, monitorSections, monitorRefresh);
+
+    const connectPage = document.createElement('section');
+    connectPage.className = 'telegram-connect';
+    connectPage.setAttribute('aria-labelledby', 'connect-heading');
+    const connectHeading = document.createElement('h2');
+    connectHeading.id = 'connect-heading';
+    connectHeading.textContent = 'Make Telegram available through PDE';
+    const connectStatus = document.createElement('p');
+    connectStatus.className = 'telegram-connect-status';
+    connectStatus.setAttribute('role', 'status');
+    connectStatus.setAttribute('aria-live', 'polite');
+
+    const officeSection = document.createElement('section');
+    officeSection.className = 'telegram-connect-primary';
+    const officeHeading = document.createElement('h3');
+    officeHeading.textContent = 'Connect to Office';
+    const officeIntro = document.createElement('p');
+    officeIntro.textContent = 'Add this Desk from your existing PDE Office. Opening this page does not attach Telegram or grant access.';
+    const addressLabel = document.createElement('label');
+    addressLabel.htmlFor = 'telegram-desk-address';
+    addressLabel.textContent = 'Telegram Desk address';
+    const addressRow = document.createElement('div');
+    addressRow.className = 'telegram-connect-address';
+    const address = document.createElement('input');
+    address.id = 'telegram-desk-address';
+    address.type = 'text';
+    address.readOnly = true;
+    address.value = document.defaultView?.location?.origin ?? globalThis.location?.origin ?? '';
+    address.setAttribute('aria-describedby', 'telegram-copy-status');
+    const copy = document.createElement('button');
+    copy.type = 'button';
+    copy.textContent = 'Copy address';
+    const copyStatus = document.createElement('p');
+    copyStatus.id = 'telegram-copy-status';
+    copyStatus.setAttribute('role', 'status');
+    addressRow.append(address, copy);
+    const officeSteps = document.createElement('ol');
+    for (const text of [
+        'Open your existing PDE Office and go to Resources and Desks → Add Desk.',
+        'Enter the Telegram address above and the label and route requested by Office.',
+        'Review the candidate Desk identity and fingerprint in Office.',
+        'If Office sends an attachment request, review and approve it in Telegram.',
+        'Return to Office and check whether it confirmed and saved the relationship.',
+    ]) {
+        const item = document.createElement('li'); item.textContent = text; officeSteps.append(item);
+    }
+    officeSection.append(officeHeading, officeIntro, addressLabel, addressRow, copyStatus, officeSteps);
+    copy.addEventListener('click', async() => {
+        try {
+            const clipboard = document.defaultView?.navigator?.clipboard ?? globalThis.navigator?.clipboard;
+            if (!clipboard?.writeText || !address.value) throw Error('Clipboard access is unavailable');
+            await clipboard.writeText(address.value);
+            copyStatus.textContent = 'Telegram address copied.';
+        } catch {
+            address.focus(); address.select();
+            copyStatus.textContent = 'Could not copy the address. Select and copy it from the field above.';
+        }
+    });
+
+    const trustSection = document.createElement('section');
+    trustSection.className = 'telegram-connect-secondary';
+    const trustHeading = document.createElement('h3'); trustHeading.textContent = 'Gate Trust';
+    const trustText = document.createElement('p');
+    trustText.textContent = 'Office attachment does not establish trust in a Gate. After attaching Telegram, use the existing Gate Trust view launched from Office to review and approve a Gate identity. Local Gate-key administration remains in Settings. A saved Gate record does not show current connectivity.';
+    trustSection.append(trustHeading, trustText);
+
+    const consumerSection = document.createElement('section');
+    consumerSection.className = 'telegram-connect-secondary';
+    const consumerHeading = document.createElement('h3'); consumerHeading.textContent = 'Consumer Access';
+    const consumerText = document.createElement('p');
+    consumerText.textContent = 'An AI Consumer must separately obtain authorization through Gate before it can invoke Telegram Operations. Office attachment and Gate Trust do not grant that authorization. A saved local Policy is configuration, not proof of active Consumer Access; use the access journey provided by your Gate and Office.';
+    consumerSection.append(consumerHeading, consumerText);
+
+    const localHeading = document.createElement('h3'); localHeading.textContent = 'Information saved locally';
+    const localContent = document.createElement('div');
+    localContent.className = 'telegram-connect-local';
+    const localRefresh = document.createElement('button');
+    localRefresh.type = 'button'; localRefresh.textContent = 'Refresh local information';
+    const technical = document.createElement('details');
+    const technicalSummary = document.createElement('summary'); technicalSummary.textContent = 'Optional technical details';
+    const technicalContent = document.createElement('pre');
+    technical.append(technicalSummary, technicalContent);
+    const telegramSettingsLink=document.createElement('a'); telegramSettingsLink.href='/settings';
+    telegramSettingsLink.dataset.deskRoute='/settings'; telegramSettingsLink.textContent='Open Telegram account settings';
+    const telegramSettingsInfo=document.createElement('p');
+    telegramSettingsInfo.textContent='Telegram credentials, connection lifecycle, and local data controls are managed in Settings. They are independent of Office attachment, Gate Trust, and Consumer Access.';
+    connectPage.append(connectHeading, connectStatus, telegramSettingsInfo, telegramSettingsLink, officeSection, trustSection, consumerSection,
+        localHeading, localContent, localRefresh, technical);
+
+    const settingsPage = document.createElement('section');
+    settingsPage.className = 'telegram-settings';
+    settingsPage.setAttribute('aria-labelledby', 'telegram-settings-heading');
+    const settingsHeading = document.createElement('h2');
+    settingsHeading.id = 'telegram-settings-heading';
+    settingsHeading.textContent = 'Settings';
+    const resourceSection = document.createElement('section');
+    resourceSection.className = 'telegram-settings-primary';
+    const resourceHeading = document.createElement('h3');
+    resourceHeading.textContent = 'Telegram configuration';
+    const resourceDescription = document.createElement('p');
+    resourceDescription.textContent = 'Telegram credentials, connection lifecycle, and local data controls belong to this browser storage context. This is separate from Office attachment, Gate Trust, and Consumer Access.';
+    const resourceState = document.createElement('p');
+    resourceState.className = 'telegram-settings-state';
+    resourceState.setAttribute('role', 'status');
+    const resourceContainer = document.createElement('div');
+    resourceContainer.className = 'telegram-resource-settings';
+    const accountHeading = document.createElement('h3'); accountHeading.textContent = 'Telegram account and local session';
+    const setupRoot = document.createElement('div'); setupRoot.className = 'telegram-account-setup';
+    let resourceSettingsMounted = false;
+    resourceSection.append(resourceHeading, resourceDescription, resourceState, accountHeading, setupRoot, resourceContainer);
+
+    const connectionsSection = document.createElement('section');
+    const connectionsHeading = document.createElement('h3');
+    connectionsHeading.textContent = 'Connections and trust';
+    const connectionsText = document.createElement('div');
+    const connectionsRefresh = document.createElement('button');
+    connectionsRefresh.type = 'button';
+    connectionsRefresh.textContent = 'Refresh local information';
+    connectionsSection.append(connectionsHeading, connectionsText, connectionsRefresh);
+    const policiesSection = document.createElement('section');
+    const policiesHeading = document.createElement('h3');
+    policiesHeading.textContent = 'Access Policies';
+    const policiesText = document.createElement('div');
+    policiesSection.append(policiesHeading, policiesText);
+
+    const advanced = document.createElement('details');
+    advanced.className = 'telegram-settings-advanced';
+    const advancedSummary = document.createElement('summary');
+    advancedSummary.textContent = 'Advanced administration';
+    const advancedIntro = document.createElement('p');
+    advancedIntro.textContent = 'Gate-key approval and local Policy saving require this document to own a standalone Desk Runtime. A document without Runtime ownership cannot administer another document’s state.';
+    const contextNote = document.createElement('p');
+    contextNote.textContent = 'An embedded Desk and a standalone Desk may use different storage partitions and installations. Opening another tab does not establish that it reaches the same installation.';
+    const controls = document.createElement('div');
+    controls.className = 'telegram-settings-admin-controls';
+
+    const gateLabel = document.createElement('label');
+    gateLabel.textContent = 'Gate public JWK (verify the key independently before approval)';
+    const gateKey = document.createElement('textarea');
+    gateKey.rows = 5;
+    gateKey.spellcheck = false;
+    gateLabel.append(gateKey);
+    const trustGate = document.createElement('button');
+    trustGate.type = 'button';
+    trustGate.textContent = 'Approve Gate trust';
+    trustGate.disabled = true;
+    const trustAvailability = document.createElement('p');
+    trustAvailability.id = 'telegram-gate-availability';
+    trustAvailability.setAttribute('role', 'status');
+    trustAvailability.textContent = 'Desk initialization has not completed.';
+    trustGate.setAttribute('aria-describedby', trustAvailability.id);
+    const trustResult = document.createElement('p');
+    trustResult.setAttribute('role', 'status');
+    trustGate.addEventListener('click', async() => {
+        try {
+            const publicJwk = JSON.parse(gateKey.value);
+            const result = await capabilities.approveGateKey({publicJwk});
+            trustResult.textContent = result.status === 'approved' ? 'Gate key approved locally.' : 'Gate approval cancelled.';
+            renderSettings();
+        } catch (error) {trustResult.textContent = `Gate key could not be approved: ${error instanceof Error ? error.message : String(error)}`;}
+    });
+
+    const policyContextLabel = document.createElement('label');
+    policyContextLabel.textContent = 'Consumer Access context JSON';
+    const policyContext = document.createElement('textarea');
+    policyContext.rows = 4;
+    policyContextLabel.append(policyContext);
+    const policyCodesLabel = document.createElement('label');
+    policyCodesLabel.textContent = 'Allowed Operation codes';
+    const policyCodes = document.createElement('input');
+    policyCodes.value = 'call';
+    policyCodesLabel.append(policyCodes);
+    const savePolicy = document.createElement('button');
+    savePolicy.type = 'button';
+    savePolicy.textContent = 'Save local Policy';
+    savePolicy.disabled = true;
+    const policyAvailability = document.createElement('p');
+    policyAvailability.id = 'telegram-policy-availability';
+    policyAvailability.setAttribute('role', 'status');
+    policyAvailability.textContent = 'Desk initialization has not completed.';
+    savePolicy.setAttribute('aria-describedby', policyAvailability.id);
+    const policyResult = document.createElement('p');
+    policyResult.setAttribute('role', 'status');
+    savePolicy.addEventListener('click', async() => {
+        try {
+            const context = JSON.parse(policyContext.value);
+            const operationCodes = policyCodes.value.split(',').map(value => value.trim()).filter(Boolean);
+            await capabilities.saveLocalPolicy({context, operationCodes});
+            policyResult.textContent = 'Desk Policy saved.';
+            renderSettings();
+        } catch (error) {policyResult.textContent = `Desk Policy could not be saved: ${error instanceof Error ? error.message : String(error)}`;}
+    });
+
+    const resetInstruction = document.createElement('p');
+    resetInstruction.textContent = 'Presentation channel reset is available only in an eligible embedded context. After reset, choose Renew in Office; Desk identity, trust and Policies remain unchanged.';
+    const renewPresentation = document.createElement('button');
+    renewPresentation.type = 'button';
+    renewPresentation.textContent = 'Reset Office presentation channel';
+    renewPresentation.disabled = true;
+    const resetAvailability = document.createElement('p');
+    resetAvailability.id = 'telegram-reset-availability';
+    resetAvailability.setAttribute('role', 'status');
+    resetAvailability.textContent = 'Desk initialization has not completed.';
+    renewPresentation.setAttribute('aria-describedby', resetAvailability.id);
+    const resetResult = document.createElement('p');
+    resetResult.setAttribute('role', 'status');
+    renewPresentation.addEventListener('click', () => {
+        resetResult.textContent = capabilities.resetPresentationChannel()
+            ? 'Presentation channel reset. Choose Renew in Office to rediscover; Desk services and installation remain running.'
+            : 'The Presentation channel could not be reset in this context.';
+        renderSettings();
+    });
+    controls.append(gateLabel, trustGate, trustAvailability, trustResult, policyContextLabel, policyCodesLabel,
+        savePolicy, policyAvailability, policyResult, resetInstruction, renewPresentation, resetAvailability, resetResult);
+    advanced.append(advancedSummary, advancedIntro, contextNote, controls);
+
+    const diagnostics = document.createElement('details');
+    diagnostics.className = 'telegram-settings-diagnostics';
+    const diagnosticsSummary = document.createElement('summary');
+    diagnosticsSummary.textContent = 'Installation diagnostics and public identity';
+    const installationDiagnostics = document.createElement('pre');
+    diagnostics.append(diagnosticsSummary, installationDiagnostics);
+    advanced.append(diagnostics);
+    settingsPage.replaceChildren(settingsHeading, resourceSection, connectionsSection, policiesSection, advanced);
+
+    function renderSettings() {
+        let model;
+        try {model = capabilities.readLocalInstallation();}
+        catch {model = {status:'unavailable'};}
+        const availability = capabilities.getAdminAvailability();
+        trustGate.disabled = !availability.trust.available;
+        trustAvailability.textContent = availability.trust.reason;
+        trustAvailability.hidden = availability.trust.available;
+        savePolicy.disabled = !availability.policy.available;
+        policyAvailability.textContent = availability.policy.reason;
+        policyAvailability.hidden = availability.policy.available;
+        renewPresentation.disabled = !availability.reset.available;
+        resetAvailability.textContent = availability.reset.reason;
+        resetAvailability.hidden = availability.reset.available;
+        if (model.status !== 'available') {
+            const message = model.status === 'initializing' ? 'Telegram is initializing. Local settings and relationships are not available yet.'
+                : model.status === 'another-runtime-owner' ? 'Another document owns the Desk Runtime. This document cannot inspect or administer its state.'
+                    : model.status === 'initialization-failed' ? 'Telegram could not initialize. Local settings and relationships are unavailable.'
+                        : 'Local settings and relationships are unavailable. Refresh to try again.';
+            resourceState.textContent = message;
+            connectionsText.textContent = message;
+            policiesText.textContent = message;
+            installationDiagnostics.textContent = 'Public installation diagnostics are unavailable.';
+            return;
+        }
+        resourceState.textContent = session.isReady()
+            ? 'Telegram is connected in this browser storage context.'
+            : 'Telegram is disconnected. Enter application credentials or reconnect a saved account below.';
+        const settingsStatus=resourceContainer.querySelector('[data-tg-settings-status]');
+        if(settingsStatus) settingsStatus.textContent=resourceState.textContent;
+        const attachments = document.createElement('p');
+        attachments.textContent = model.attachments.length
+            ? `Office attachment records saved locally: ${model.attachments.length}. ${model.attachments.map(item => `${item.label || 'Unnamed Office'} (${item.desk || 'Desk route unavailable'})`).join(', ')}. Saved records do not prove current connectivity.`
+            : 'No Office attachment records are saved locally.';
+        const gates = document.createElement('p');
+        gates.textContent = model.trustedGates.length
+            ? `${model.trustedGates.length} Gate trust records saved locally. This does not prove current Gate connectivity.`
+            : 'No trusted Gate records are saved locally.';
+        const live = document.createElement('p');
+        live.textContent = 'Live Office and Gate connectivity is not available in this local summary.';
+        connectionsText.replaceChildren(attachments, gates, live);
+        const policyInfo = document.createElement('p');
+        policyInfo.textContent = `Local Policy configuration: ${model.policies.activeEntries} current record${model.policies.activeEntries === 1 ? '' : 's'}, ${model.policies.removedEntries} removed record${model.policies.removedEntries === 1 ? '' : 's'}, and ${model.policies.configuredOperationAssignments} configured Operation assignment${model.policies.configuredOperationAssignments === 1 ? '' : 's'}.`;
+        const policyExplanation = document.createElement('p');
+        policyExplanation.textContent = 'Policies configure local rules for an existing Consumer Access record; they do not create Gate-managed access or prove that an Operation is authorized or has run.';
+        policiesText.replaceChildren(policyInfo, policyExplanation);
+        installationDiagnostics.textContent = JSON.stringify({installation:model.installation, source:model.source,
+            observedAt:model.observedAt}, null, 2);
+    }
+    connectionsRefresh.addEventListener('click', renderSettings);
+
+    function renderConnect() {
+        let model;
+        try {model = capabilities.readLocalInstallation();}
+        catch {model = {status:'unavailable'};}
+        connectStatus.textContent = model.status === 'initializing' ? 'Telegram is initializing in this document.'
+            : model.status === 'initialization-failed' ? 'Telegram could not initialize. Reload the page or retry after checking the Runtime Owner.'
+                : model.status === 'another-runtime-owner' ? 'Another document owns the Desk Runtime. This page cannot inspect its local state; return to that document to review its information.'
+                    : model.status === 'unavailable' ? 'The local Desk summary is unavailable. Retry to read it again.'
+                        : 'Telegram is available in this Desk Runtime Owner. This describes local state only; live connectivity is unavailable here.';
+        localContent.replaceChildren();
+        if (model.status === 'available') {
+            const officeInfo = document.createElement('p');
+            officeInfo.textContent = model.attachments.length
+                ? `Office attachment records saved locally: ${model.attachments.length}. These records do not confirm a current connection.`
+                : 'No Office attachment records are saved locally.';
+            if (model.attachments.length) {
+                const list = document.createElement('ul');
+                for (const item of model.attachments) {
+                    const entry = document.createElement('li');
+                    entry.textContent = `${item.label || 'Unnamed Office'} — Desk route: ${item.desk || 'unavailable'}`;
+                    list.append(entry);
+                }
+                localContent.append(officeInfo, list);
+            } else localContent.append(officeInfo);
+
+            const gateInfo = document.createElement('p');
+            gateInfo.textContent = model.trustedGates.length
+                ? `${model.trustedGates.length} Gate trust record${model.trustedGates.length === 1 ? '' : 's'} saved locally. This does not confirm current Gate connectivity.`
+                : 'No Gate trust records are saved locally.';
+            const policyInfo = document.createElement('p');
+            policyInfo.textContent = `Local Policy configuration: ${model.policies.activeEntries} current record${model.policies.activeEntries === 1 ? '' : 's'}, ${model.policies.removedEntries} removed record${model.policies.removedEntries === 1 ? '' : 's'}, and ${model.policies.configuredOperationAssignments} configured Operation assignment${model.policies.configuredOperationAssignments === 1 ? '' : 's'}. This is not evidence of Consumer Access.`;
+            const observations = document.createElement('p');
+            observations.textContent = 'Live Office and Gate connectivity, Sessions, Consumer Access and Invocation observations are unavailable in this view.';
+            localContent.append(gateInfo, policyInfo, observations);
+            technicalContent.textContent = JSON.stringify({installation:model.installation,
+                attachments:model.attachments, trustedGates:model.trustedGates, policies:model.policies,
+                source:model.source, observedAt:model.observedAt}, null, 2);
+        } else {
+            const limitation = document.createElement('p');
+            limitation.textContent = model.status === 'another-runtime-owner'
+                ? 'This document cannot read the Runtime Owner’s attachment, Gate trust or Policy records.'
+                : 'Office attachment records, Gate trust records and local Policy information are unavailable.';
+            localContent.append(limitation);
+            technicalContent.textContent = 'No local technical details are available.';
+        }
+    }
+    localRefresh.addEventListener('click', renderConnect);
+
+    function renderDashboard() {
+        let model;
+        try {model = capabilities.readLocalInstallation();}
+        catch {model = {status:'unavailable'};}
+        dashboardStatus.replaceChildren();
+        dashboardSections.replaceChildren();
+        nextContent.replaceChildren();
+        const stateHeading = document.createElement('h3');
+        stateHeading.textContent = 'Installation status';
+        const stateText = document.createElement('p');
+        let available = false;
+        if (model.status === 'initializing') stateText.textContent = 'Telegram is initializing in this document. Local information is loading.';
+        else if (model.status === 'initialization-failed') stateText.textContent = 'Telegram could not initialize. Reload the page or check the Runtime Owner.';
+        else if (model.status === 'another-runtime-owner') stateText.textContent = 'Another document owns the Desk Runtime. This page cannot inspect its local state.';
+        else if (model.status === 'unavailable') stateText.textContent = 'The local Desk summary is unavailable.';
+        else { available = true; stateText.textContent = 'Telegram is available in this Desk Runtime Owner. This confirms local readiness only, not a live Office or Gate connection.'; }
+        dashboardStatus.append(stateHeading, stateText);
+
+        const card = (headingText, ...children) => {
+            const section = document.createElement('section');
+            section.className = 'telegram-dashboard-card';
+            const heading = document.createElement('h3'); heading.textContent = headingText; section.append(heading, ...children); return section;
+        };
+        const settingsLink = document.createElement('a'); settingsLink.href = '/settings';
+        settingsLink.dataset.deskRoute = '/settings'; settingsLink.textContent = 'Open Telegram Settings';
+        if (available) {
+            const capability = document.createElement('p');
+            capability.textContent = `get_me, search_contacts, get_chat, list_chats, get_chat_history and send_message are available as Operations. Default Exposition is get_me; other Operations require deliberate Policy configuration. This version does not filter access by chat ID.`;
+            const capabilityCard = card('What Telegram can do', capability, settingsLink);
+
+            const relationships = document.createElement('div');
+            const officeLine = document.createElement('p');
+            officeLine.textContent = model.attachments.length
+                ? `Office attachments saved locally: ${model.attachments.map(item => `${item.label} (${item.desk})`).join(', ')}. Saved records do not confirm a current connection.`
+                : 'No Office attachment is saved locally. To connect Telegram, add this Desk in PDE Office and approve its request here.';
+            const gateLine = document.createElement('p');
+            gateLine.textContent = model.trustedGates.length
+                ? `${model.trustedGates.length} trusted Gate record${model.trustedGates.length === 1 ? '' : 's'} saved locally. This does not confirm Gate connectivity.`
+                : 'No trusted Gate is saved locally.';
+            const policyLine = document.createElement('p');
+            policyLine.textContent = `Local authorization configuration: ${model.policies.activeEntries} current record${model.policies.activeEntries === 1 ? '' : 's'}, ${model.policies.removedEntries} removed record${model.policies.removedEntries === 1 ? '' : 's'}, ${model.policies.configuredOperationAssignments} configured Operation assignment${model.policies.configuredOperationAssignments === 1 ? '' : 's'}. These records do not establish Consumer Access or a live Session.`;
+            relationships.append(officeLine, gateLine, policyLine);
+            const relationshipCard = card('Known locally', relationships);
+
+            const operationList = document.createElement('ul');
+            for (const operation of model.operations) {
+                const item = document.createElement('li');
+                item.textContent = `${operation.code}: ${operation.description}`;
+                operationList.append(item);
+            }
+            const unavailable = document.createElement('p');
+            unavailable.textContent = 'Live Sessions, Consumer Access status, and Invocation observations are not available to this Dashboard.';
+            const catalogCard = card('Supported Operations', operationList, unavailable);
+            dashboardSections.append(capabilityCard, relationshipCard, catalogCard);
+
+            const diagnostics = document.createElement('details');
+            const summary = document.createElement('summary'); summary.textContent = 'Technical diagnostics';
+            const diagnosticText = document.createElement('pre');
+            diagnosticText.textContent = JSON.stringify({installation:model.installation,
+                attachments:model.attachments, trustedGates:model.trustedGates,
+                source:model.source, observedAt:model.observedAt}, null, 2);
+            diagnostics.append(summary, diagnosticText);
+            dashboardSections.append(diagnostics);
+            const connectLink = document.createElement('a');
+            connectLink.href = '/connect';
+            connectLink.dataset.deskRoute = '/connect';
+            connectLink.textContent = 'Open Connect';
+            if (model.attachments.length) {
+                nextContent.textContent = 'An Office attachment is saved locally. Review Gate Trust and Consumer Access in Connect. These are separate prerequisites; their current readiness is unknown. ';
+            } else {
+                nextContent.textContent = 'Start setup in Connect. ';
+            }
+            nextContent.append(connectLink);
+        } else {
+            const unavailable = document.createElement('p');
+            unavailable.textContent = 'Desk relationships, local Policies, and the Operation Catalog cannot be read in this state.';
+            dashboardSections.append(card('Local information', unavailable));
+            if (model.status === 'another-runtime-owner') nextContent.textContent = 'Return to the document that owns the Desk Runtime to inspect its Dashboard.';
+            else if (model.status === 'initializing') nextContent.textContent = 'Local information is loading. Wait for initialization to finish.';
+            else if (model.status === 'unavailable') nextContent.textContent = 'The local summary is unavailable. Use Refresh local information to try reading it again.';
+            else nextContent.textContent = 'Initialization failed. Reload Telegram to retry. The public About page remains available.';
+        }
+    }
+    refresh.addEventListener('click', renderDashboard);
+
+    function renderMonitor() {
+        let model;
+        try {model = capabilities.readLocalInstallation();}
+        catch {model = {status:'unavailable'};}
+        monitorStatus.replaceChildren();
+        monitorSections.replaceChildren();
+        const card = (headingText, ...children) => {
+            const section = document.createElement('section');
+            section.className = 'telegram-monitor-card';
+            const heading = document.createElement('h3');
+            heading.textContent = headingText;
+            section.append(heading, ...children);
+            return section;
+        };
+        const runtime = document.createElement('p');
+        const runtimeStates = {
+            initializing:'Telegram is initializing in this document.',
+            available:'Telegram is available in this Runtime Owner document. This confirms local readiness only; it does not prove an active Office or Gate connection.',
+            'initialization-failed':'Telegram initialization failed. Reload this page to retry; a second Runtime was not started.',
+            'another-runtime-owner':'Another document owns the Desk Runtime. This document cannot inspect that owner’s local state; return to it to review Monitor information.',
+            unavailable:'The local summary is unavailable. Refresh to try reading it again.'};
+        runtime.textContent = runtimeStates[model.status] ?? 'The local summary status is unavailable.';
+        monitorStatus.append(runtime);
+        if (model.source) {
+            const source = document.createElement('p');
+            source.textContent = `Summary source: ${model.source}.`;
+            monitorStatus.append(source);
+        }
+        if (model.observedAt) {
+            const observedAt = document.createElement('p');
+            observedAt.textContent = `Local summary read at: ${model.observedAt}. This is not the time a relationship was created or an Operation was executed.`;
+            monitorStatus.append(observedAt);
+        }
+        if (model.status !== 'available') {
+            const limitation = document.createElement('p');
+            limitation.textContent = model.status === 'another-runtime-owner'
+                ? 'Saved Office attachments, trusted Gates, local Policies and supported Operations are not available in this document.'
+                : 'Saved relationships, local Policy configuration and supported Operations are unavailable until a local summary can be read.';
+            monitorSections.append(card('Local information', limitation));
+            return;
+        }
+
+        const relationships = document.createElement('div');
+        const office = document.createElement('p');
+        office.textContent = model.attachments.length
+            ? `${model.attachments.length} Office attachment record${model.attachments.length === 1 ? '' : 's'} saved locally. ${model.attachments.map(item => `${item.label || 'Unnamed Office'} (${item.desk || 'Desk route unavailable'})`).join(', ')}. Saved records do not prove a current connection.`
+            : 'No Office attachment records are saved locally.';
+        const gates = document.createElement('p');
+        gates.textContent = model.trustedGates.length
+            ? `${model.trustedGates.length} trusted Gate record${model.trustedGates.length === 1 ? '' : 's'} saved locally. These records do not prove a current connection.`
+            : 'No trusted Gate records are saved locally.';
+        const policies = document.createElement('p');
+        policies.textContent = `Local Policy configuration: ${model.policies.activeEntries} current record${model.policies.activeEntries === 1 ? '' : 's'}, ${model.policies.removedEntries} removed record${model.policies.removedEntries === 1 ? '' : 's'}, and ${model.policies.configuredOperationAssignments} configured Operation assignment${model.policies.configuredOperationAssignments === 1 ? '' : 's'}. This does not prove Consumer authorization.`;
+        relationships.append(office, gates, policies);
+
+        const operations = document.createElement('ul');
+        for (const operation of model.operations ?? []) {
+            const item = document.createElement('li');
+            item.textContent = `${operation.code}: ${operation.description}`;
+            operations.append(item);
+        }
+        if (!operations.children.length) {
+            const empty = document.createElement('li');
+            empty.textContent = 'The Operation Catalog is unavailable.';
+            operations.append(empty);
+        }
+        const catalogExplanation = document.createElement('p');
+        catalogExplanation.textContent = 'Application support does not mean an AI Consumer is authorized to use an Operation.';
+
+        const observations = document.createElement('div');
+        const observationLabels = [
+            ['sessions', 'Live Sessions'],
+            ['consumerAccess', 'Consumer Access'],
+            ['invocations', 'Invocation history'],
+        ];
+        for (const [key, label] of observationLabels) {
+            const line = document.createElement('p');
+            const availability = model.observations?.[key];
+            line.textContent = availability === 'unavailable'
+                ? `${label}: unavailable; no supported observations are exposed to this Monitor.`
+                : availability ? `${label}: ${availability}.`
+                    : `${label}: availability was not reported by the local summary.`;
+            observations.append(line);
+        }
+        const historyNote = document.createElement('p');
+        historyNote.textContent = 'No recorded observation does not establish that no Operation executed. No execution controls are available here.';
+        observations.append(historyNote);
+
+        monitorSections.append(card('Locally known relationships and Policy configuration', relationships),
+            card('Supported Operations', operations, catalogExplanation), card('Execution observations', observations));
+
+        const diagnostics = document.createElement('details');
+        diagnostics.className = 'telegram-monitor-diagnostics';
+        const summary = document.createElement('summary');
+        summary.textContent = 'Public installation diagnostics';
+        const installation = document.createElement('pre');
+        installation.textContent = JSON.stringify({installation:model.installation, source:model.source,
+            observedAt:model.observedAt}, null, 2);
+        diagnostics.append(summary, installation);
+        monitorSections.append(diagnostics);
+    }
+    monitorRefresh.addEventListener('click', renderMonitor);
+    const about = document.createElement('section');
+    about.className = 'telegram-about';
+    const heading = document.createElement('h2');
+    heading.textContent = 'Telegram access under your control';
+    const description = document.createElement('p');
+    description.textContent = 'Telegram Desk is an independently installable Browser Desk for a Telegram account. It remains administrable while Telegram is disconnected.';
+    const operationHeading = document.createElement('h3');
+    operationHeading.textContent = 'What Telegram does';
+    const operation = document.createElement('p');
+    operation.textContent = 'The Resource provides account identity, contact and chat discovery, bounded text history, and plain text sending. Account-wide discovery can reveal chats available to the connected Telegram account. Policies authorize Operation Codes; this version has no chat-level access filter.';
+    const whyHeading = document.createElement('h3');
+    whyHeading.textContent = 'Why it exists';
+    const why = document.createElement('p');
+    why.textContent = 'Telegram shows how an app can make a tool available through PDE while you control how it is connected and who may use it.';
+    const nextHeading = document.createElement('h3');
+    nextHeading.textContent = 'Get started';
+    const next = document.createElement('p');
+    next.textContent = 'Open Dashboard to explore Telegram. PDE Office is where you manage the apps you connect. To connect Telegram, add this Desk in Office and approve the request here. Giving an AI service permission to use Telegram is a separate step.';
+    const dashboardLink = document.createElement('a');
+    dashboardLink.href = '/dashboard';
+    dashboardLink.dataset.deskRoute = '/dashboard';
+    dashboardLink.textContent = 'Open Dashboard';
+    const learn = document.createElement('p');
+    const learnLink = document.createElement('a');
+    learnLink.href = 'https://pde.network/';
+    learnLink.textContent = 'Learn more about PDE';
+    learn.append(learnLink);
+    about.append(heading, description, operationHeading, operation, whyHeading, why, nextHeading, next, dashboardLink, learn);
+
+    content.append(about, dashboardPage, connectPage, settingsPage, monitorPage);
+    container.replaceChildren(header, nav, content);
+    void createSetup({root:setupRoot,container:{get:async token=>{
+        if (token==='Pde_Desk_Telegram_Session$') return session;
+        throw new Error('Unavailable Resource dependency');
+    }}}).catch(() => {connectStatus.textContent='Telegram setup is unavailable in this browser context.';});
+
+    const mounted = {render({route}) {
+        for (const link of nav.querySelectorAll('a[data-desk-route]')) {
+            if (link.dataset.deskRoute === route) link.setAttribute('aria-current', 'page');
+            else link.removeAttribute('aria-current');
+        }
+        about.hidden = route !== '/about';
+        dashboardPage.hidden = route !== '/dashboard';
+        connectPage.hidden = route !== '/connect';
+        settingsPage.hidden = route !== '/settings';
+        monitorPage.hidden = route !== '/monitor';
+        if (route === '/dashboard') renderDashboard();
+        if (route === '/connect') renderConnect();
+        if (route === '/settings') {
+            if (!resourceSettingsMounted) resourceSettingsMounted = capabilities.mountResourceSettings({container:resourceContainer, document}) === 'mounted';
+            renderSettings();
+        }
+        if (route === '/monitor') renderMonitor();
+    }, refreshDashboard() {renderDashboard(); renderConnect(); renderSettings(); renderMonitor();}, settingsReady() {renderSettings();},
+    presentationChanged() {renderSettings();}};
+    mounted.render({route:initialRoute});
+    ready();
+    return mounted;
+}, settings({container, document}) {
+    const section=document.createElement('section');
+    const heading=document.createElement('h3'); heading.textContent='Telegram Resource status';
+    const text=document.createElement('p'); text.setAttribute('role','status'); text.dataset.tgSettingsStatus='';
+    text.textContent=session.isReady()?'Telegram is connected in this browser storage context.':'Telegram is disconnected.';
+    section.append(heading,text); container.append(section);
+}};

@@ -1,7 +1,7 @@
 {
   "name": "@flancer32/pde-desk-telegram",
-  "version": "0.2.0-dev.2",
-  "description": "Browser-local Telegram Resource Adapter for PDE v2.",
+  "version": "0.3.0-dev.1",
+  "description": "Standalone Telegram Browser Desk Resource for PDE.",
   "type": "module",
   "repository": {
     "type": "git",
@@ -13,10 +13,8 @@
   },
   "keywords": [
     "personal-digital-embassy",
-    "pde",
     "desk",
     "telegram",
-    "teqfw",
     "browser",
     "mtproto"
   ],
@@ -24,13 +22,15 @@
   "files": [
     "src/",
     "web/",
+    "tmpl/",
+    "bootstrap/",
     "skills/pde-desk-telegram/",
     "README.md",
     "CHANGELOG.md",
     "types.d.ts"
   ],
   "engines": {
-    "node": ">=22"
+    "node": ">=24.0.0"
   },
   "teqfw": {
     "fw": {
@@ -40,11 +40,29 @@
             "prefix": "Pde_Desk_Telegram_",
             "path": "./src",
             "ext": ".mjs"
+          },
+          {
+            "prefix": "Pde_Desk_Telegram_Web_",
+            "path": "./web",
+            "ext": ".mjs"
           }
         ]
       },
       "cli": {
-        "plugin": "Pde_Desk_Telegram_Cli_Plugin$"
+        "plugin": "Pde_Desk_Telegram_Cli_Plugin$",
+        "container": {
+          "configurator": "./bootstrap/di-config.mjs"
+        },
+        "commands": [
+          {
+            "id": "telegram:start",
+            "summary": "Start Telegram Desk delivery.",
+            "component": "Pde_Desk_Telegram_Cli_Command_Start$"
+          }
+        ],
+        "command": {
+          "default": "telegram:start"
+        }
       }
     },
     "pde": {
@@ -52,29 +70,30 @@
     }
   },
   "scripts": {
-    "test": "npm run test:unit && npm run test:plugin && npm run test:browser && npm run test:package",
-    "test:unit": "node --test test/unit/*.test.mjs test/unit/Cli/*.test.mjs",
-    "test:plugin": "node --test test/plugin/*.test.mjs",
+    "start": "teq telegram:start",
+    "build:web": "node scripts/build-web.mjs",
+    "prepack": "npm run build:web",
+    "test:unit": "node --test test/unit/*.test.mjs test/unit/Server/*.test.mjs",
     "test:browser": "node --test test/browser/*.test.mjs",
+    "test:composition": "node --test test/unit/application.test.mjs test/integration/composition.test.mjs",
     "test:package": "node --test test/package/*.test.mjs",
-    "typecheck": "tsc -p jsconfig.json --noEmit",
-    "check:context": "adsm-ctx validate .",
-    "check:topology": "teqfw-platform .",
-    "check:esm": "teqfw-esm-validator ."
+    "test": "npm run test:unit && npm run test:browser && npm run test:composition && npm run test:package",
+    "typecheck": "tsc -p jsconfig.json --noEmit"
   },
   "dependencies": {
-    "@flancer32/pde-sdk-core": "git+https://github.com/flancer32/pde-sdk-core.git#main",
-    "@flancer32/pde-sdk-desk": "git+https://github.com/flancer32/pde-sdk-desk.git#main",
+    "@flancer32/pde-desk-api": "github:flancer32/pde-desk-api",
+    "@flancer32/pde-desk-app-web": "github:flancer32/pde-desk-app-web",
+    "@flancer32/teq-cms": "^0.10.1",
+    "@flancer32/teq-tmpl": "^0.6.1",
     "@mtcute/web": "0.32.3",
-    "@teqfw/di": "2.11.0",
-    "@teqfw/web": "2.1.1"
+    "@teqfw/cli": "^2.5.0",
+    "@teqfw/di": "^2.11.0",
+    "@teqfw/web": "^2.1.1",
+    "nunjucks": "^3.2.4"
   },
   "devDependencies": {
-    "@teqfw/cli": "2.5.0",
     "@types/node": "^24.0.0",
+    "esbuild": "^0.28.2",
     "typescript": "^5.9.3"
-  },
-  "peerDependencies": {
-    "@teqfw/cli": ">=2.5.0"
   }
 }

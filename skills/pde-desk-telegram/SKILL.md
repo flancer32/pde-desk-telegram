@@ -1,68 +1,19 @@
 ---
 name: pde-desk-telegram
-description: Consume pde-desk-telegram target responsibilities and explicitly retained version-specific APIs for independent PDE Desk architecture.
+description: Understand and integrate the standalone PDE v3 Telegram Browser Desk and its Resource boundary.
 ---
-# pde-desk-telegram Integration
+# Telegram Browser Desk
 
-Read [target integration](references/isolated-desks.md) first for responsibility, authority, execution profile and public contract areas. This is an architectural target, not a list of newly exported APIs. It requires no dependency-private context.
+This package implements a standalone PDE v3 Browser Desk. Historical versions are available on `v0.x`, `v1` and `v2`; do not integrate their SDK v1/PRT authority model into v3. Controlled tests exercise the application and Resource; real Telegram authentication, message delivery and live deployment remain unverified.
 
-## Retained Version-Specific Consumer API
+The application uses `@mtcute/web` in the browser and the public `@flancer32/pde-desk-api` Resource Adapter interface. Desk Web/Core own installation and identity, Office attachment, Gate trust, Consumer Access enrollment, Default Exposition, Policies, verification, routing and replay protection. Telegram Resource owns local client/session and credentials, configuration, Definitions, execution and Resource UI. Telegram setup is independent of Office attachment, Gate Trust and Consumer Access; none implicitly grants another.
 
-The following contract describes the unchanged package/source version. Browser PRT, host-owned Exposure, Binding selectors and shared-host examples are scoped to that retained API profile; they do not override the isolated-Desk architecture. Verify actual package version/exports and evidence before using examples or claiming enforcement.
+The Operations are `get_me`, `search_contacts`, `get_chat`, `list_chats`, `get_chat_history` and `send_message`; only `get_me` is in Default Exposition. Authorization is by Operation Code. There is no per-chat, contact or message filter: an authorized read or send can access any chat available to the connected Telegram account. Search and list disclose account-wide discovery. History excludes reactions and raw provider data. Inspect `web/definition.mjs` for exact arguments and results.
 
-# Browser Telegram Adapter
+Telegram configuration, status, reconnect, close, logout and data removal are in Resource Settings; Connect links to Settings. Restoration starts with the application without requiring a Settings visit. `npm start` uses the prebuilt browser bundle; use `npm run build:web` to rebuild it in a source checkout.
 
-This package targets PDE v2 and SDK Desk API v1. Legacy Node/TDLib interfaces remain in repository branch
-`v0.x`; do not use them with `main`. Resolve `Pde_Desk_Telegram_Adapter$` and `Pde_Desk_Telegram_Session$`
-in the same browser DI Container. Adapter Code is `telegram`; `get_me` takes `{}`,
-output `{userId, firstName?, lastName?, username?}`. Output is direct JSON; failures reject with fixed codes.
+API ID/hash and session material are local to the effective browser storage context, accessible to scripts trusted there and not protected by a credential vault. Phone, login code and 2FA password are transient setup inputs, never Operations or diagnostics. Disconnect, disabling restoration, Telegram logout, clearing Resource storage and removing a Desk attachment have distinct effects. Installation does not guarantee uninterrupted background execution.
 
-Host owns enablement, per-Binding Exposure and current local checks. Hub owns Invoker Permission/MCP/OAuth.
-Do not add legacy SDK Registry, `Pde_Runtime_*` or Hub/PRT implementation dependencies to this Adapter.
+A send must be dispatched once at Resource level; provider acknowledgment is needed for success. An ambiguous result, timeout or lost response does not establish that the message was not sent. Never automatically resend or replay it; a Person may inspect history and decide on any new request. Gate owns the Invocation timeout; its expiry does not cancel Resource execution. See [Resource integration target](references/isolated-desks.md).
 
-For local human setup import the mounted `connect.mjs`, supply private application configuration and
-in-memory UI callbacks, and retain/close its handle. It owns the origin Web Lock until client destruction.
-The Node plugin mounts pinned npm ESM/WASM assets; host supplies the local import map. Optional
-`setup` in the initializer points to `createSetup({root, container})` and uses the same Session singleton.
-AbortSignal cancels pending authorization; the returned connection handle also supports confirmed local logout. Missing Web Locks refuses setup. Browser storage
-contains authorization keys; login code/password never enter descriptors, events, Operations or logs.
-
-Temporary unavailability leaves the descriptor unchanged. The current implementation is one account,
-identity, contact search, bounded chat/history reads and uncertainty-safe text sending. Live-account acceptance remains pending. PRT App includes local setup and
-actual Hub/browser MCP identity acceptance with a deterministic provider; it does not prove live Telegram login. See the package README for current integration requirements and verification limits.
-
-`search_contacts({query,limit?})` reads actual account contacts through the current mtcute client.
-Query is 2–100 Unicode code points after trimming; limit defaults to 10 and is bounded to 1–20.
-NFKC-normalized case-insensitive substrings match first/last/full name and username (optional `@`).
-Output is `{contacts: [{userId, firstName?, lastName?, username?}]}` in provider order, or an empty array.
-IDs are positive canonical decimal strings; optional fields are omitted when absent and bounded to
-256 code points. No phone/access hash/raw data, persistent extra contact list or global user search.
-Grant/revoke this account-wide discovery Operation independently in local Exposure and Hub Permission.
-Result limits do not prevent repeated enumeration. A discovered ID never grants chat/history/send access.
-SDK v1 cannot express trimmed-length/canonical-ID rules; Session enforces them before provider/result release.
-
-`list_chats({limit,cursor?})` is separately granted account-wide discovery, not a chat-filtered listing.
-`get_chat({chatId})`, `get_chat_history({chatId,limit,beforeMessageId?})` and `send_message({chatId,text})`
-expose `chatId` membership restrictions. Use canonical signed decimal IDs as strings; host checks current
-local Exposure before dispatch and Hub checks current Permission. Page limits are 20 chats/10 messages.
-Keep cursors local to the current session; output excludes raw peers/access hashes/media bodies.
-A send returns `confirmed` with messageId or `uncertain` without one. Uncertain, timeout or lost reply
-must never trigger automatic resend. Check history manually. No durable queue or cross-restart idempotency.
-The current session refuses reused invocation IDs and sends beyond 128; ordinary close preserves stored login.
-
-Mount and retain `createSetup` at host startup even if the setup root is detached from the visible UI.
-It restores saved API ID/hash from `pde-telegram-preferences`; closing the browser preserves intent.
-Explicit Close connection forgets parameters, while Sign out also revokes Telegram authorization.
-Host site-data reset must remove preferences and mtcute session databases. No automatic replay of
-operations occurs. Parameters/session remain browser-local trusted-origin data, not an encrypted vault.
-
-## Execution Compatibility
-
-This `main` implementation requires browser mtcute facilities, Web Locks, ESM/WASM and origin-local IndexedDB session/preferences stores. Its Node lifecycle plugin delivers browser assets; it does not execute Telegram Operations in an autonomous Node PRT. Restoration occurs while the browser page runs. PWA installation/Wake Lock do not guarantee continuous background MTProto/PRT execution; OS/page suspension affects current Availability and transport, not Hub Binding trust.
-
-A native or Node equivalent requires a separately supported facility/session/lifecycle implementation; none is promised here. Those platform requirements preserve the common public SDK API and [PRT authority model](https://github.com/flancer32/pde-skill/blob/main/skills/pde-skill/references/adapters.md#platform-compatibility); no credentials move into the Hub or management console.
-
-## Message and Reaction Separation
-
-`get_chat_history` returns content only, never reaction counts or presence flags, even when provider aggregates exist. Main currently has no separate reaction-read or individual message-get operation. Do not use the Node/TDLib v1 names or credentials here. Reaction access must be separately declared and authorized before it is usable.
-For the v1 contract change and future integration constraints, read [reaction migration](references/reactions-migration.md). Unknown reads must never become zeros or enter ranking arithmetic. A complete period ranking checks every message and includes the entire fifth-message tie group; unresolved failures prevent claiming completeness. Current browser history failures keep their fixed-code rejection behavior, without an invented `totalCount` field.
+No live deployment, actual Telegram authorization or real message send is authorized without separate explicit human permission. Controlled tests do not establish these outcomes. Follow the repository README and current source for verified status; do not treat fixture results as live acceptance.

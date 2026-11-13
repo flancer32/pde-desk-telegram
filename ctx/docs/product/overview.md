@@ -1,16 +1,14 @@
-# Product Scope
+# Telegram Browser Desk Product Scope
 
 - Path: `ctx/docs/product/overview.md`
-- Changed: `20261018`
+- Changed: `20261113`
 
-Telegram Resource integration and account setup. Telegram setup/restore, identity, contact discovery, bounded chat/history reads and text sending are separate from grants. Account-wide discovery requires independent explicit authority and never grants follow-up read/send. Login code/password are transient setup only. Browser restart restores saved desired connection intent when facilities permit; it cannot preserve a live socket through shutdown.
+The accepted target is an independently installable PDE v3 Browser Desk for a Person's Telegram account. It starts and remains administrable without Telegram configuration, Telegram authorization, Office attachment or Gate connectivity. Telegram setup and authentication are independent of Office attachment, Gate Trust and Consumer Access enrollment.
 
-This package enables the Person-controlled workflow within its scope. Registration, attachment, technical support and execution availability do not grant Resource access. Hub storage/setup of Telegram secrets, mandatory browser PRT, mtcute internals in Hub, login secrets as Operations are excluded.
+The Resource offers `get_me`, `search_contacts`, `get_chat`, `list_chats`, `get_chat_history` and `send_message`. Account-wide discovery and access to chats available to the connected account must be clear to the Person. Authorization is by Operation Code; this version has no chat, contact or message-level Consumer filtering. Default Exposition is `get_me`; other Operations require deliberate Policy configuration. Telegram's own restrictions still apply.
 
-Global meaning belongs to [pde-desk-telegram target allocation](https://github.com/flancer32/pde-skill/blob/main/skills/pde-skill/references/desk/pde-desk-telegram.md); package-private target design is [architecture overview](../architecture/overview.md). Public integration uses package `skills/` when available. Retained implementation contracts are identified separately and do not certify the architectural target.
+The browser owns local account configuration and session material; trusted scripts in its effective storage context can access them. Login codes and passwords are transient setup inputs. Installing a Browser Desk does not guarantee uninterrupted background execution. Explicit close, automatic reconnection intent, Telegram logout, clearing Resource data and Desk detachment are distinct actions.
 
-## Message and Reaction Facts
+History returns text content without reaction facts. No reaction operation is promised. Real Telegram authorization and message sending need separate human permission; controlled tests do not establish live acceptance.
 
-History and individual message content reads must not expose reaction aggregates or reaction-presence flags. Reactions require a separately declared and authorized read operation. This prevents consumers from mistaking incomplete provider snapshots for complete evidence of reaction presence or absence.
-For a full-period ranking, the consumer must request reaction facts for every message in that period, preserve unknown failures, and include all messages tied with the fifth message's reaction count. Failed reads are not zeros and incomplete coverage must remain explicit.
-The current browser implementation exposes content-only `get_chat_history`; it does not yet declare a reaction-read operation or an individual message-get operation. This policy does not claim either operation is available.
+The six Operations and browser composition are implemented; live Telegram and deployment acceptance remain pending. See [v3 baseline](../architecture/migration/v3-baseline.md) and the [canonical Desk contract](https://github.com/flancer32/pde-skill/blob/main/skills/pde-skill/references/components/desk.md).

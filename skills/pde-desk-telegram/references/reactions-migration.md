@@ -1,5 +1,7 @@
 # Message and Reaction Contract Migration
 
+Historical v1/v2 migration evidence; current PDE v3 outcomes are defined by the Resource Adapter.
+
 ## Current Browser `main`
 
 `get_chat_history` continues to return only `{messageId, chatId, date, text}`
@@ -10,8 +12,7 @@ its inputs do not accept `includeReactions`.
 
 This is an explicit policy and regression guard for the existing browser shape,
 not a breaking browser-history shape change. Main currently declares no
-reaction-read or individual message-get operation. Whole-operation failures
-continue to reject with fixed codes; do not add a `totalCount` sentinel to
+reaction-read or individual message-get operation. Whole-operation failures use the current v3 execution outcomes; do not add a `totalCount` sentinel to
 browser history or assume the Node facade exists here.
 
 ## Node/TDLib `v1` Breaking Output Change

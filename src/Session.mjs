@@ -5,8 +5,7 @@
  * @description Holds a browser-owned authorized client; never exports its credentials or raw user object.
  */
 export default class Session {
-    /** @param {object} deps @param {Pde_Sdk_Desk_Changes} deps.changes */
-    constructor({changes}) {
+    constructor() {
         /** @type {Pde_Desk_Telegram_Diagnostics | undefined} */
         let diagnostics;
         /** Trusted local diagnostics setup, never an Invoker Operation.
@@ -17,11 +16,6 @@ export default class Session {
         let revision = 0;
         /** @type {Map<string, Record<string, unknown>>} */
         const cursors = new Map();
-        /** @type {Set<AbortController>} */
-        const sends = new Set();
-        /** @type {Set<string>} */
-        const sentInvocations = new Set();
-        const channel = changes.create('telegram');
         /** @param {string} code @returns {Pde_Desk_Telegram_Failure} */
         const failure = function (code) { return Object.assign(new Error('Telegram session unavailable.'), {code}); };
         /** @returns {boolean} */
@@ -33,7 +27,6 @@ export default class Session {
             if (!value || typeof value.getMe !== 'function') throw failure('unavailable');
             client = value;
             revision += 1;
-            channel.emit('availability', null);
         };
         /** Makes future and in-flight calls unavailable; the setup owner must also destroy its client.
          * @returns {void} */
@@ -41,13 +34,8 @@ export default class Session {
             if (!client) return;
             client = undefined;
             cursors.clear();
-            for (const controller of sends) controller.abort();
-            sentInvocations.clear();
             revision += 1;
-            channel.emit('availability', null);
         };
-        /** @param {Pde_Sdk_Desk_ChangeListener} listener @returns {Pde_Sdk_Desk_Unsubscribe} */
-        this.subscribe = function (listener) { return channel.subscribe(listener); };
         /** @param {string} operationCode @returns {boolean} */
         this.supports = function (operationCode) {
             const methods = {get_me: 'getMe', search_contacts: 'getContacts', get_chat: 'getPeer', list_chats: 'iterDialogs', get_chat_history: 'getHistory', send_message: 'sendText'};
@@ -67,7 +55,7 @@ export default class Session {
                 || !['user', 'chat'].includes(peer.type)) throw failure('execution_failed');
             const title = peer.type === 'user' ? peer.displayName : peer.title;
             const kind = peer.type === 'user' ? 'user' : peer.chatType;
-            if (typeof title !== 'string' || [...title].length > 256
+            if (typeof title !== 'string' || !title.isWellFormed() || [...title].length > 256
                 || !['user', 'group', 'supergroup', 'channel', 'gigagroup', 'monoforum', 'community'].includes(kind)) throw failure('execution_failed');
             return Object.freeze({chatId: String(peer.id), kind, title});
         };
@@ -191,7 +179,7 @@ export default class Session {
                 const messages = values.map(value => {
                     if (!value || !Number.isSafeInteger(value.id) || value.id <= 0 || value.id > 2147483647
                         || String(value.chat?.id) !== chatId || !(value.date instanceof Date) || !Number.isFinite(value.date.getTime())
-                        || typeof value.text !== 'string' || [...value.text].length > 4096
+                        || typeof value.text !== 'string' || !value.text.isWellFormed() || [...value.text].length > 4096
                         || (before && value.id >= before)) throw failure('execution_failed');
                     // Reaction snapshots are intentionally outside the message contract.
                     // Project content fields explicitly, even if the provider has aggregates.
@@ -206,51 +194,24 @@ export default class Session {
                 return page;
             });
         };
-        /** Dispatch once in this session. Missing acknowledgment is uncertainty, never a resend instruction.
-         * @param {string} chatId @param {string} text @param {Pde_Sdk_Desk_InvocationContext} context
-         * @returns {Promise<Pde_Desk_Telegram_SendResult>} */
-        this.sendMessage = async function (chatId, text, context) {
+        /** Dispatch once. Any ambiguity after the provider call begins is reported as unknown.
+         * @param {string} chatId @param {string} text
+         * @returns {Promise<Pde_Desk_Api_ExecutionResult>} */
+        this.sendMessage = async function (chatId, text) {
             const id = identifier(chatId);
-            if (typeof text !== 'string' || text.length === 0 || text.length > 4096) throw failure('invalid_input');
-            if (!client || typeof client.sendText !== 'function' || !context || context.signal?.aborted
-                || !Number.isSafeInteger(context.deadline) || context.deadline - Date.now() <= 250
-                || typeof context.invocationId !== 'string' || !context.invocationId.length) throw failure('unavailable');
-            // Never evict accepted invocation IDs within the client lifetime: capacity refuses new effects.
-            if (sentInvocations.has(context.invocationId) || sentInvocations.size >= 128) throw failure('unavailable');
+            if (typeof text !== 'string' || !text.isWellFormed() || text.length === 0 || [...text].length > 4096) throw failure('invalid_input');
+            if (!client || typeof client.sendText !== 'function') return {outcome:'not-executed',evidence:{origin:'desk',effects:'none',reason:'Telegram is not connected.'}};
             const current = client;
             const started = revision;
-            const controller = new AbortController();
-            /** @type {Pde_Desk_Telegram_SendResult} */
-            const uncertain = {status: 'uncertain', chatId};
-            /** @type {Pde_Desk_Telegram_Cancel} */
-            let cancel = () => {};
-            const cancelled = new Promise(resolve => {cancel = () => {controller.abort(); resolve(uncertain);};});
-            /** @returns {void} */
-            const onAbort = () => cancel();
-            context.signal.addEventListener('abort', onAbort, {once: true});
-            controller.signal.addEventListener('abort', () => cancel(), {once: true});
-            const timer = setTimeout(cancel, Math.min(30000, context.deadline - Date.now() - 250));
-            sends.add(controller);
-            sentInvocations.add(context.invocationId);
             try {
-                let execution;
-                try {
-                    // mtcute generates one randomId per call, retained in its serialized transport retries.
-                    execution = Promise.resolve(current.sendText(id, text, {abortSignal: controller.signal, disableWebPreview: true}));
-                } catch { return uncertain; }
-                const completed = execution.then(value => {
-                    try {
-                    if (controller.signal.aborted || context.signal.aborted || context.deadline <= Date.now() || started !== revision
-                        || !value || !Number.isSafeInteger(value.id) || value.id <= 0 || value.id > 2147483647
-                        || String(value.chat?.id) !== chatId || value.text !== text) return uncertain;
-                    return {status: 'confirmed', chatId, messageId: String(value.id)};
-                    } catch { return uncertain; }
-                }, () => uncertain);
-                return await Promise.race([completed, cancelled]);
-            } finally {
-                clearTimeout(timer);
-                context.signal.removeEventListener('abort', onAbort);
-                sends.delete(controller);
+                // One Resource dispatch; mtcute may preserve its own transport-level random ID.
+                const value = await current.sendText(id, text, {disableWebPreview:true});
+                if (started !== revision || !value || !Number.isSafeInteger(value.id) || value.id <= 0 || value.id > 2147483647
+                    || String(value.chat?.id) !== chatId || value.text !== text)
+                    return {outcome:'unknown-outcome',evidence:{origin:'unknown',effects:'unknown',reason:'Telegram send acknowledgment was missing or could not be verified; inspect chat history before deciding whether to send again.'}};
+                return {outcome:'execution-success',data:{chatId,messageId:String(value.id)},evidence:{origin:'desk',effects:'confirmed',reason:'Telegram confirmed the message.'}};
+            } catch {
+                return {outcome:'unknown-outcome',evidence:{origin:'unknown',effects:'unknown',reason:'Telegram may have received the message; inspect chat history before deciding whether to send again.'}};
             }
         };
         /** @returns {Promise<Pde_Desk_Telegram_Identity>} */
@@ -274,7 +235,7 @@ export default class Session {
             const result = {userId: String(user.id)};
             for (const key of /** @type {const} */ (['firstName', 'lastName', 'username'])) {
                 if (user[key] !== undefined && user[key] !== null) {
-                    if (typeof user[key] !== 'string' || [...user[key]].length > 256) throw failure('execution_failed');
+                    if (typeof user[key] !== 'string' || !user[key].isWellFormed() || [...user[key]].length > 256) throw failure('execution_failed');
                     result[key] = user[key];
                 }
             }
@@ -282,4 +243,4 @@ export default class Session {
         };
     }
 }
-export const __deps__ = Object.freeze({default: Object.freeze({changes: 'Pde_Sdk_Desk_Changes$'})});
+export const __deps__ = Object.freeze({default: Object.freeze({})});

@@ -1,4 +1,4 @@
 interface:
-  display_name: "PDE Browser Telegram Adapter"
-  short_description: "Integrate the browser-local Telegram Adapter"
-  default_prompt: "Use $pde-desk-telegram with the public SDK Desk/Core contract for browser-local Telegram integration."
+  display_name: "PDE Telegram Browser Desk"
+  short_description: "Integrate the Telegram Browser Desk"
+  default_prompt: "Use $pde-desk-telegram to understand the PDE v3 Telegram Browser Desk and its current implementation status."

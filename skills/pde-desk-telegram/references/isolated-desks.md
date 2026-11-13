@@ -1,21 +1,11 @@
-# pde-desk-telegram — Target Integration Contract
+# Telegram Resource Integration Target
 
-## Purpose and Applicability
+The PDE v3 implementation is a standalone Browser Desk using the public `@flancer32/pde-desk-api` Resource Adapter and Desk Web composition. `ResourceAdapter.operations` supplies stable Operation Codes, Definitions and executors. Executors validate their arguments and return explicit evidence-bearing outcomes. The public API is authoritative for exact types; no Resource-specific transport or replay subsystem is introduced.
 
-Telegram Resource integration and account setup. Independent-origin browser Desk; Node variant requires its own explicitly supported Resource client/profile. Telegram setup/restore, identity, contact discovery, bounded chat/history reads and text sending are separate from grants. Account-wide discovery requires independent explicit authority and never grants follow-up read/send. Login code/password are transient setup only. Browser restart restores saved desired connection intent when facilities permit; it cannot preserve a live socket through shutdown.
+Desk Web/Core own Desk installation and identity, lifecycle, Office relationships, Wire, trust, Consumer Access enrollment, Default Exposition, Policies, invocation verification, routing and replay protection. Telegram Resource owns its client and local session, credentials/configuration, authentication/recovery, Resource-specific validation, Operations, results and Settings. These are separate from Office attachment, Gate Trust and Consumer Access. API ID/hash and Telegram authorization keys stay in the effective browser storage context; trusted scripts in that context can access them.
 
-## Owned State and Boundary
+Authorization is by Operation Code only. Default Exposition is `get_me`. No per-chat, contact or message Consumer restriction is implemented or promised; permissions for history or sending apply to all chats accessible to the connected Telegram account. `search_contacts` and `list_chats` discover account-wide data. No Resource-specific restrictions are added to Gate or shared Desk authorization.
 
-Desk-local Telegram session/keys, client/account configuration, Capability, local Hub grant/Exposure and execution ownership. Hub storage/setup of Telegram secrets, mandatory browser PRT, mtcute internals in Hub, login secrets as Operations are excluded. Global allocation: [pde-desk-telegram target allocation](https://github.com/flancer32/pde-skill/blob/main/skills/pde-skill/references/desk/pde-desk-telegram.md). This contract constrains the target implementation and supplies no new exports or operational example.
+For side effects, a refused request before execution may be `not-executed`; a valid Telegram acknowledgment establishes success; an ambiguous dispatched request is `unknown-outcome`. Gate timeout and lost response are not cancellation or proof of nonexecution. Never automatically retry, queue or replay sending. Browser installation does not guarantee uninterrupted background operation. A future Node or native Desk requires its own supported Telegram client implementation; TDLib is not an initial fallback.
 
-## Public Collaboration and Lifecycle
-
-Authenticate/configure inside Desk, validate and execute Telegram Operations, coordinate exclusive clients and sanitize diagnostics.
-
-SDK Desk/Core and verified Telegram client public contracts. A consumer uses only these public contracts; it does not import implementation-private classes/context. SDKs are application-independent. Resource clients and secrets stay Desk-side.
-
-Attachment/negotiation, current local Exposure, per-Invoker Hub Permission and call-time enforcement remain separate. A visible Tool or live Connection grants nothing. Browser provenance requires exact origin/source/version/schema and current frame epoch. Node routing requires authenticated host relationship plus exact Desk instance/IPC and local grant. Shutdown/revocation fences unstarted work; deadlines/cancellation report uncertain side effects truthfully. Published Exposure reductions persistently prune Hub Permission; expansion requires explicit regrant.
-
-## Version and Evidence Boundary
-
-The entrypoint's retained API section and earlier reference documents describe version-specific package contracts. Target browser message/host IPC schemas, instance routing and process isolation need independently verified owner implementation before consumer use. No command/example, test result or existing API is inferred from this target description. Compatibility with retained source is not permission to weaken target local authority.
+This describes the implemented integration boundary, not evidence of live Telegram or deployment acceptance. Refer to the repository README for current status and to the [canonical PDE Resource Adapter boundary](https://github.com/flancer32/pde-skill/blob/main/skills/pde-skill/references/implementation/package-architecture.md#resource-adapter-boundary) for shared contracts. Historical reaction notes describe prior evidence, not an implemented v3 reaction Operation.

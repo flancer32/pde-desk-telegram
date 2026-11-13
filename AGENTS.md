@@ -1,17 +1,9 @@
-# Telegram Resource Adapter Repository
+# Telegram Browser Desk Repository
 
-This repository contains `@flancer32/pde-desk-telegram` for independent-origin browser Desk execution.
-`v0.x` preserves the previous Node/TDLib Desk; `main` starts the browser implementation.
-Read `ctx/AGENTS.md`, `ctx/docs/filesystem.md`, Product → Architecture → Environment → Code.
-Current browser rules override retained documents explicitly labelled historical PDE v1.
-Read the target product/architecture overview before expanding the Operation surface; retained plans are version-specific evidence.
+The active target is the PDE v3 Browser Desk. Read `ctx/AGENTS.md`, `ctx/docs/filesystem.md`, then Product → Architecture → Environment → Code. Read `ctx/docs/architecture/migration/v3-baseline.md` before migration work. Older SDK v1, PRT, Hub and Exposure documents describe historical source only and do not govern v3 authority.
 
-The public execution boundary is `@flancer32/pde-sdk-desk` API v1 and SDK Core policy/schema contracts.
-Do not introduce `Pde_Runtime_*`, legacy SDK Registry, MCP/OAuth, Hub/PRT implementation dependencies,
-or a Client-facing path around current PRT-local Exposure checks.
-The Hub owns Invoker authentication/Permission and transport projection. This independent Desk owns its local grant/Exposure, final execution checks, Telegram session and Resource execution. Autonomous host facilities do not create Resource authority.
+Desk Web/Core own installation, identity, Office attachment, trust, Consumer Access Policies, Wire, invocation verification and replay protection. Telegram Resource owns its client, browser-local configuration and session, Operations and UI. Use `@flancer32/pde-desk-api` and current Desk Web composition; do not introduce chat-level Consumer authorization or a second PDE transport/replay subsystem. Default Exposition is `get_me`.
 
-Keep Telegram session/keys in browser-local mtcute IndexedDB. Login code/password are temporary local
-setup input, never Operations, descriptors, events, logs, URLs or fixtures. Never read `.env` or secrets.
-Use native ESM/JSDoc, explicit frozen `__deps__`, package-owned namespace and public SDK contracts.
-Do not commit or push unless requested. Select checks using `ctx/docs/code/testing.md`.
+Keep Telegram keys and application configuration in the effective browser storage context. Login codes and passwords are transient; do not read `.env`, expose credentials in diagnostics or commit secrets. Real Telegram authorization, real message sending and live deployment require separate human authorization. Do not modify historical branches or a live server.
+
+Use native ESM/JSDoc and project conventions. Choose focused deterministic checks; do not claim live acceptance from fixtures. Documentation and code must distinguish the implemented v2 baseline from the accepted v3 target.

@@ -5,17 +5,18 @@
 
 ## Purpose
 
-Record the migration from the retained `v0.x` Desk to the browser Adapter in `main`.
+Record the current PDE v3 migration and retain earlier v2 migration evidence.
 
 ## Level Map
 
 - `AGENTS.md` — local reading boundary.
-- `overview.md` — SDK and host migration obligations.
+- `overview.md` — historical v2 migration evidence.
+- `v3-baseline.md` — inspected starting point and migration map.
+- `v3-resource-contract.md` — accepted v3 Resource lifecycle and Operation contracts.
 
 ## Level Boundary
 
-Refines migration obligations using the accepted public SDK Desk API; does not redefine that API.
-Read the next-iteration product boundary before editing.
+Refines the accepted v3 target using the public Desk API; does not redefine that API. Read the product and architecture overviews before editing.
 
 ## Isolated Desk Documentation Scope
 

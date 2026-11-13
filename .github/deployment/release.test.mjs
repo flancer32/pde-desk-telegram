@@ -1,0 +1,62 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {mkdtemp, readFile, rm} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {execFileSync, spawn} from 'node:child_process';
+import {fileURLToPath} from 'node:url';
+import net from 'node:net';
+
+const root = fileURLToPath(new URL('../../', import.meta.url));
+
+test('release archive contains the Telegram delivery, browser modules and release identity', async () => {
+    const temp = await mkdtemp(join(tmpdir(), 'telegram-release-test-'));
+    const release = `${'a'.repeat(40)}-1-1`;
+    const archive = join(temp, 'telegram.tar.gz');
+    const extracted = join(temp, 'extracted');
+    try {
+        execFileSync('node', ['.github/deployment/build-release.mjs', release, archive], {cwd: root, stdio: 'inherit'});
+        execFileSync('mkdir', ['-p', extracted]);
+        execFileSync('tar', ['-xzf', archive, '-C', extracted]);
+        const manifest = JSON.parse(await readFile(join(extracted, 'release.json'), 'utf8'));
+        assert.deepEqual(manifest, {format: 1, application: 'pde-desk-telegram', release});
+        for (const path of [
+            'src/Server/Delivery.mjs', 'web/application.mjs', 'web/resource.mjs', 'web/definition.mjs',
+            'web/application.css', 'web/manifest.webmanifest', 'web/favicon.ico',
+            'node_modules/@mtcute/web/package.json',
+            'node_modules/@mtcute/web/index.js', 'node_modules/@mtcute/wasm/mtcute.wasm',
+            'node_modules/@mtcute/wasm/mtcute-simd.wasm',
+        ]) assert.ok((await readFile(join(extracted, path))).length > 0, path);
+
+        const probe = net.createServer();
+        await new Promise(resolve => probe.listen(0, '127.0.0.1', resolve));
+        const port = probe.address().port;
+        await new Promise(resolve => probe.close(resolve));
+        const child = spawn(process.execPath, ['node_modules/@teqfw/cli/bin/teq.mjs', 'telegram:start'], {
+            cwd: extracted,
+            env: {...process.env, DELIVERY_HOST: '127.0.0.1', DELIVERY_PORT: String(port), DELIVERY_ORIGIN: 'https://telegram.the.desk.pde.network'},
+            stdio: ['ignore', 'pipe', 'pipe'],
+        });
+        let logs = '';
+        child.stdout.on('data', chunk => logs += chunk);
+        child.stderr.on('data', chunk => logs += chunk);
+        try {
+            let response;
+            for (let attempt = 0; attempt < 30; attempt++) {
+                try {
+                    response = await fetch(`http://127.0.0.1:${port}/.well-known/pde-release`);
+                    if (response.ok) break;
+                } catch { /* The local listener is still starting. */ }
+                await new Promise(resolve => setTimeout(resolve, 300));
+            }
+            assert.equal(response?.status, 200, `packaged app did not start: ${logs}`);
+            assert.deepEqual(await response.json(), {application: 'pde-desk-telegram', release});
+        } finally {
+            child.kill('SIGTERM');
+            await Promise.race([new Promise(resolve => child.once('exit', resolve)), new Promise(resolve => setTimeout(resolve, 2_000))]);
+            if (child.exitCode === null) child.kill('SIGKILL');
+        }
+    } finally {
+        await rm(temp, {recursive: true, force: true});
+    }
+});

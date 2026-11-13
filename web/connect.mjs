@@ -10,10 +10,11 @@ import {authorize} from './authorization.mjs';
  * @param {Parameters<typeof authorize>[2]} options.ui
  * @param {LockManager} [options.locks]
  * @param {AbortSignal} [options.signal]
+ * @param {boolean} [options.silent] Do not prompt for new credentials during restoration.
  * @param {(config: {apiId: number, apiHash: string}) => Promise<import('@mtcute/web').TelegramClient>} [options.createClient]
  * @returns {Promise<Connection>}
  */
-export async function connect({session, config, ui, locks = globalThis.navigator?.locks, signal, createClient = browserClient}) {
+export async function connect({session, config, ui, locks = globalThis.navigator?.locks, signal, silent = false, createClient = browserClient}) {
     /** @param {string} [code] */
     const failure = (code = 'unavailable') => Object.assign(new Error('Telegram browser setup unavailable.'), {code});
     if (!locks || session.isReady()) throw failure();
@@ -42,7 +43,8 @@ export async function connect({session, config, ui, locks = globalThis.navigator
             client = await createClient(config);
             controller.signal.throwIfAborted();
             // Racing the whole flow covers library calls and any pending human input.
-            await Promise.race([authorize(client, config, ui, controller.signal), cancelled]);
+            const callbacks = silent ? {...ui,ask:async()=>{throw failure('unavailable');}} : ui;
+            await Promise.race([authorize(client, config, callbacks, controller.signal), cancelled]);
             controller.signal.throwIfAborted();
             session.attach(client); attached = true;
             let closing = false;
@@ -76,7 +78,8 @@ async function browserClient(config) {
     if (!globalThis.crypto?.subtle || !globalThis.indexedDB) throw new Error('Browser APIs unavailable.');
     if (!Number.isSafeInteger(config.apiId) || config.apiId <= 0 || !/^[a-f0-9]{32}$/i.test(config.apiHash))
         throw new Error('Application configuration invalid.');
-    const {TelegramClient} = await import('@mtcute/web');
-    return new TelegramClient({apiId: config.apiId, apiHash: config.apiHash,
-        storage: 'pde-telegram-desk', disableUpdates: true, logLevel: 0});
+    const bundle='./Mtcute.mjs';
+    const {TelegramClient} = await import(bundle);
+    return /** @type {import('@mtcute/web').TelegramClient} */ (/** @type {unknown} */ (new TelegramClient({apiId: config.apiId, apiHash: config.apiHash,
+        storage: 'pde-telegram-desk', disableUpdates: true, logLevel: 0})));
 }
