@@ -27,6 +27,7 @@ export default function Delivery({web,assetsModule,development,readFile,render,t
             ['/resource/connect.mjs',new URL('web/connect.mjs',root)],
             ['/resource/preferences.mjs',new URL('web/preferences.mjs',root)],
             ['/resource/authorization.mjs',new URL('web/authorization.mjs',root)],
+            ['/resource/QrCode.mjs',new URL('web/QrCode.mjs',root)],
             ['/resource/CodeDelivery.mjs',new URL('web/CodeDelivery.mjs',root)],
             ['/resource/diagnostics.mjs',new URL('web/diagnostics.mjs',root)],
             ['/resource/Mtcute.mjs',new URL('web/Mtcute.mjs',root)],

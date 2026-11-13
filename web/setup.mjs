@@ -63,6 +63,15 @@ export async function createSetup({root, container, open = connect}) {
             <button>Connect Telegram</button>
         </form>
         <button type="button" data-tg-reconnect hidden>Reconnect saved Telegram account</button>
+        <section data-tg-qr hidden aria-label="Telegram QR login">
+            <h3>Login via QR code</h3>
+            <p>Telegram on your phone → Settings → Devices → Link Desktop Device → Scan QR code.</p>
+            <canvas data-tg-qr-canvas width="256" height="256" aria-label="Telegram login QR code" hidden></canvas>
+            <p data-tg-qr-status role="status" aria-live="polite"></p>
+            <p data-tg-qr-validity aria-live="polite" hidden></p>
+            <button type="button" data-tg-switch-phone hidden>Login via phone number</button>
+        </section>
+        <button type="button" data-tg-switch-qr hidden>Login via QR code</button>
         <p data-tg-delivery role="status" aria-live="polite" hidden></p>
         <form data-tg-challenge hidden>
             <label for="tg-value" data-tg-label>Phone number</label>
@@ -95,6 +104,12 @@ export async function createSetup({root, container, open = connect}) {
     const reconnectButton = /** @type {HTMLButtonElement} */ (root.querySelector('[data-tg-reconnect]'));
     const resendButton = /** @type {HTMLButtonElement} */ (root.querySelector('[data-tg-resend]'));
     const newCodeButton = /** @type {HTMLButtonElement} */ (root.querySelector('[data-tg-new-code]'));
+    const qrPanel = /** @type {HTMLElement} */ (root.querySelector('[data-tg-qr]'));
+    const qrCanvas = /** @type {HTMLCanvasElement} */ (root.querySelector('[data-tg-qr-canvas]'));
+    const qrStatus = /** @type {HTMLElement} */ (root.querySelector('[data-tg-qr-status]'));
+    const qrValidity = /** @type {HTMLElement} */ (root.querySelector('[data-tg-qr-validity]'));
+    const switchPhoneButton = /** @type {HTMLButtonElement} */ (root.querySelector('[data-tg-switch-phone]'));
+    const switchQrButton = /** @type {HTMLButtonElement} */ (root.querySelector('[data-tg-switch-qr]'));
     /** @type {AbortController | null} */ let controller = null;
     /** @type {Awaited<ReturnType<typeof connect>> | null} */ let connection = null;
     /** @type {Promise<void> | null} */ let work = null;
@@ -108,12 +123,18 @@ export async function createSetup({root, container, open = connect}) {
     let codeWorking = false;
     let resendAvailable = false;
     let rateLimitDeadline = 0;
+    /** @type {(() => void) | null} */ let switchMethod = null;
+    /** @type {number | null} */ let qrExpiry = null;
+    let qrRendered = 0, qrScanned = false;
+    /** @type {ReturnType<typeof setInterval> | undefined} */ let qrTimer;
+    let qrDraw = Promise.resolve();
     let suspended = false, stopping = false;
     /** @type {Promise<void> | null} */ let teardown = null;
     const cancelRetry = () => {};
     const clear = () => {
         valueInput.value = ''; challenge.hidden = true; configForm.reset(); delivery.hidden = true;
             resendCode = null; requestNewCode = null; codeDeadline = null; codeWorking = false; resendAvailable = false; rateLimitDeadline = 0;
+        clearQr(); switchQrButton.hidden = true;
         if (codeTimer !== undefined) clearInterval(codeTimer);
         codeTimer = undefined; resendButton.disabled = true; resendButton.hidden = false; newCodeButton.hidden = true;
         continueButton.disabled = false; newCodeButton.disabled = false;
@@ -132,8 +153,8 @@ export async function createSetup({root, container, open = connect}) {
         logoutForm.hidden = true; closeButton.hidden = true; identity.hidden = true;
     };
     const ui = {
-        /** @param {string} next @param {string} [initial] @returns {Promise<string>} */
-        ask(next, initial = '') {
+        /** @param {string} next @param {string} [initial] @param {AbortSignal} [signal] @returns {Promise<string>} */
+        ask(next, initial = '', signal = undefined) {
             controller?.signal.throwIfAborted();
             if (next !== 'code') {
                 delivery.hidden = true;
@@ -141,8 +162,10 @@ export async function createSetup({root, container, open = connect}) {
                 if (codeTimer !== undefined) clearInterval(codeTimer);
                 codeTimer = undefined;
             }
+            switchPhoneButton.hidden = next === 'password' || !switchMethod || qrPanel.hidden;
+            switchQrButton.hidden = next === 'password' || !switchMethod || !qrPanel.hidden;
             valueInput.value = ''; step = next;
-            stepTitle.textContent = next === 'phone' ? '2 · Phone number' : next === 'code' ? '3 · Verification code' : '4 · Two-step verification';
+            stepTitle.textContent = next === 'phone' ? '2 · Phone number' : next === 'code' ? '3 · Verification code' : 'Two-step verification';
             const label = /** @type {HTMLLabelElement} */ (root.querySelector('[data-tg-label]'));
             label.textContent = next === 'phone' ? 'Phone number' : next === 'code' ? 'Telegram code' : '2FA password';
             valueInput.id = next === 'password' ? 'current-password' : 'tg-value';
@@ -151,8 +174,47 @@ export async function createSetup({root, container, open = connect}) {
             valueInput.inputMode = next === 'password' ? 'text' : next === 'phone' ? 'tel' : 'numeric';
             valueInput.autocomplete = next === 'phone' ? 'tel' : next === 'code' ? 'one-time-code' : 'current-password';
             valueInput.value = initial; challenge.hidden = false; valueInput.focus();
-            return new Promise((resolve, fail) => {accept = resolve; reject = fail;});
+            return new Promise((resolve, fail) => {
+                let settled = false;
+                const onAbort = () => {
+                    if (settled) return;
+                    settled = true;
+                    accept = null; reject = null; challenge.hidden = true;
+                    signal?.removeEventListener('abort', onAbort); fail(signal?.reason ?? new Error('Authorization cancelled.'));
+                };
+                accept = value => {if (settled) return; settled = true; signal?.removeEventListener('abort', onAbort); resolve(value);};
+                reject = error => {if (settled) return; settled = true; signal?.removeEventListener('abort', onAbort); fail(error);};
+                signal?.addEventListener('abort', onAbort, {once: true});
+            });
         },
+        setMethodSwitch(callback) {
+            switchMethod = callback;
+            const visible = Boolean(callback);
+            switchPhoneButton.hidden = !visible || qrPanel.hidden || step === 'password';
+            switchQrButton.hidden = !visible || !qrPanel.hidden || step === 'password';
+        },
+        qrStarted() {qrPanel.hidden = false; challenge.hidden = true; qrStatus.textContent = 'Preparing a secure QR code…'; switchPhoneButton.hidden = !switchMethod; switchQrButton.hidden = true;},
+        async qrCode(url, expires) {
+            const revision = ++qrRendered;
+            qrExpiry = expires.getTime(); qrValidity.hidden = false; updateQrValidity();
+            qrCanvas.hidden = true; clearQrCanvas();
+            const drawing = qrDraw.then(async () => {
+                const {renderQrCode} = await import('./QrCode.mjs');
+                if (revision !== qrRendered) return;
+                await renderQrCode(qrCanvas, url);
+                if (revision !== qrRendered) {clearQrCanvas(); return;}
+                qrCanvas.hidden = false;
+                qrStatus.textContent = qrScanned ? 'Telegram detected the QR scan and is completing authentication…' : 'Scan this code with Telegram on your phone.';
+                updateQrValidity();
+                if (qrTimer !== undefined) clearInterval(qrTimer);
+                qrTimer = setInterval(updateQrValidity, 1000);
+            });
+            qrDraw = drawing.catch(() => {});
+            return drawing;
+        },
+        qrScanned() {qrScanned = true; qrStatus.textContent = 'Telegram detected the QR scan and is completing authentication…';},
+        qrPassword() {qrStatus.textContent = 'Telegram requires your two-step verification password.'; switchPhoneButton.hidden = true;},
+        qrCleared: clearQr,
         /** @param {string} message */ status(message) {status.textContent = message;},
         /** @param {string} message */ feedback(message) {feedback.textContent = message;},
         /** @param {{type: string, nextType: string, timeout: number, beginning?: string}} metadata @param {() => Promise<void>} resend @param {() => Promise<void>} requestNew */
@@ -186,6 +248,29 @@ export async function createSetup({root, container, open = connect}) {
             identity.hidden = false; accountDetails.hidden = false; stepTitle.textContent = 'Account connected';
         },
     };
+    function clearQr() {
+        qrRendered++; qrExpiry = null; qrScanned = false;
+        if (qrTimer !== undefined) clearInterval(qrTimer);
+        qrTimer = undefined; qrCanvas.hidden = true;
+        clearQrCanvas();
+        qrStatus.textContent = ''; qrValidity.textContent = ''; qrValidity.hidden = true; qrPanel.hidden = true;
+        switchPhoneButton.hidden = true;
+    }
+    function updateQrValidity() {
+        if (qrExpiry === null) return;
+        const remaining = Math.max(0, Math.ceil((qrExpiry - Date.now()) / 1000));
+        qrValidity.textContent = remaining ? `QR code expires in ${remaining} seconds.` : 'QR code expired. Waiting for Telegram to provide a fresh code…';
+        if (!remaining) {
+            qrCanvas.hidden = true;
+            clearQrCanvas();
+            if (qrTimer !== undefined) clearInterval(qrTimer);
+            qrTimer = undefined;
+        }
+    }
+    function clearQrCanvas() {
+        const context = qrCanvas.getContext('2d');
+        if (context) context.clearRect(0, 0, qrCanvas.width, qrCanvas.height);
+    }
     const updateResend = () => {
         const now = Date.now();
         const remaining = countdownSeconds({deadline: codeDeadline, now});
@@ -206,6 +291,7 @@ export async function createSetup({root, container, open = connect}) {
     };
     const onResend = () => {if (!resendButton.disabled) void resendCode?.();};
     const onRequestNewCode = () => {if (!newCodeButton.disabled) void requestNewCode?.();};
+    const onSwitchMethod = () => {if (!qrPanel.hidden) clearQr(); switchMethod?.();};
     const onConfig = (/** @type {Event} */ event) => {
         event.preventDefault(); if (closed || work || controller) return;
         const attempt = createAttemptId();
@@ -351,6 +437,7 @@ export async function createSetup({root, container, open = connect}) {
     reconnectButton.addEventListener('click',onReconnect);
     resendButton.addEventListener('click', onResend);
     newCodeButton.addEventListener('click', onRequestNewCode);
+    switchPhoneButton.addEventListener('click', onSwitchMethod); switchQrButton.addEventListener('click', onSwitchMethod);
     view?.addEventListener('pagehide', pagehide);
     view?.addEventListener('pageshow', resume);
     view?.addEventListener('online', resume);
@@ -364,6 +451,7 @@ export async function createSetup({root, container, open = connect}) {
         clearButton.removeEventListener('click', onClear);
         reconnectButton.removeEventListener('click',onReconnect);
         resendButton.removeEventListener('click', onResend); newCodeButton.removeEventListener('click', onRequestNewCode);
+        switchPhoneButton.removeEventListener('click', onSwitchMethod); switchQrButton.removeEventListener('click', onSwitchMethod);
         await stop(); startup('setup: closed'); root.replaceChildren();
     }};
 }

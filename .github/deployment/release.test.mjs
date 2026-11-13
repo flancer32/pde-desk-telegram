@@ -21,7 +21,7 @@ test('release archive contains the Telegram delivery, browser modules and releas
         const manifest = JSON.parse(await readFile(join(extracted, 'release.json'), 'utf8'));
         assert.deepEqual(manifest, {format: 1, application: 'pde-desk-telegram', release});
         for (const path of [
-            'src/Server/Delivery.mjs', 'web/application.mjs', 'web/resource.mjs', 'web/definition.mjs', 'web/CodeDelivery.mjs',
+            'src/Server/Delivery.mjs', 'web/application.mjs', 'web/resource.mjs', 'web/definition.mjs', 'web/QrCode.mjs', 'web/qrcode-license.txt', 'web/dijkstrajs-license.txt', 'web/CodeDelivery.mjs',
             'web/application.css', 'web/manifest.webmanifest', 'web/favicon.ico',
             'node_modules/@mtcute/web/package.json',
             'node_modules/@mtcute/web/index.js', 'node_modules/@mtcute/wasm/mtcute.wasm',

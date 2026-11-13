@@ -15,16 +15,91 @@ function view(answers = {}) {
     });
 }
 
+function choosePhone(ui) {
+    let selected = false;
+    ui.setMethodSwitch = callback => {if (callback && !selected) {selected = true; callback();}};
+}
+
 test('existing session is restored without prompting', async () => {
     const ui = view();
-    const user = {id: 1};
-    await authorize(/** @type {any} */ ({getMe: async () => user}), {phone: ''}, ui);
+    const user = {id: 1, raw: {id: 1}};
+    let notified;
+    await authorize(/** @type {any} */ ({getMe: async () => user, notifyLoggedIn: async raw => {notified = raw;}}), {phone: ''}, ui);
     assert.deepEqual(ui.steps, []);
     assert.equal(ui.user, user);
+    assert.equal(notified, user.raw);
+});
+
+test('QR login is the default, renders refreshed URLs locally, reports scanning, and avoids duplicate login notifications', async () => {
+    const ui = view(), urls = [], expiries = [];
+    const user = {id: 42};
+    let scanned = 0, cleared = 0, notified = 0;
+    ui.qrCode = (url, expires) => {urls.push(url); expiries.push(expires.getTime());};
+    ui.qrScanned = () => {scanned++;}; ui.qrCleared = () => {cleared++;};
+    const client = /** @type {any} */ ({
+        async getMe() {throw {text: 'AUTH_KEY_UNREGISTERED'};},
+        async signInQr(options) {
+            assert.ok(options.abortSignal instanceof AbortSignal);
+            assert.equal(typeof options.onQrScanned, 'function');
+            options.onUrlUpdated('tg://login?token=secret-first', new Date(1000));
+            options.onQrScanned();
+            options.onUrlUpdated('tg://login?token=secret-refreshed', new Date(2000));
+            return user;
+        },
+        async notifyLoggedIn() {notified++;},
+    });
+    await authorize(client, {phone: ''}, ui);
+    assert.deepEqual(urls, ['tg://login?token=secret-first', 'tg://login?token=secret-refreshed']);
+    assert.deepEqual(expiries, [1000, 2000]);
+    assert.equal(scanned, 1); assert.equal(cleared, 1); assert.equal(notified, 0);
+    assert.deepEqual(ui.steps, []); assert.equal(ui.user, user);
+});
+
+test('QR login retries 2FA through the same mtcute QR flow', async () => {
+    const ui = view({password: ['wrong', 'correct']});
+    const user = {id: 43};
+    let checks = 0;
+    const client = /** @type {any} */ ({
+        async getMe() {throw {text: 'AUTH_KEY_UNREGISTERED'};},
+        async signInQr(options) {
+            assert.equal(await options.password(), 'wrong');
+            await options.invalidPasswordCallback();
+            assert.equal(await options.password(), 'correct');
+            return user;
+        },
+        async notifyLoggedIn() {checks++;},
+    });
+    ui.qrPassword = () => {};
+    await authorize(client, {phone: ''}, ui);
+    assert.deepEqual(ui.steps, ['password', 'password']);
+    assert.equal(checks, 0); assert.equal(ui.user, user);
+});
+
+test('switching from QR to phone clears the QR and continues on the same client', async () => {
+    const ui = view({phone: ['+491234567890'], code: ['12345']});
+    const user = {id: 44};
+    let switchMethod, sent = 0, cleared = 0;
+    ui.setMethodSwitch = callback => {switchMethod = callback;};
+    ui.qrCode = () => {};
+    ui.qrCleared = () => {cleared++;};
+    const client = /** @type {any} */ ({
+        async getMe() {throw {text: 'AUTH_KEY_UNREGISTERED'};},
+        async signInQr(options) {
+            options.onUrlUpdated('tg://login?token=secret', new Date(Date.now() + 30000));
+            switchMethod();
+            if (options.abortSignal.aborted) throw options.abortSignal.reason;
+        },
+        async sendCode({phone}) {sent++; assert.equal(phone, '+491234567890'); return {type: 'sms', nextType: 'none', timeout: 0, phoneCodeHash: 'phone-hash'};},
+        async signIn({phoneCodeHash}) {assert.equal(phoneCodeHash, 'phone-hash'); return user;},
+    });
+    await authorize(client, {phone: ''}, ui);
+    assert.equal(sent, 1); assert.equal(cleared, 1); assert.equal(ui.user, user);
+    assert.deepEqual(ui.steps, ['phone', 'code']);
 });
 
 test('delivery metadata and resend use the newest SentCode hash for sign in', async () => {
     const ui = view({phone: ['+491234567890'], code: ['12345']});
+    choosePhone(ui);
     const hashes = [];
     const user = {id: 42};
     let resendOperation;
@@ -60,6 +135,7 @@ test('delivery metadata and resend use the newest SentCode hash for sign in', as
 
 test('invalid and expired codes provide distinct feedback and retain the challenge', async () => {
     const ui = view({phone: ['+491234567890'], code: ['11111', '22222', '33333']});
+    choosePhone(ui);
     const errors = ['PHONE_CODE_INVALID', 'PHONE_CODE_EXPIRED'];
     let signIns = 0;
     const client = /** @type {any} */ ({
@@ -82,6 +158,7 @@ test('invalid and expired codes provide distinct feedback and retain the challen
 
 test('invalid challenge hash requires a user-requested fresh sendCode and replaces the hash', async () => {
     const ui = view({phone: ['+491234567890'], code: ['11111', '22222']});
+    choosePhone(ui);
     let sends = 0, signs = 0, request;
     const client = /** @type {any} */ ({
         async getMe() { throw {text: 'AUTH_KEY_UNREGISTERED'}; },
@@ -124,6 +201,7 @@ test('2FA remains available for existing and newly authorized sessions', async (
 
 test('unsupported email setup is explicit', async () => {
     const ui = view({phone: ['+491234567890']});
+    choosePhone(ui);
     const client = /** @type {any} */ ({
         async getMe() { throw {text: 'AUTH_KEY_UNREGISTERED'}; },
         async sendCode() { return {type: 'email_required', nextType: 'none', timeout: 0, phoneCodeHash: 'email-hash'}; },
@@ -134,6 +212,7 @@ test('unsupported email setup is explicit', async () => {
 
 test('unknown Telegram delivery types fail before asking for a code', async () => {
     const ui = view({phone: ['+491234567890']});
+    choosePhone(ui);
     const client = /** @type {any} */ ({
         async getMe() { throw {text: 'AUTH_KEY_UNREGISTERED'}; },
         async sendCode() { return {type: 'new_method', nextType: 'none', timeout: 0, phoneCodeHash: 'private-hash'}; },
@@ -147,6 +226,7 @@ test('unknown Telegram delivery types fail before asking for a code', async () =
 
 test('rate limits are reported without retrying', async () => {
     const ui = view({phone: ['+491234567890'], code: ['11111']});
+    choosePhone(ui);
     let resends = 0, rate = 0;
     const client = /** @type {any} */ ({
         async getMe() { throw {text: 'AUTH_KEY_UNREGISTERED'}; },

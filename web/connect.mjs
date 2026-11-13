@@ -66,10 +66,11 @@ export async function connect({session, config, ui, locks = globalThis.navigator
             // Racing the whole flow covers library calls and any pending human input.
             const callbacks = {
                 ...ui,
-                ask: async (step, initial) => {
+                allowInteractive: !silent,
+                ask: async (step, initial, challengeSignal) => {
                     log('auth: challenge_requested', {challenge: step});
                     if (silent) throw failure('telegram_challenge_unsupported');
-                    return ui.ask(step, initial);
+                    return ui.ask(step, initial, challengeSignal);
                 },
             };
             log('auth: starting', {mode: silent ? 'session_restore' : 'interactive'});

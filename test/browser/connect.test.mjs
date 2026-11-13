@@ -14,7 +14,7 @@ function fixture() {
         try {return await callback({});} finally {owned = false; actions.push('unlock');}
     }};
     const session = {isReady: () => attached, attach: () => {attached = true; actions.push('attach');}, detach: () => {attached = false; actions.push('detach');}};
-    const client = {getMe: async () => {actions.push('authorize'); return {id: 123};}, destroy: async () => {assert.equal(owned, true); actions.push('destroy');}};
+    const client = {getMe: async () => {actions.push('authorize'); return {id: 123};}, notifyLoggedIn: async () => {}, destroy: async () => {assert.equal(owned, true); actions.push('destroy');}};
     const ui = {ask: async () => '', status: () => {}, feedback: () => {}, connected: () => {actions.push('identity');}};
     const options = /** @type {*} */ ({locks, session, config: {apiId: 1, apiHash: 'generated-config-marker', phone: ''}, ui, createClient: async () => client,
         diagnostic: (stage, details, level) => diagnostics.push({stage, details, level})});
@@ -29,6 +29,23 @@ test('browser declaration stays declarative and setup keeps lock through authori
     assert.equal(f.owned(), true); assert.equal(f.session.isReady(), true);
     await handle.close(); await handle.close();
     assert.deepEqual(f.actions, ['lock', 'authorize', 'identity', 'attach', 'detach', 'destroy', 'unlock']);
+});
+
+test('QR authorization attaches the authorized user on the existing client and keeps token data out of diagnostics', async () => {
+    const f = fixture(), user = {id: 321};
+    const url = 'tg://login?token=private-qr-token-marker';
+    f.client.getMe = async () => {throw {text: 'AUTH_KEY_UNREGISTERED'};};
+    f.client.signInQr = async options => {
+        options.onUrlUpdated(url, new Date(Date.now() + 30000));
+        options.onQrScanned();
+        return user;
+    };
+    f.options.ui.qrCode = value => {assert.equal(value, url);};
+    const connection = await connect(f.options);
+    assert.equal(f.session.isReady(), true);
+    assert.ok(f.actions.includes('attach'));
+    assert.equal(JSON.stringify(f.diagnostics).includes('private-qr-token-marker'), false);
+    await connection.close();
 });
 
 test('contending tab cannot construct a Telegram client or replace an active session', async () => {
@@ -89,6 +106,8 @@ test('cancelling a pending human challenge destroys client before unlocking, per
     let requested;
     const phoneRequested = new Promise(resolve => {requested = resolve;});
     f.options.ui.ask = () => {requested(); return new Promise(() => {});};
+    let selectedPhone = false;
+    f.options.ui.setMethodSwitch = callback => {if (callback && !selectedPhone) {selectedPhone = true; callback();}};
     f.client.getMe = async () => {throw {text:'AUTH_KEY_UNREGISTERED'};};
     const pending = connect({...f.options, signal: controller.signal});
     await phoneRequested; controller.abort();

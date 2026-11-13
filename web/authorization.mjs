@@ -2,12 +2,13 @@
 import {isSupportedDeliveryType} from './CodeDelivery.mjs';
 
 /** @typedef {{type: string, nextType: string, timeout: number, beginning?: string}} CodeChallenge */
+/** @typedef {'qr' | 'phone'} LoginMethod */
 
 /**
- * Restore an existing session, or run the interactive login flow using the current SentCode state.
+ * Restore an existing session, or authorize with QR by default and phone as an alternative.
  * @param {import('@mtcute/web').TelegramClient} client
  * @param {{phone: string}} config
- * @param {{ask: (step: string, initial?: string) => Promise<string>, status: (message: string) => void, feedback: (message: string) => void, connected: (user: any) => void, codeChallenge?: (challenge: CodeChallenge, resend: () => Promise<void>, requestNew: () => Promise<void>) => void, codeWorking?: (working: boolean) => void, codeInvalidated?: (requestNew: () => Promise<void>) => void, challengeUnsupported?: (message: string) => void, rateLimited?: (seconds: number) => void}} ui
+ * @param {{ask: (step: string, initial?: string, signal?: AbortSignal) => Promise<string>, status: (message: string) => void, feedback: (message: string) => void, connected: (user: any) => void, allowInteractive?: boolean, codeChallenge?: (challenge: CodeChallenge, resend: () => Promise<void>, requestNew: () => Promise<void>) => void, codeWorking?: (working: boolean) => void, codeInvalidated?: (requestNew: () => Promise<void>) => void, challengeUnsupported?: (message: string) => void, rateLimited?: (seconds: number) => void, setMethodSwitch?: (callback: (() => void) | null) => void, qrStarted?: () => void, qrCode?: (url: string, expires: Date) => Promise<void> | void, qrScanned?: () => void, qrCleared?: () => void, qrPassword?: () => void}} ui
  * @param {AbortSignal} [signal]
  */
 export async function authorize(client, config, ui, signal) {
@@ -29,30 +30,96 @@ export async function authorize(client, config, ui, signal) {
     }
     if (user) {
         signal?.throwIfAborted();
+        await client.notifyLoggedIn(user.raw);
+        signal?.throwIfAborted();
         ui.status('Retrieving current Telegram user…');
         ui.connected(user);
         return;
     }
+    if (ui.allowInteractive === false && !needsPassword) throw Object.assign(new Error('No authorized Telegram session is available.'), {text: 'AUTH_KEY_UNREGISTERED'});
 
-    let phone;
-    /** @type {import('@mtcute/web').SentCode | undefined} */ let sentCode;
-    if (!needsPassword) {
-        phone = (await ui.ask('phone', config.phone)).trim();
-        signal?.throwIfAborted();
+    /** @type {LoginMethod} */ let method = 'qr';
+    while (!user && !needsPassword) {
+        const currentMethod = method;
+        const attempt = new AbortController();
+        const onAbort = () => attempt.abort(signal?.reason);
+        signal?.addEventListener('abort', onAbort, {once: true});
+        const switchTo = /** @type {LoginMethod} */ (currentMethod === 'qr' ? 'phone' : 'qr');
+        ui.setMethodSwitch?.(() => attempt.abort(Object.assign(new Error('Login method changed.'), {text: 'AUTH_METHOD_SWITCHED'})));
         try {
-            const response = await client.sendCode({phone, abortSignal: signal});
-            if ('phoneCodeHash' in response) sentCode = response;
-            else {
-                ui.status('Retrieving current Telegram user…');
-                ui.connected(response);
-                return;
+            attempt.signal.throwIfAborted();
+            if (currentMethod === 'qr') {
+                ui.qrStarted?.();
+                ui.status('Prepare to scan this QR code with Telegram on your phone.');
+                let rendering = Promise.resolve();
+                user = await client.signInQr({
+                    onUrlUpdated(url, expires) {
+                        rendering = Promise.resolve(ui.qrCode?.(url, expires));
+                        void rendering.catch(() => {
+                            if (!attempt.signal.aborted) attempt.abort(Object.assign(new Error('QR rendering failed.'), {text: 'QR_RENDER_FAILED'}));
+                        });
+                    },
+                    onQrScanned: () => ui.qrScanned?.(),
+                    password: async () => {
+                        ui.qrPassword?.();
+                        return ask(ui, 'password', undefined, attempt.signal);
+                    },
+                    invalidPasswordCallback: () => ui.feedback('Incorrect two-step verification password. Try again.'),
+                    abortSignal: attempt.signal,
+                });
+                await rendering;
+            } else {
+                ({user, needsPassword} = await authorizeByPhone(client, config, ui, attempt.signal));
             }
         } catch (error) {
-            if (errorCode(error) === 'SESSION_PASSWORD_NEEDED') needsPassword = true;
-            else {
-                if (floodWait(error) !== null) ui.feedback(errorMessage(error));
-                throw error;
+            if (errorCode(attempt.signal.reason) === 'AUTH_METHOD_SWITCHED') {
+                method = switchTo;
+                continue;
             }
+            if (errorCode(attempt.signal.reason) === 'QR_RENDER_FAILED') ui.feedback(errorMessage(attempt.signal.reason));
+            throw attempt.signal.aborted && attempt.signal.reason instanceof Error && errorCode(attempt.signal.reason) === 'QR_RENDER_FAILED'
+                ? attempt.signal.reason : error;
+        } finally {
+            signal?.removeEventListener('abort', onAbort);
+            ui.setMethodSwitch?.(null);
+            if (currentMethod === 'qr') ui.qrCleared?.();
+        }
+    }
+
+    if (needsPassword) {
+        for (;;) {
+            const password = await ask(ui, 'password', undefined, signal);
+            signal?.throwIfAborted();
+            try {
+                user = await client.checkPassword({password, abortSignal: signal});
+                break;
+            } catch (error) {
+                if (errorCode(error) !== 'PASSWORD_HASH_INVALID') throw error;
+                ui.feedback('Incorrect two-step verification password. Try again.');
+            }
+        }
+    }
+
+    signal?.throwIfAborted();
+    ui.status('Retrieving current Telegram user…');
+    ui.connected(user ?? await client.getMe());
+}
+
+/** @param {import('@mtcute/web').TelegramClient} client @param {{phone: string}} config @param {Parameters<typeof authorize>[2]} ui @param {AbortSignal} signal */
+async function authorizeByPhone(client, config, ui, signal) {
+    const phone = (await ask(ui, 'phone', config.phone, signal)).trim();
+    signal.throwIfAborted();
+    /** @type {import('@mtcute/web').SentCode | undefined} */ let sentCode;
+    let needsPassword = false;
+    try {
+        const response = await client.sendCode({phone, abortSignal: signal});
+        if ('phoneCodeHash' in response) sentCode = response;
+        else return {user: response, needsPassword: false};
+    } catch (error) {
+        if (errorCode(error) === 'SESSION_PASSWORD_NEEDED') needsPassword = true;
+        else {
+            if (floodWait(error) !== null) ui.feedback(errorMessage(error));
+            throw error;
         }
     }
 
@@ -84,11 +151,11 @@ export async function authorize(client, config, ui, signal) {
             ui.codeWorking?.(true);
             try {
                 const next = await client.resendCode({phone, phoneCodeHash: sentCode.phoneCodeHash, abortSignal: signal});
-                signal?.throwIfAborted();
+                signal.throwIfAborted();
                 if (!showChallenge(next)) return;
                 ui.feedback('Telegram accepted a request for a code using the next reported delivery method.');
             } catch (error) {
-                if (signal?.aborted) return;
+                if (signal.aborted) return;
                 rateLimit(error);
             } finally {
                 resendPending = false;
@@ -101,7 +168,7 @@ export async function authorize(client, config, ui, signal) {
             ui.codeWorking?.(true);
             try {
                 const next = await client.sendCode({phone, abortSignal: signal});
-                signal?.throwIfAborted();
+                signal.throwIfAborted();
                 if (!('phoneCodeHash' in next)) {
                     ui.connected(next);
                     return;
@@ -109,7 +176,7 @@ export async function authorize(client, config, ui, signal) {
                 if (!showChallenge(next)) return;
                 ui.feedback('Telegram accepted a request for a new code.');
             } catch (error) {
-                if (signal?.aborted) return;
+                if (signal.aborted) return;
                 rateLimit(error);
             } finally {
                 resendPending = false;
@@ -120,15 +187,15 @@ export async function authorize(client, config, ui, signal) {
         ui.status('Enter the code for the delivery method shown below. Telegram accepted the request; delivery is not confirmed.');
 
         for (;;) {
-            const code = (await ui.ask('code')).trim();
-            signal?.throwIfAborted();
+            const code = (await ask(ui, 'code', undefined, signal)).trim();
+            signal.throwIfAborted();
             try {
                 if (!sentCode) throw Object.assign(new Error('Telegram challenge is no longer valid.'), {text: 'PHONE_CODE_HASH_INVALID'});
-                user = await client.signIn({phone, phoneCodeHash: sentCode.phoneCodeHash, phoneCode: code, abortSignal: signal});
-                break;
+                const user = await client.signIn({phone, phoneCodeHash: sentCode.phoneCodeHash, phoneCode: code, abortSignal: signal});
+                return {user, needsPassword: false};
             } catch (error) {
                 const code = errorCode(error);
-                if (code === 'SESSION_PASSWORD_NEEDED') { needsPassword = true; break; }
+                if (code === 'SESSION_PASSWORD_NEEDED') {needsPassword = true; break;}
                 if (code === 'PHONE_CODE_INVALID') {
                     ui.feedback('That code is incorrect. Try again with the current Telegram challenge.');
                     continue;
@@ -151,24 +218,19 @@ export async function authorize(client, config, ui, signal) {
             }
         }
     }
+    return {user: undefined, needsPassword};
+}
 
-    if (needsPassword) {
-        for (;;) {
-            const password = await ui.ask('password');
-            signal?.throwIfAborted();
-            try {
-                user = await client.checkPassword({password, abortSignal: signal});
-                break;
-            } catch (error) {
-                if (errorCode(error) !== 'PASSWORD_HASH_INVALID') throw error;
-                ui.feedback('Incorrect two-step verification password. Try again.');
-            }
-        }
-    }
-
+/** @param {Parameters<typeof authorize>[2]} ui @param {string} step @param {string | undefined} initial @param {AbortSignal | undefined} signal */
+function ask(ui, step, initial, signal) {
     signal?.throwIfAborted();
-    ui.status('Retrieving current Telegram user…');
-    ui.connected(user ?? await client.getMe());
+    const pending = ui.ask(step, initial, signal);
+    if (!signal) return pending;
+    return new Promise((resolve, reject) => {
+        const onAbort = () => {signal.removeEventListener('abort', onAbort); reject(signal.reason ?? new Error('Authorization cancelled.'));};
+        signal.addEventListener('abort', onAbort, {once: true});
+        pending.then(value => {signal.removeEventListener('abort', onAbort); resolve(value);}, error => {signal.removeEventListener('abort', onAbort); reject(error);});
+    });
 }
 
 /** @param {import('@mtcute/web').SentCode} sentCode @param {Parameters<typeof authorize>[2]} ui */
@@ -202,8 +264,10 @@ function floodWait(error) {
 export function errorMessage(error) {
     const code = errorCode(error);
     const messages = {
-        EMAIL_SETUP_REQUIRED: 'Telegram requires email login setup. This setup does not implement that challenge.',
+        EMAIL_SETUP_REQUIRED: 'Telegram email login setup is unsupported.',
         UNSUPPORTED_CODE_DELIVERY: 'Telegram selected a code delivery method this setup does not support. No code entry was requested.',
+        AUTH_METHOD_SWITCHED: 'Login method changed.',
+        QR_RENDER_FAILED: 'The Telegram QR code could not be rendered in this browser.',
         PHONE_NUMBER_INVALID: 'Telegram rejected the phone number.',
         PHONE_NUMBER_BANNED: 'Telegram has banned this phone number.',
         API_ID_INVALID: 'Telegram rejected the application credentials.',
