@@ -23,6 +23,11 @@ export function deliveryDescription(challenge) {
     return `Telegram accepted a code request for ${method}; delivery is not confirmed.${beginning}${nextText}`;
 }
 
+/** @param {string} type */
+export function isSupportedDeliveryType(type) {
+    return Object.hasOwn(METHODS, type);
+}
+
 /** @param {{deadline: number | null, now: number}} options */
 export function countdownSeconds({deadline, now}) {
     return Math.max(0, Math.ceil(((deadline ?? now) - now) / 1000));

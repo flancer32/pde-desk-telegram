@@ -1,4 +1,5 @@
 // @ts-check
+import {isSupportedDeliveryType} from './CodeDelivery.mjs';
 
 /** @typedef {{type: string, nextType: string, timeout: number, beginning?: string}} CodeChallenge */
 
@@ -6,7 +7,7 @@
  * Restore an existing session, or run the interactive login flow using the current SentCode state.
  * @param {import('@mtcute/web').TelegramClient} client
  * @param {{phone: string}} config
- * @param {{ask: (step: string, initial?: string) => Promise<string>, status: (message: string) => void, feedback: (message: string) => void, connected: (user: any) => void, codeChallenge?: (challenge: CodeChallenge, resend: () => Promise<void>, requestNew: () => Promise<void>) => void, codeWorking?: (working: boolean) => void, codeInvalidated?: (requestNew: () => Promise<void>) => void, rateLimited?: (seconds: number) => void}} ui
+ * @param {{ask: (step: string, initial?: string) => Promise<string>, status: (message: string) => void, feedback: (message: string) => void, connected: (user: any) => void, codeChallenge?: (challenge: CodeChallenge, resend: () => Promise<void>, requestNew: () => Promise<void>) => void, codeWorking?: (working: boolean) => void, codeInvalidated?: (requestNew: () => Promise<void>) => void, challengeUnsupported?: (message: string) => void, rateLimited?: (seconds: number) => void}} ui
  * @param {AbortSignal} [signal]
  */
 export async function authorize(client, config, ui, signal) {
@@ -56,19 +57,21 @@ export async function authorize(client, config, ui, signal) {
     }
 
     if (sentCode) {
-        if (sentCode.type === 'email_required') {
-            throw Object.assign(new Error('Unsupported Telegram email setup challenge.'), {text: 'EMAIL_SETUP_REQUIRED'});
-        }
+        assertSupportedChallenge(sentCode, ui);
         let resendPending = false;
         /** @param {import('@mtcute/web').SentCode} next */
         const showChallenge = next => {
-            sentCode = next;
-            if (next.type === 'email_required') {
-                throw Object.assign(new Error('Unsupported Telegram email setup challenge.'), {text: 'EMAIL_SETUP_REQUIRED'});
+            if (next.type === 'email_required' || !isSupportedDeliveryType(next.type)) {
+                const error = unsupportedChallengeError(next.type);
+                sentCode = undefined;
+                ui.challengeUnsupported?.(errorMessage(error));
+                return false;
             }
+            sentCode = next;
             /** @type {CodeChallenge} */ const metadata = {type: next.type, nextType: next.nextType, timeout: next.timeout};
             if (typeof next.beginning === 'string') metadata.beginning = next.beginning;
             ui.codeChallenge?.(metadata, resend, requestNew);
+            return true;
         };
         const rateLimit = error => {
             const seconds = floodWait(error);
@@ -82,7 +85,7 @@ export async function authorize(client, config, ui, signal) {
             try {
                 const next = await client.resendCode({phone, phoneCodeHash: sentCode.phoneCodeHash, abortSignal: signal});
                 signal?.throwIfAborted();
-                showChallenge(next);
+                if (!showChallenge(next)) return;
                 ui.feedback('Telegram accepted a request for a code using the next reported delivery method.');
             } catch (error) {
                 if (signal?.aborted) return;
@@ -103,7 +106,7 @@ export async function authorize(client, config, ui, signal) {
                     ui.connected(next);
                     return;
                 }
-                showChallenge(next);
+                if (!showChallenge(next)) return;
                 ui.feedback('Telegram accepted a request for a new code.');
             } catch (error) {
                 if (signal?.aborted) return;
@@ -168,6 +171,21 @@ export async function authorize(client, config, ui, signal) {
     ui.connected(user ?? await client.getMe());
 }
 
+/** @param {import('@mtcute/web').SentCode} sentCode @param {Parameters<typeof authorize>[2]} ui */
+function assertSupportedChallenge(sentCode, ui) {
+    if (sentCode.type === 'email_required' || !isSupportedDeliveryType(sentCode.type)) {
+        const error = unsupportedChallengeError(sentCode.type);
+        ui.feedback(errorMessage(error));
+        throw error;
+    }
+}
+
+/** @param {string} type */
+function unsupportedChallengeError(type) {
+    if (type === 'email_required') return Object.assign(new Error('Telegram email login setup is unsupported.'), {text: 'EMAIL_SETUP_REQUIRED'});
+    return Object.assign(new Error('Telegram selected an unsupported code delivery method.'), {text: 'UNSUPPORTED_CODE_DELIVERY'});
+}
+
 /** @param {unknown} error @returns {string | undefined} */
 function errorCode(error) {
     return error && typeof error === 'object' && 'text' in error && typeof error.text === 'string' ? error.text : undefined;
@@ -185,6 +203,7 @@ export function errorMessage(error) {
     const code = errorCode(error);
     const messages = {
         EMAIL_SETUP_REQUIRED: 'Telegram requires email login setup. This setup does not implement that challenge.',
+        UNSUPPORTED_CODE_DELIVERY: 'Telegram selected a code delivery method this setup does not support. No code entry was requested.',
         PHONE_NUMBER_INVALID: 'Telegram rejected the phone number.',
         PHONE_NUMBER_BANNED: 'Telegram has banned this phone number.',
         API_ID_INVALID: 'Telegram rejected the application credentials.',

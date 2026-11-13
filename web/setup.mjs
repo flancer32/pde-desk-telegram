@@ -170,6 +170,7 @@ export async function createSetup({root, container, open = connect}) {
             resendCode = null; requestNewCode = requestNew; resendAvailable = false; resendButton.hidden = true;
             newCodeButton.hidden = false; newCodeButton.disabled = codeWorking;
         },
+        /** @param {string} message */ challengeUnsupported(message) {feedback.textContent = message; endChallenge();},
         /** @param {number} seconds */ rateLimited(seconds) {
             if (seconds > 0) rateLimitDeadline = Math.max(rateLimitDeadline, Date.now() + seconds * 1000);
             updateResend();

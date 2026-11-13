@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {authorize, errorMessage} from '../../web/authorization.mjs';
-import {countdownSeconds, deliveryDescription, resendAvailability} from '../../web/CodeDelivery.mjs';
+import {countdownSeconds, deliveryDescription, isSupportedDeliveryType, resendAvailability} from '../../web/CodeDelivery.mjs';
 
 function view(answers = {}) {
     const steps = [], statuses = [], feedbacks = [], challenges = [];
@@ -130,6 +130,19 @@ test('unsupported email setup is explicit', async () => {
     });
     await assert.rejects(authorize(client, {phone: ''}, ui), error => /email login setup/.test(errorMessage(error)));
     assert.deepEqual(ui.steps, ['phone']);
+});
+
+test('unknown Telegram delivery types fail before asking for a code', async () => {
+    const ui = view({phone: ['+491234567890']});
+    const client = /** @type {any} */ ({
+        async getMe() { throw {text: 'AUTH_KEY_UNREGISTERED'}; },
+        async sendCode() { return {type: 'new_method', nextType: 'none', timeout: 0, phoneCodeHash: 'private-hash'}; },
+    });
+    await assert.rejects(authorize(client, {phone: ''}, ui), error => /does not support/.test(errorMessage(error)));
+    assert.deepEqual(ui.steps, ['phone']);
+    assert.ok(ui.feedbacks.some(value => /No code entry was requested/.test(value)));
+    assert.equal(isSupportedDeliveryType('sms'), true);
+    assert.equal(isSupportedDeliveryType('new_method'), false);
 });
 
 test('rate limits are reported without retrying', async () => {
