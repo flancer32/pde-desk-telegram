@@ -2,9 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {connect} from '../../web/connect.mjs';
 import * as init from '../../web/init.mjs';
+import {createDiagnostic} from '../../web/diagnostics.mjs';
 
 function fixture() {
-    const actions = [];
+    const actions = [], diagnostics = [];
     let owned = false, attached = false;
     const locks = {async request(name, options, callback) {
         assert.equal(name, 'pde-telegram-desk'); assert.deepEqual(options, {ifAvailable: true});
@@ -15,8 +16,9 @@ function fixture() {
     const session = {isReady: () => attached, attach: () => {attached = true; actions.push('attach');}, detach: () => {attached = false; actions.push('detach');}};
     const client = {start: async () => {actions.push('authorize');}, getMe: async () => ({id: 123}), destroy: async () => {assert.equal(owned, true); actions.push('destroy');}};
     const ui = {ask: async () => '', status: () => {}, feedback: () => {}, connected: () => {actions.push('identity');}};
-    const options = /** @type {*} */ ({locks, session, config: {apiId: 1, apiHash: 'generated-config-marker', phone: ''}, ui, createClient: async () => client});
-    return {actions, session, client, options, owned: () => owned};
+    const options = /** @type {*} */ ({locks, session, config: {apiId: 1, apiHash: 'generated-config-marker', phone: ''}, ui, createClient: async () => client,
+        diagnostic: (stage, details, level) => diagnostics.push({stage, details, level})});
+    return {actions, diagnostics, session, client, options, owned: () => owned};
 }
 
 test('browser declaration stays declarative and setup keeps lock through authorized lifetime/teardown', async () => {
@@ -53,6 +55,23 @@ test('missing locks refuses setup without a client; teardown failures remain san
     const handle = await connect(f.options);
     await assert.rejects(handle.close(), (/** @type {*} */ error) => error.code === 'unavailable' && !error.message.includes('marker'));
     assert.equal(f.owned(), false); assert.equal(f.session.isReady(), false);
+});
+
+test('failed client initialization reports its stage and safe category without credential or provider data', async () => {
+    const f = fixture();
+    const phone = '+491234567890';
+    const consoleOutput = [];
+    const capture = /** @type {Console} */ (/** @type {unknown} */ ({
+        info: (...args) => consoleOutput.push(args), warn: (...args) => consoleOutput.push(args), error: (...args) => consoleOutput.push(args),
+    }));
+    f.options.diagnostic = createDiagnostic('attempt-test', 0, capture);
+    f.options.createClient = async () => {throw new Error(`provider ${f.options.config.apiHash} ${phone} private-response-marker`);};
+    await assert.rejects(connect(f.options), {code: 'unavailable'});
+    const output = JSON.stringify(consoleOutput);
+    assert.ok(consoleOutput.some(([prefix, record]) => prefix === '[TelegramDesk] client: creation_failed'
+        && record.attempt === 'attempt-test' && record.category === 'client_construction_failed' && record.errorClass === 'Error'));
+    assert.ok(consoleOutput.some(([prefix]) => prefix === '[TelegramDesk] connect: failed'));
+    for (const secret of [f.options.config.apiHash, phone, 'private-response-marker']) assert.equal(output.includes(secret), false);
 });
 
 test('saved-session restoration does not prompt for a phone number when Telegram session is no longer authorized',async()=>{

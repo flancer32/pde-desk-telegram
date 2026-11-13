@@ -1,7 +1,10 @@
 import {adapter, session, createSetup} from './resource.mjs';
+import {createDiagnostic, safeErrorSummary} from './diagnostics.mjs';
 export const adapters = [adapter];
 export const defaultExposition = ['get_me'];
 export const presentation = {mount({document, container, capabilities, route:initialRoute, ready}) {
+    const startup = createDiagnostic('startup');
+    startup('resource-ui: initializing');
     if (typeof ready !== 'function') throw Error('Desk loading readiness callback is unavailable');
     if (!capabilities || typeof capabilities.readLocalInstallation !== 'function')
         throw Error('Desk infrastructure capabilities are unavailable');
@@ -630,10 +633,15 @@ export const presentation = {mount({document, container, capabilities, route:ini
 
     content.append(about, dashboardPage, connectPage, settingsPage, monitorPage);
     container.replaceChildren(header, nav, content);
+    startup('setup: mounting');
     void createSetup({root:setupRoot,container:{get:async token=>{
         if (token==='Pde_Desk_Telegram_Session$') return session;
         throw new Error('Unavailable Resource dependency');
-    }}}).catch(() => {connectStatus.textContent='Telegram setup is unavailable in this browser context.';});
+    }}}).then(() => startup('setup: initialized')).catch(error => {
+        const summary = safeErrorSummary(error);
+        startup('setup: initialization_failed', {category: summary.code, errorClass: summary.errorClass}, 'error');
+        connectStatus.textContent='Telegram setup is unavailable in this browser context.';
+    });
 
     const mounted = {render({route}) {
         for (const link of nav.querySelectorAll('a[data-desk-route]')) {

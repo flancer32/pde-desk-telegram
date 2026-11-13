@@ -1,5 +1,6 @@
 // @ts-check
 import {authorize} from './authorization.mjs';
+import {createAttemptId, createDiagnostic, safeCode, safeErrorSummary} from './diagnostics.mjs';
 
 /** @typedef {{close: () => Promise<void>, logout: () => Promise<void>}} Connection */
 /**
@@ -11,14 +12,26 @@ import {authorize} from './authorization.mjs';
  * @param {LockManager} [options.locks]
  * @param {AbortSignal} [options.signal]
  * @param {boolean} [options.silent] Do not prompt for new credentials during restoration.
- * @param {(config: {apiId: number, apiHash: string}) => Promise<import('@mtcute/web').TelegramClient>} [options.createClient]
+ * @param {(config: {apiId: number, apiHash: string}, diagnostic?: (stage: string, details?: Record<string, string | number | boolean | undefined>, level?: 'info'|'warn'|'error') => void) => Promise<import('@mtcute/web').TelegramClient>} [options.createClient]
+ * @param {(stage: string, details?: Record<string, string | number | boolean | undefined>, level?: 'info'|'warn'|'error') => void} [options.diagnostic]
+ * @param {string} [options.attempt]
  * @returns {Promise<Connection>}
  */
-export async function connect({session, config, ui, locks = globalThis.navigator?.locks, signal, silent = false, createClient = browserClient}) {
+export async function connect({session, config, ui, locks = globalThis.navigator?.locks, signal, silent = false, createClient = browserClient,
+    diagnostic, attempt = createAttemptId()}) {
+    const log = diagnostic ?? createDiagnostic(attempt);
     /** @param {string} [code] */
-    const failure = (code = 'unavailable') => Object.assign(new Error('Telegram browser setup unavailable.'), {code});
-    if (!locks || session.isReady()) throw failure();
-    if (signal?.aborted) throw failure('cancelled');
+    const failure = (code = 'unavailable') => Object.assign(new Error('Telegram browser setup unavailable.'), {code: safeCode(code)});
+    const logError = (stage, error, code = undefined) => {
+        const summary = safeErrorSummary(error);
+        const fallback = stage === 'auth: failed' ? 'authorization_failed'
+            : stage === 'connect: failed' ? 'connection_failed' : 'unknown';
+        log(stage, {category: code ?? (summary.code === 'unknown' ? fallback : summary.code), errorClass: summary.errorClass}, 'error');
+    };
+    log('lock: checking', {available: Boolean(locks)});
+    if (!locks) { log('lock: unavailable', {category: 'lock_unavailable'}, 'warn'); throw failure(); }
+    if (session.isReady()) { log('lock: refused', {category: 'session_already_attached'}, 'warn'); throw failure(); }
+    if (signal?.aborted) { log('connect: cancelled', {category: 'cancelled'}, 'warn'); throw failure('cancelled'); }
     /** @type {(value: Connection) => void} */ let resolveReady;
     /** @type {(error: Error) => void} */ let rejectReady;
     const ready = new Promise((resolve, reject) => {resolveReady = resolve; rejectReady = reject;});
@@ -30,30 +43,54 @@ export async function connect({session, config, ui, locks = globalThis.navigator
     void cancelled.catch(() => {});
     let attached = false;
     const cancel = () => {
+        log('connect: cancelled', {category: 'cancelled'}, 'warn');
         controller.abort();
         if (attached) {session.detach(); attached = false;}
         release(); rejectCancelled(failure('cancelled'));
     };
     signal?.addEventListener('abort', cancel, {once: true});
+    log('lock: requesting');
     const task = locks.request('pde-telegram-desk', {ifAvailable: true}, async lock => {
-        if (!lock) throw failure();
+        if (!lock) { log('lock: unavailable', {category: 'lock_unavailable'}, 'warn'); throw failure(); }
+        log('lock: acquired');
         /** @type {import('@mtcute/web').TelegramClient | undefined} */ let client;
         try {
             if (controller.signal.aborted) throw failure('cancelled');
-            client = await createClient(config);
+            log('client: creating');
+            try {client = await createClient(config, log);} catch (error) {
+                logError('client: creation_failed', error, safeErrorSummary(error).code === 'unknown' ? 'client_construction_failed' : undefined);
+                throw failure();
+            }
+            log('client: created');
             controller.signal.throwIfAborted();
             // Racing the whole flow covers library calls and any pending human input.
-            const callbacks = silent ? {...ui,ask:async()=>{throw failure('unavailable');}} : ui;
-            await Promise.race([authorize(client, config, callbacks, controller.signal), cancelled]);
+            const callbacks = {
+                ...ui,
+                ask: async (step, initial) => {
+                    log('auth: challenge_requested', {challenge: step});
+                    if (silent) throw failure('telegram_challenge_unsupported');
+                    return ui.ask(step, initial);
+                },
+            };
+            log('auth: starting', {mode: silent ? 'session_restore' : 'interactive'});
+            try {await Promise.race([authorize(client, config, callbacks, controller.signal), cancelled]);} catch (error) {
+                logError('auth: failed', error, controller.signal.aborted ? 'cancelled' : undefined);
+                throw failure(controller.signal.aborted ? 'cancelled' : 'unavailable');
+            }
             controller.signal.throwIfAborted();
-            session.attach(client); attached = true;
+            try {session.attach(client); attached = true;} catch (error) {
+                logError('session: attach_failed', error, 'session_attach_failed');
+                throw failure();
+            }
+            log('connect: established', {session: 'attached'});
             let closing = false;
             /** @returns {Promise<void>} */
             const close = async () => {
                 closing = true;
                 if (attached) {session.detach(); attached = false;}
                 release(); rejectCancelled(failure('cancelled'));
-                try {await task;} catch {throw failure();}
+                try {await task;} catch (error) {logError('connect: close_failed', error, 'connection_closed'); throw failure();}
+                log('connect: closed', {category: 'connection_closed'});
             };
             resolveReady(Object.freeze({close, async logout() {
                 if (closing || !client || !attached) throw failure();
@@ -68,18 +105,33 @@ export async function connect({session, config, ui, locks = globalThis.navigator
             await client?.destroy();
         }
     });
-    void task.catch(() => rejectReady(failure(controller.signal.aborted ? 'cancelled' : 'unavailable')))
+    void task.catch(error => {
+        if (!controller.signal.aborted) logError('connect: failed', error,
+            safeErrorSummary(error).code === 'unknown' ? 'unknown' : undefined);
+        rejectReady(failure(controller.signal.aborted ? 'cancelled' : 'unavailable'));
+    })
         .finally(() => signal?.removeEventListener('abort', cancel));
     return ready;
 }
 
-/** @param {{apiId: number, apiHash: string}} config @returns {Promise<import('@mtcute/web').TelegramClient>} */
-async function browserClient(config) {
-    if (!globalThis.crypto?.subtle || !globalThis.indexedDB) throw new Error('Browser APIs unavailable.');
+/** @param {{apiId: number, apiHash: string}} config @param {(stage: string, details?: Record<string, string | number | boolean | undefined>, level?: 'info'|'warn'|'error') => void} [diagnostic] @returns {Promise<import('@mtcute/web').TelegramClient>} */
+async function browserClient(config, diagnostic) {
+    if (!globalThis.crypto?.subtle || !globalThis.indexedDB) throw Object.assign(new Error('Browser APIs unavailable.'), {code: 'browser_api_unavailable'});
     if (!Number.isSafeInteger(config.apiId) || config.apiId <= 0 || !/^[a-f0-9]{32}$/i.test(config.apiHash))
-        throw new Error('Application configuration invalid.');
+        throw Object.assign(new Error('Application configuration invalid.'), {code: 'invalid_credentials'});
     const bundle='./Mtcute.mjs';
-    const {TelegramClient} = await import(bundle);
-    return /** @type {import('@mtcute/web').TelegramClient} */ (/** @type {unknown} */ (new TelegramClient({apiId: config.apiId, apiHash: config.apiHash,
-        storage: 'pde-telegram-desk', disableUpdates: true, logLevel: 0})));
+    diagnostic?.('mtcute: importing');
+    let TelegramClient;
+    try {({TelegramClient} = await import(bundle));} catch (error) {
+        diagnostic?.('mtcute: import_failed', {category: 'module_import_failed', errorClass: safeErrorSummary(error).errorClass}, 'error');
+        throw Object.assign(new Error('Telegram browser module could not be loaded.'), {code: 'module_import_failed'});
+    }
+    diagnostic?.('mtcute: imported');
+    try {
+        return /** @type {import('@mtcute/web').TelegramClient} */ (/** @type {unknown} */ (new TelegramClient({apiId: config.apiId, apiHash: config.apiHash,
+            storage: 'pde-telegram-desk', disableUpdates: true, logLevel: 0})));
+    } catch (error) {
+        diagnostic?.('client: construction_failed', {category: 'client_construction_failed', errorClass: safeErrorSummary(error).errorClass}, 'error');
+        throw Object.assign(new Error('Telegram browser client could not be constructed.'), {code: 'client_construction_failed'});
+    }
 }
