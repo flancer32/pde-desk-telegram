@@ -6,6 +6,7 @@ const SAFE_CODES = new Set([
     'module_import_failed', 'client_construction_failed', 'authorization_failed', 'telegram_api_id_invalid',
     'telegram_phone_invalid', 'telegram_phone_banned', 'telegram_code_invalid', 'telegram_code_expired',
     'telegram_password_invalid', 'telegram_rate_limited', 'telegram_session_revoked', 'telegram_challenge_unsupported',
+    'telegram_qr_expired', 'telegram_qr_invalid', 'telegram_password_challenge_failed', 'telegram_password_verification_failed',
     'session_attach_failed', 'connection_closed', 'authorization_failed', 'connection_failed', 'unknown',
 ]);
 const ERROR_CLASSES = new Set([
@@ -51,6 +52,11 @@ function safeTelegramCode(value) {
         PHONE_CODE_INVALID: 'telegram_code_invalid',
         PHONE_CODE_EXPIRED: 'telegram_code_expired',
         PASSWORD_HASH_INVALID: 'telegram_password_invalid',
+        AUTH_TOKEN_EXPIRED: 'telegram_qr_expired',
+        AUTH_TOKEN_INVALID: 'telegram_qr_invalid',
+        SRP_ID_INVALID: 'telegram_password_challenge_failed',
+        SRP_PASSWORD_CHANGED: 'telegram_password_challenge_failed',
+        PASSWORD_EMPTY: 'telegram_password_verification_failed',
         SESSION_REVOKED: 'telegram_session_revoked',
         EMAIL_SETUP_REQUIRED: 'telegram_challenge_unsupported',
     };

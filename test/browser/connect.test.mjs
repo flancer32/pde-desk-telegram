@@ -34,6 +34,13 @@ test('browser declaration stays declarative and setup keeps lock through authori
 test('QR authorization attaches the authorized user on the existing client and keeps token data out of diagnostics', async () => {
     const f = fixture(), user = {id: 321};
     const url = 'tg://login?token=private-qr-token-marker';
+    const consoleOutput = [];
+    const capture = /** @type {Console} */ (/** @type {unknown} */ ({
+        info: (...args) => consoleOutput.push(args), warn: (...args) => consoleOutput.push(args), error: (...args) => consoleOutput.push(args),
+    }));
+    f.options.attempt = 'attempt-qr-test';
+    const write = createDiagnostic('attempt-qr-test', 0, capture);
+    f.options.diagnostic = (stage, details, level) => {f.diagnostics.push({stage, details, level}); write(stage, details, level);};
     f.client.getMe = async () => {throw {text: 'AUTH_KEY_UNREGISTERED'};};
     f.client.signInQr = async options => {
         options.onUrlUpdated(url, new Date(Date.now() + 30000));
@@ -44,7 +51,15 @@ test('QR authorization attaches the authorized user on the existing client and k
     const connection = await connect(f.options);
     assert.equal(f.session.isReady(), true);
     assert.ok(f.actions.includes('attach'));
+    const events = f.diagnostics.map(({stage}) => stage);
+    for (const stage of ['auth: qr_started', 'auth: qr_token_issued', 'auth: qr_scanned', 'auth: qr_completed', 'auth: authorized', 'session: attached'])
+        assert.ok(events.includes(stage), stage);
+    assert.ok(events.indexOf('auth: qr_started') < events.indexOf('auth: qr_token_issued'));
+    assert.ok(events.indexOf('auth: authorized') < events.indexOf('session: attached'));
     assert.equal(JSON.stringify(f.diagnostics).includes('private-qr-token-marker'), false);
+    assert.ok(consoleOutput.length > 0);
+    assert.ok(consoleOutput.every(([, record]) => record.attempt === 'attempt-qr-test'));
+    assert.equal(JSON.stringify(consoleOutput).includes('private-qr-token-marker'), false);
     await connection.close();
 });
 

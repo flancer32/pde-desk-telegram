@@ -17,18 +17,6 @@ export async function createSetup({root, container, open = connect}) {
     const startup = createDiagnostic('setup');
     startup('setup: initializing');
     const saved = preferences();
-    /** @type {{info: Function, warn: Function} | null} */ let logger = null;
-    try {
-        const provider = /** @type {{forSource: Function}} */ (await container.get('TeqFw_Log_Provider$'));
-        logger = provider.forSource('Pde_Desk_Telegram_Browser_Setup');
-    } catch (error) {
-        const summary = safeErrorSummary(error);
-        startup('setup: logger_unavailable', {category: summary.code, errorClass: summary.errorClass}, 'warn');
-    }
-    /** @param {string} event @param {string} reason @param {boolean} [warning] */
-    const record = (event, reason, warning = false) => {
-        try {logger?.[warning ? 'warn' : 'info']('Telegram connection lifecycle.', {event, reason});} catch {}
-    };
     /** @type {Pde_Desk_Telegram_Session} */ let session;
     try {session = /** @type {Pde_Desk_Telegram_Session} */ (await container.get('Pde_Desk_Telegram_Session$'));} catch (error) {
         const summary = safeErrorSummary(error);
@@ -316,7 +304,6 @@ export async function createSetup({root, container, open = connect}) {
         cancelRetry();
         activeDiagnostic = diagnose;
         diagnose('connect: started', {mode: restoring ? 'session_restore' : 'interactive'});
-        record('telegram.connection_starting', restoring ? 'restoring' : 'requested');
         clear(); configForm.hidden = true; feedback.textContent = ''; controller = new AbortController();
         closeButton.hidden = false; closeButton.textContent = 'Cancel connection';
         work = (async () => {
@@ -328,14 +315,12 @@ export async function createSetup({root, container, open = connect}) {
                     diagnose('setup: credential_persistence_failed', {category: summary.code, errorClass: summary.errorClass}, 'warn');
                     feedback.textContent = 'Connected for this page only: local storage is unavailable. Automatic restoration cannot be saved.';
                 }
-                record('telegram.connection_ready', 'authorized');
                 diagnose('setup: connection_ready');
                 status.textContent = 'Connected to Telegram.'; closeButton.textContent = 'Close connection'; logoutForm.hidden = false; accountActions.hidden = false;
             } catch (error) {
                 const wasCancelled = controller?.signal.aborted;
                 const summary = safeErrorSummary(error);
                 diagnose('setup: connection_failed', {category: wasCancelled ? 'cancelled' : summary.code, errorClass: summary.errorClass}, wasCancelled ? 'warn' : 'error');
-                record('telegram.connection_failed', wasCancelled ? 'cancelled' : 'unavailable', !wasCancelled);
                 idle(); status.textContent = wasCancelled ? 'Connection cancelled.' : 'Telegram connection unavailable. Check application credentials, connectivity or account challenges, then try again.';
             } finally {
                 activeDiagnostic = null;
@@ -381,7 +366,6 @@ export async function createSetup({root, container, open = connect}) {
                 await saved.disableRestoration();
                 await stop('Automatic reconnect disabled. Telegram authorization remains stored locally until sign out or data removal.');
                 reconnectButton.hidden=!(await saved.loadCredentials());
-                record('telegram.connection_stopped', 'explicit_close');
             } catch (error) {
                 const summary = safeErrorSummary(error);
                 startup('setup: close_failed', {category: summary.code, errorClass: summary.errorClass}, 'error');
@@ -394,7 +378,7 @@ export async function createSetup({root, container, open = connect}) {
         event.preventDefault(); if (!connection || work || stopping || !logoutForm.reportValidity()) return;
         const current = connection; logoutForm.hidden = true; closeButton.hidden = true;
         work = (async () => {
-            try {cancelRetry(); await saved.clear(); await current.logout(); record('telegram.signed_out', 'explicit_logout'); idle(); status.textContent = 'Logged out of Telegram.';}
+            try {cancelRetry(); await saved.clear(); await current.logout(); activeDiagnostic?.('setup: signed_out'); idle(); status.textContent = 'Logged out of Telegram.';}
             catch (error) {
                 const summary = safeErrorSummary(error);
                 startup('setup: logout_failed', {category: summary.code, errorClass: summary.errorClass}, 'error');
@@ -413,7 +397,7 @@ export async function createSetup({root, container, open = connect}) {
                 await work;
                 await stop();
                 await saved.clearResourceData();
-                record('telegram.resource_data_removed','explicit_request');
+                activeDiagnostic?.('setup: resource_data_removed');
                 status.textContent='Telegram data was removed from this browser.';
             } catch (error) {
                 const summary = safeErrorSummary(error);
@@ -424,7 +408,7 @@ export async function createSetup({root, container, open = connect}) {
         })();
     };
     const pagehide = () => {
-        suspended = true; record('telegram.connection_paused', 'pagehide'); cancelRetry(); clear();
+        suspended = true; activeDiagnostic?.('setup: connection_paused', {phase: 'pagehide'}); cancelRetry(); clear();
         teardown = stop().catch(error => {
             const summary = safeErrorSummary(error);
             startup('setup: page_teardown_failed', {category: summary.code, errorClass: summary.errorClass}, 'warn');

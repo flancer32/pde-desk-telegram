@@ -74,7 +74,7 @@ export async function connect({session, config, ui, locks = globalThis.navigator
                 },
             };
             log('auth: starting', {mode: silent ? 'session_restore' : 'interactive'});
-            try {await Promise.race([authorize(client, config, callbacks, controller.signal), cancelled]);} catch (error) {
+            try {await Promise.race([authorize(client, config, callbacks, controller.signal, log), cancelled]);} catch (error) {
                 logError('auth: failed', error, controller.signal.aborted ? 'cancelled' : undefined);
                 throw failure(controller.signal.aborted ? 'cancelled' : 'unavailable');
             }
@@ -83,6 +83,7 @@ export async function connect({session, config, ui, locks = globalThis.navigator
                 logError('session: attach_failed', error, 'session_attach_failed');
                 throw failure();
             }
+            log('session: attached', {phase: 'session_finalization'});
             log('connect: established', {session: 'attached'});
             let closing = false;
             /** @returns {Promise<void>} */

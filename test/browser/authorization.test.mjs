@@ -56,23 +56,60 @@ test('QR login is the default, renders refreshed URLs locally, reports scanning,
 });
 
 test('QR login retries 2FA through the same mtcute QR flow', async () => {
-    const ui = view({password: ['wrong', 'correct']});
+    const ui = view({password: [' wrong ', 'correct ']});
     const user = {id: 43};
-    let checks = 0;
+    let checks = 0, submitted = '';
+    const diagnostics = [];
     const client = /** @type {any} */ ({
         async getMe() {throw {text: 'AUTH_KEY_UNREGISTERED'};},
         async signInQr(options) {
-            assert.equal(await options.password(), 'wrong');
-            await options.invalidPasswordCallback();
-            assert.equal(await options.password(), 'correct');
+            for (;;) {
+                const password = await options.password();
+                assert.equal(password, checks ? 'correct ' : ' wrong ');
+                try {await this.checkPassword({password}); break;}
+                catch (error) {if (error.text !== 'PASSWORD_HASH_INVALID') throw error; await options.invalidPasswordCallback();}
+            }
             return user;
         },
+        _client: {async call(query) {
+            if (query._ === 'account.getPassword') return {_: 'account.password'};
+            if (query._ === 'auth.checkPassword') {
+                if (submitted !== 'correct ') throw {text: 'PASSWORD_HASH_INVALID'};
+                return {_: 'auth.authorization'};
+            }
+            throw new Error('unexpected Telegram method');
+        }},
+        async checkPassword({password}) {checks++; submitted = password; await this._client.call({_: 'account.getPassword'}); return this._client.call({_: 'auth.checkPassword'});},
         async notifyLoggedIn() {checks++;},
     });
     ui.qrPassword = () => {};
-    await authorize(client, {phone: ''}, ui);
+    await authorize(client, {phone: ''}, ui, undefined, (stage, details) => diagnostics.push({stage, details}));
     assert.deepEqual(ui.steps, ['password', 'password']);
-    assert.equal(checks, 0); assert.equal(ui.user, user);
+    assert.equal(checks, 2); assert.equal(ui.user, user);
+    for (const stage of ['auth: qr_started', 'auth: qr_password_requested', 'auth: qr_password_submitted', 'auth: qr_password_rejected', 'auth: qr_completed', 'auth: authorized'])
+        assert.ok(diagnostics.some(record => record.stage === stage), stage);
+    assert.ok(diagnostics.some(({stage, details}) => stage === 'auth: qr_phase_failed'
+        && details.phase === 'qr_password_verification' && details.category === 'telegram_password_invalid'));
+    const output = JSON.stringify({diagnostics, steps: ui.steps, feedbacks: ui.feedbacks});
+    for (const secret of [' wrong ', 'correct ', 'tg://login', 'token=']) assert.equal(output.includes(secret), false);
+    assert.match(ui.feedbacks[0], /enter it again/);
+});
+
+test('QR token failures and rate limits remain distinct from password rejection', async () => {
+    const cases = /** @type {Array<[{text: string}, RegExp]>} */ ([
+        [{text: 'AUTH_TOKEN_EXPIRED'}, /QR authorization challenge expired/],
+        [{text: 'FLOOD_WAIT_30'}, /rate limit reached.*30 seconds/],
+    ]);
+    for (const [failure, message] of cases) {
+        const ui = view();
+        const client = /** @type {any} */ ({
+            async getMe() {throw {text: 'AUTH_KEY_UNREGISTERED'};},
+            async signInQr() {throw failure;},
+        });
+        await assert.rejects(authorize(client, {phone: ''}, ui), error => message.test(errorMessage(error)));
+        assert.ok(ui.feedbacks.some(text => message.test(text)));
+        assert.ok(!ui.feedbacks.some(text => /password/i.test(text)));
+    }
 });
 
 test('switching from QR to phone clears the QR and continues on the same client', async () => {
