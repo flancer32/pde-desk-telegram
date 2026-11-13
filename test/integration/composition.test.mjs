@@ -59,6 +59,13 @@ async function verifyDelivery(environment) {
             'the Web pipeline returns the exact result handed off by TeqTmpl');
         const csp=response.headers.get('content-security-policy');
         assert.match(csp,/script-src.*sha256-/);
+        assert.match(csp,/script-src 'self' 'wasm-unsafe-eval' .*sha256-/);
+        for (const host of ['pluto','venus','aurora','vesta','flora'])
+            assert.ok(csp.includes(`wss://${host}.web.telegram.org`),`CSP authorizes the mtcute ${host} WebSocket`);
+        assert.match(csp,/connect-src 'self' wss:\/\/pluto\.web\.telegram\.org/);
+        assert.match(csp,/style-src 'self'; img-src 'self'; manifest-src 'self'/);
+        assert.match(csp,/frame-ancestors 'none'; base-uri 'none'; form-action 'none'/);
+        assert.doesNotMatch(csp,/'unsafe-eval'|\*\.web\.telegram\.org/);
         assert.match(csp,/manifest-src 'self'/);
         for (const [,attributes,content] of renderedHtml.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)) {
             if (/\bsrc\s*=/i.test(attributes)) continue;

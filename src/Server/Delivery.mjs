@@ -38,7 +38,11 @@ export default function Delivery({web,assetsModule,development,readFile,render,t
         const start=environment.PDE_DEVELOPMENT==='1'?development.startDevelopment:web.startProduction;
         return start({application:'pde-desk-telegram',release,assets,document,cmsOwnsStaticHandler:true,
             host:environment.DELIVERY_HOST??'127.0.0.2',port:Number(environment.DELIVERY_PORT??4060),publicOrigin:environment.DELIVERY_ORIGIN??'http://127.0.0.2:4060',
-            trustedOfficeOrigins:JSON.parse(environment.TRUSTED_OFFICE_ORIGINS??'[]')});
+            trustedOfficeOrigins:JSON.parse(environment.TRUSTED_OFFICE_ORIGINS??'[]'),
+            resourceCsp:{wasmUnsafeEval:true,connectWebSocketOrigins:[
+                'wss://pluto.web.telegram.org','wss://venus.web.telegram.org','wss://aurora.web.telegram.org',
+                'wss://vesta.web.telegram.org','wss://flora.web.telegram.org',
+            ]}});
     }};
 }
 export const __deps__=Object.freeze({default:Object.freeze({readFile:'node:fs/promises__readFile',web:'Pde_Desk_Web_ProductionHost$',development:'Pde_Desk_Web_DevelopmentHost$',assetsModule:'Pde_Desk_Web_Assets$',render:'Fl32_Tmpl_Back_Service_Render_Web$',tmplConfig:'Fl32_Tmpl_Back_Config$'})});
