@@ -15,6 +15,7 @@ test('Delivery supplies only concrete Resource assets to the public Desk Web hos
     const first=/** @type {any} */ (received);
     assert.ok(first.assets.has('/resource-application.mjs')); assert.equal(first.publicOrigin,'https://desk.test'); assert.equal(first.port,4321);
     assert.ok(first.assets.has('/resource/diagnostics.mjs'));
+    assert.ok(first.assets.has('/resource/CodeDelivery.mjs'));
     assert.deepEqual(first.document,Buffer.from('<html></html>'));
 });
 test('Delivery uses the packaged release identity',async t=>{

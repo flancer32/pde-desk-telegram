@@ -1,35 +1,188 @@
 // @ts-check
-// Adapted from pde-poc-desk-tg-web e49e9c1d754820ebaafb7c5c19737c12239e1b21 (Apache-2.0).
+
+/** @typedef {{type: string, nextType: string, timeout: number, beginning?: string}} CodeChallenge */
 
 /**
- * Run mtcute's interactive callbacks without exporting or persisting user input.
- * @param {{start: Function, getMe: Function}} client
+ * Restore an existing session, or run the interactive login flow using the current SentCode state.
+ * @param {import('@mtcute/web').TelegramClient} client
  * @param {{phone: string}} config
- * @param {{ask: (step: string, initial?: string) => Promise<string>, status: (message: string) => void, feedback: (message: string) => void, connected: (user: any) => void}} ui
+ * @param {{ask: (step: string, initial?: string) => Promise<string>, status: (message: string) => void, feedback: (message: string) => void, connected: (user: any) => void, codeChallenge?: (challenge: CodeChallenge, resend: () => Promise<void>, requestNew: () => Promise<void>) => void, codeWorking?: (working: boolean) => void, codeInvalidated?: (requestNew: () => Promise<void>) => void, rateLimited?: (seconds: number) => void}} ui
  * @param {AbortSignal} [signal]
  */
 export async function authorize(client, config, ui, signal) {
     ui.status('Restoring browser session…');
     signal?.throwIfAborted();
-    await client.start({
-        abortSignal: signal,
-        phone: () => ui.ask('phone', config.phone),
-        code: () => ui.ask('code'),
-        password: () => ui.ask('password'),
-        codeSentCallback: (/** @type {{type: string}} */ sentCode) => {
-            if (sentCode.type === 'email_required') throw Object.assign(new Error('Email setup required'), {text: 'EMAIL_SETUP_REQUIRED'});
-            ui.status('Telegram code requested. Check your Telegram login delivery.');
-        },
-        invalidCodeCallback: (/** @type {string} */ kind) => ui.feedback(kind === 'password' ? 'Incorrect password. Try again.' : 'Invalid or expired code. Try again or reload to request a new code.'),
-    });
+
+    let user;
+    let needsPassword = false;
+    try {
+        user = await client.getMe();
+    } catch (error) {
+        const code = errorCode(error);
+        if (code === 'SESSION_PASSWORD_NEEDED') needsPassword = true;
+        else if (code === 'SESSION_REVOKED' || code === 'USER_DEACTIVATED' || code === 'USER_DEACTIVATED_BAN') {
+            await client.logOut?.().catch(() => {});
+        } else if (code !== 'AUTH_KEY_UNREGISTERED') {
+            throw error;
+        }
+    }
+    if (user) {
+        signal?.throwIfAborted();
+        ui.status('Retrieving current Telegram user…');
+        ui.connected(user);
+        return;
+    }
+
+    let phone;
+    /** @type {import('@mtcute/web').SentCode | undefined} */ let sentCode;
+    if (!needsPassword) {
+        phone = (await ui.ask('phone', config.phone)).trim();
+        signal?.throwIfAborted();
+        try {
+            const response = await client.sendCode({phone, abortSignal: signal});
+            if ('phoneCodeHash' in response) sentCode = response;
+            else {
+                ui.status('Retrieving current Telegram user…');
+                ui.connected(response);
+                return;
+            }
+        } catch (error) {
+            if (errorCode(error) === 'SESSION_PASSWORD_NEEDED') needsPassword = true;
+            else {
+                if (floodWait(error) !== null) ui.feedback(errorMessage(error));
+                throw error;
+            }
+        }
+    }
+
+    if (sentCode) {
+        if (sentCode.type === 'email_required') {
+            throw Object.assign(new Error('Unsupported Telegram email setup challenge.'), {text: 'EMAIL_SETUP_REQUIRED'});
+        }
+        let resendPending = false;
+        /** @param {import('@mtcute/web').SentCode} next */
+        const showChallenge = next => {
+            sentCode = next;
+            if (next.type === 'email_required') {
+                throw Object.assign(new Error('Unsupported Telegram email setup challenge.'), {text: 'EMAIL_SETUP_REQUIRED'});
+            }
+            /** @type {CodeChallenge} */ const metadata = {type: next.type, nextType: next.nextType, timeout: next.timeout};
+            if (typeof next.beginning === 'string') metadata.beginning = next.beginning;
+            ui.codeChallenge?.(metadata, resend, requestNew);
+        };
+        const rateLimit = error => {
+            const seconds = floodWait(error);
+            if (seconds !== null) ui.rateLimited?.(seconds);
+            ui.feedback(errorMessage(error));
+        };
+        const resend = async () => {
+            if (resendPending || !sentCode || sentCode.nextType === 'none') return;
+            resendPending = true;
+            ui.codeWorking?.(true);
+            try {
+                const next = await client.resendCode({phone, phoneCodeHash: sentCode.phoneCodeHash, abortSignal: signal});
+                signal?.throwIfAborted();
+                showChallenge(next);
+                ui.feedback('Telegram accepted a request for a code using the next reported delivery method.');
+            } catch (error) {
+                if (signal?.aborted) return;
+                rateLimit(error);
+            } finally {
+                resendPending = false;
+                ui.codeWorking?.(false);
+            }
+        };
+        const requestNew = async () => {
+            if (resendPending) return;
+            resendPending = true;
+            ui.codeWorking?.(true);
+            try {
+                const next = await client.sendCode({phone, abortSignal: signal});
+                signal?.throwIfAborted();
+                if (!('phoneCodeHash' in next)) {
+                    ui.connected(next);
+                    return;
+                }
+                showChallenge(next);
+                ui.feedback('Telegram accepted a request for a new code.');
+            } catch (error) {
+                if (signal?.aborted) return;
+                rateLimit(error);
+            } finally {
+                resendPending = false;
+                ui.codeWorking?.(false);
+            }
+        };
+        showChallenge(sentCode);
+        ui.status('Enter the code for the delivery method shown below. Telegram accepted the request; delivery is not confirmed.');
+
+        for (;;) {
+            const code = (await ui.ask('code')).trim();
+            signal?.throwIfAborted();
+            try {
+                if (!sentCode) throw Object.assign(new Error('Telegram challenge is no longer valid.'), {text: 'PHONE_CODE_HASH_INVALID'});
+                user = await client.signIn({phone, phoneCodeHash: sentCode.phoneCodeHash, phoneCode: code, abortSignal: signal});
+                break;
+            } catch (error) {
+                const code = errorCode(error);
+                if (code === 'SESSION_PASSWORD_NEEDED') { needsPassword = true; break; }
+                if (code === 'PHONE_CODE_INVALID') {
+                    ui.feedback('That code is incorrect. Try again with the current Telegram challenge.');
+                    continue;
+                }
+                if (code === 'PHONE_CODE_EXPIRED') {
+                    ui.feedback('That code has expired. Keep this form open and request another code when Telegram permits it.');
+                    continue;
+                }
+                if (code === 'PHONE_CODE_HASH_INVALID' || code === 'PHONE_CODE_HASH_EMPTY') {
+                    sentCode = undefined;
+                    ui.feedback('This Telegram challenge is no longer valid. Request a new code before entering another code.');
+                    ui.codeInvalidated?.(requestNew);
+                    continue;
+                }
+                if (floodWait(error) !== null) {
+                    rateLimit(error);
+                    continue;
+                }
+                throw error;
+            }
+        }
+    }
+
+    if (needsPassword) {
+        for (;;) {
+            const password = await ui.ask('password');
+            signal?.throwIfAborted();
+            try {
+                user = await client.checkPassword({password, abortSignal: signal});
+                break;
+            } catch (error) {
+                if (errorCode(error) !== 'PASSWORD_HASH_INVALID') throw error;
+                ui.feedback('Incorrect two-step verification password. Try again.');
+            }
+        }
+    }
+
     signal?.throwIfAborted();
     ui.status('Retrieving current Telegram user…');
-    ui.connected(await client.getMe());
+    ui.connected(user ?? await client.getMe());
+}
+
+/** @param {unknown} error @returns {string | undefined} */
+function errorCode(error) {
+    return error && typeof error === 'object' && 'text' in error && typeof error.text === 'string' ? error.text : undefined;
+}
+
+/** @param {unknown} error @returns {number | null} */
+function floodWait(error) {
+    const code = errorCode(error);
+    const match = code?.match(/^FLOOD_WAIT_(\d+)$/);
+    return match ? Number(match[1]) : null;
 }
 
 /** @param {unknown} error @returns {string} */
 export function errorMessage(error) {
-    const code = error && typeof error === 'object' && 'text' in error ? error.text : undefined;
+    const code = errorCode(error);
     const messages = {
         EMAIL_SETUP_REQUIRED: 'Telegram requires email login setup. This setup does not implement that challenge.',
         PHONE_NUMBER_INVALID: 'Telegram rejected the phone number.',
@@ -37,12 +190,15 @@ export function errorMessage(error) {
         API_ID_INVALID: 'Telegram rejected the application credentials.',
         AUTH_RESTART: 'Telegram requires restarting authorization. Reload to retry.',
         SESSION_REVOKED: 'The session was revoked. Reload to authorize again.',
-        PASSWORD_HASH_INVALID: 'Incorrect 2FA password.',
-        PHONE_CODE_INVALID: 'Incorrect Telegram code.',
-        PHONE_CODE_EXPIRED: 'Telegram code expired. Reload to request a new code.',
+        PASSWORD_HASH_INVALID: 'Incorrect two-step verification password.',
+        PHONE_CODE_INVALID: 'That Telegram code is incorrect. Try the current challenge again.',
+        PHONE_CODE_EXPIRED: 'That Telegram code expired. Request a new code when permitted.',
+        PHONE_CODE_HASH_INVALID: 'The Telegram challenge is no longer valid. Request a new code.',
+        PHONE_CODE_HASH_EMPTY: 'The Telegram challenge is no longer valid. Request a new code.',
         PHONE_NUMBER_UNOCCUPIED: 'This setup requires an existing Telegram account.',
     };
     if (typeof code === 'string' && Object.hasOwn(messages, code)) return messages[/** @type {keyof typeof messages} */ (code)];
-    if (typeof code === 'string' && /^FLOOD_WAIT_\d+$/.test(code)) return 'Telegram rate limit reached. Wait before retrying.';
-    return 'Authorization or connection failed. Telegram may require an unsupported account challenge. Check connectivity and reload to retry.';
+    const wait = floodWait(error);
+    if (wait !== null) return `Telegram rate limit reached. Wait ${wait} seconds before requesting another code.`;
+    return 'Authorization or connection failed. Telegram may require an unsupported account challenge. Check connectivity and try again.';
 }

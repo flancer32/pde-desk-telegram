@@ -112,7 +112,7 @@ async function verifyDelivery(environment) {
         }
         assert.equal((await fetch(host.origin+manifest.start_url)).status,200,'manifest start URL resolves directly');
         for (const route of ['/resource-application.mjs','/resource.mjs','/definition.mjs','/resource/Adapter.mjs','/resource/Session.mjs',
-            '/resource/Setup.mjs','/resource/connect.mjs','/resource/preferences.mjs','/resource/authorization.mjs','/resource/diagnostics.mjs','/resource/Mtcute.mjs','/resource/Wasm.mjs'])
+            '/resource/Setup.mjs','/resource/connect.mjs','/resource/preferences.mjs','/resource/authorization.mjs','/resource/CodeDelivery.mjs','/resource/diagnostics.mjs','/resource/Mtcute.mjs','/resource/Wasm.mjs'])
             assert.equal((await fetch(host.origin+route)).status,200,route);
         const wasm=await fetch(host.origin+'/resource/mtcute.wasm');
         assert.equal(wasm.headers.get('content-type'),'application/wasm');

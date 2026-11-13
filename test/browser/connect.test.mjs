@@ -14,7 +14,7 @@ function fixture() {
         try {return await callback({});} finally {owned = false; actions.push('unlock');}
     }};
     const session = {isReady: () => attached, attach: () => {attached = true; actions.push('attach');}, detach: () => {attached = false; actions.push('detach');}};
-    const client = {start: async () => {actions.push('authorize');}, getMe: async () => ({id: 123}), destroy: async () => {assert.equal(owned, true); actions.push('destroy');}};
+    const client = {getMe: async () => {actions.push('authorize'); return {id: 123};}, destroy: async () => {assert.equal(owned, true); actions.push('destroy');}};
     const ui = {ask: async () => '', status: () => {}, feedback: () => {}, connected: () => {actions.push('identity');}};
     const options = /** @type {*} */ ({locks, session, config: {apiId: 1, apiHash: 'generated-config-marker', phone: ''}, ui, createClient: async () => client,
         diagnostic: (stage, details, level) => diagnostics.push({stage, details, level})});
@@ -41,7 +41,7 @@ test('contending tab cannot construct a Telegram client or replace an active ses
 });
 
 test('failed authentication destroys the client before releasing lock and omits upstream error data', async () => {
-    const f = fixture(); f.client.start = async () => {throw new Error('generated-private-marker');};
+    const f = fixture(); f.client.getMe = async () => {throw new Error('generated-private-marker');};
     await assert.rejects(connect(f.options), (/** @type {*} */ error) => error.code === 'unavailable' && !error.message.includes('marker'));
     assert.deepEqual(f.actions, ['lock', 'destroy', 'unlock']);
     assert.equal(f.session.isReady(), false);
@@ -76,7 +76,7 @@ test('failed client initialization reports its stage and safe category without c
 
 test('saved-session restoration does not prompt for a phone number when Telegram session is no longer authorized',async()=>{
     const f=fixture(); let prompts=0;
-    f.client.start=async params=>{await params.phone();};
+    f.client.getMe=async()=>{throw {text:'AUTH_KEY_UNREGISTERED'};};
     f.options.ui.ask=async()=>{prompts++;return 'never';};
     await assert.rejects(connect({...f.options,silent:true}),{code:'unavailable'});
     assert.equal(prompts,0);
@@ -89,12 +89,12 @@ test('cancelling a pending human challenge destroys client before unlocking, per
     let requested;
     const phoneRequested = new Promise(resolve => {requested = resolve;});
     f.options.ui.ask = () => {requested(); return new Promise(() => {});};
-    f.client.start = async params => {await params.phone();};
+    f.client.getMe = async () => {throw {text:'AUTH_KEY_UNREGISTERED'};};
     const pending = connect({...f.options, signal: controller.signal});
     await phoneRequested; controller.abort();
     await assert.rejects(pending, {code: 'cancelled'});
     assert.deepEqual(f.actions, ['lock', 'destroy', 'unlock']);
-    f.client.start = async () => {};
+    f.client.getMe = async () => ({id: 123});
     const next = await connect(f.options); await next.close();
     assert.equal(f.owned(), false);
 });

@@ -21,7 +21,7 @@ test('release archive contains the Telegram delivery, browser modules and releas
         const manifest = JSON.parse(await readFile(join(extracted, 'release.json'), 'utf8'));
         assert.deepEqual(manifest, {format: 1, application: 'pde-desk-telegram', release});
         for (const path of [
-            'src/Server/Delivery.mjs', 'web/application.mjs', 'web/resource.mjs', 'web/definition.mjs',
+            'src/Server/Delivery.mjs', 'web/application.mjs', 'web/resource.mjs', 'web/definition.mjs', 'web/CodeDelivery.mjs',
             'web/application.css', 'web/manifest.webmanifest', 'web/favicon.ico',
             'node_modules/@mtcute/web/package.json',
             'node_modules/@mtcute/web/index.js', 'node_modules/@mtcute/wasm/mtcute.wasm',
@@ -51,6 +51,11 @@ test('release archive contains the Telegram delivery, browser modules and releas
             }
             assert.equal(response?.status, 200, `packaged app did not start: ${logs}`);
             assert.deepEqual(await response.json(), {application: 'pde-desk-telegram', release});
+            for (const route of ['/resource/diagnostics.mjs', '/resource/CodeDelivery.mjs']) {
+                const asset = await fetch(`http://127.0.0.1:${port}${route}`);
+                assert.equal(asset.status, 200, route);
+                assert.match(asset.headers.get('content-type') ?? '', /javascript/);
+            }
         } finally {
             child.kill('SIGTERM');
             await Promise.race([new Promise(resolve => child.once('exit', resolve)), new Promise(resolve => setTimeout(resolve, 2_000))]);

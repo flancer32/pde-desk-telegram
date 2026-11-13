@@ -1,50 +1,177 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {authorize, errorMessage} from '../../web/authorization.mjs';
+import {countdownSeconds, deliveryDescription, resendAvailability} from '../../web/CodeDelivery.mjs';
 
-function view() {
-    const steps = [], statuses = [];
-    return {steps, statuses, ask: async step => { steps.push(step); return ''; }, status: value => statuses.push(value), feedback: value => statuses.push(value), connected(user) { this.user = user; }};
+function view(answers = {}) {
+    const steps = [], statuses = [], feedbacks = [], challenges = [];
+    return /** @type {any} */ ({
+        steps, statuses, feedbacks, challenges,
+        ask: async step => { steps.push(step); return answers[step]?.shift?.() ?? ''; },
+        status: value => statuses.push(value),
+        feedback: value => feedbacks.push(value),
+        codeChallenge: (metadata, resend, requestNew) => {challenges.push({metadata, resend, requestNew});},
+        connected(user) { this.user = user; },
+    });
 }
-test('phone/code/2FA callbacks lead to explicit getMe and identity rendering', async () => {
+
+test('existing session is restored without prompting', async () => {
     const ui = view();
     const user = {id: 1};
-    const client = {
-        async start(params) {
-            await params.phone(); await params.codeSentCallback({type: 'app'}); await params.code();
-            await params.invalidCodeCallback('code'); await params.code();
-            await params.password(); await params.invalidCodeCallback('password'); await params.password();
-        },
-        async getMe() { return user; },
-    };
-    await authorize(client, {phone: ''}, ui);
-    assert.deepEqual(ui.steps, ['phone', 'code', 'code', 'password', 'password']);
-    assert.equal(ui.user, user);
-    assert.ok(ui.statuses.some(value => value.includes('Incorrect password')));
-});
-test('existing session retrieves current user without asking for any inputs', async () => {
-    const ui = view();
-    await authorize({start: async () => {}, getMe: async () => ({id: 1})}, {phone: ''}, ui);
+    await authorize(/** @type {any} */ ({getMe: async () => user}), {phone: ''}, ui);
     assert.deepEqual(ui.steps, []);
-    assert.equal(ui.user.id, 1);
-});
-test('configured phone is delivered only to the phone callback', async () => {
-    let defaultAvailable = false;
-    const ui = view();
-    ui.ask = async (step, initial) => { defaultAvailable = step === 'phone' && initial === 'configured-phone-marker'; return ''; };
-    await authorize({start: async params => { await params.phone(); }, getMe: async () => ({id: 1})}, {phone: 'configured-phone-marker'}, ui);
-    assert.equal(defaultAvailable, true);
-});
-test('errors are sanitized and transport failures propagate to UI boundary', async () => {
-    const marker = 'private-error-payload';
-    assert.equal(errorMessage(new Error(marker)).includes(marker), false);
-    assert.equal(errorMessage({text: marker}).includes(marker), false);
-    assert.match(errorMessage({text: 'FLOOD_WAIT_30'}), /rate limit/);
-    await assert.rejects(authorize({start: async () => { throw new Error(marker); }, getMe: async () => {}}, {phone: ''}, view()));
+    assert.equal(ui.user, user);
 });
 
-test('email setup challenge is explicit rather than requesting a misleading code', async () => {
-    const ui = view();
-    await assert.rejects(authorize({start: async params => params.codeSentCallback({type: 'email_required'}), getMe: async () => {}}, {phone: ''}, ui), error => /email login setup/.test(errorMessage(error)));
-    assert.deepEqual(ui.steps, []);
+test('delivery metadata and resend use the newest SentCode hash for sign in', async () => {
+    const ui = view({phone: ['+491234567890'], code: ['12345']});
+    const hashes = [];
+    const user = {id: 42};
+    let resendOperation;
+    const client = /** @type {any} */ ({
+        async getMe() { throw {text: 'AUTH_KEY_UNREGISTERED'}; },
+        async sendCode(params) { assert.equal(params.phone, '+491234567890'); return {type: 'app', nextType: 'sms', timeout: 30, phoneCodeHash: 'old-hash'}; },
+        async resendCode(params) {
+            assert.equal(params.phoneCodeHash, 'old-hash');
+            return {type: 'sms', nextType: 'none', timeout: 45, phoneCodeHash: 'new-hash'};
+        },
+        async signIn(params) { hashes.push(params.phoneCodeHash); return user; },
+        async checkPassword() { throw new Error('unexpected password prompt'); },
+    });
+    ui.codeChallenge = (metadata, resend) => {
+        ui.challenges.push(metadata);
+        if (metadata.type === 'app') resendOperation = resend();
+    };
+    const ask = ui.ask;
+    ui.ask = async step => {
+        if (step === 'code') await resendOperation;
+        return ask(step);
+    };
+
+    await authorize(client, {phone: ''}, ui);
+    assert.deepEqual(ui.challenges, [
+        {type: 'app', nextType: 'sms', timeout: 30},
+        {type: 'sms', nextType: 'none', timeout: 45},
+    ]);
+    assert.deepEqual(hashes, ['new-hash']);
+    assert.equal(ui.user, user);
+    assert.ok(ui.statuses.some(value => /delivery is not confirmed/.test(value)));
+});
+
+test('invalid and expired codes provide distinct feedback and retain the challenge', async () => {
+    const ui = view({phone: ['+491234567890'], code: ['11111', '22222', '33333']});
+    const errors = ['PHONE_CODE_INVALID', 'PHONE_CODE_EXPIRED'];
+    let signIns = 0;
+    const client = /** @type {any} */ ({
+        async getMe() { throw {text: 'AUTH_KEY_UNREGISTERED'}; },
+        async sendCode() { return {type: 'sms', nextType: 'call', timeout: 0, phoneCodeHash: 'active-hash'}; },
+        async resendCode() { throw new Error('unexpected resend'); },
+        async signIn(params) {
+            assert.equal(params.phoneCodeHash, 'active-hash');
+            signIns++;
+            if (errors.length) throw {text: errors.shift()};
+            return {id: 7};
+        },
+        async checkPassword() { throw new Error('unexpected password prompt'); },
+    });
+    await authorize(client, {phone: ''}, ui);
+    assert.equal(signIns, 3);
+    assert.ok(ui.feedbacks.some(value => /incorrect/.test(value)));
+    assert.ok(ui.feedbacks.some(value => /expired/.test(value)));
+});
+
+test('invalid challenge hash requires a user-requested fresh sendCode and replaces the hash', async () => {
+    const ui = view({phone: ['+491234567890'], code: ['11111', '22222']});
+    let sends = 0, signs = 0, request;
+    const client = /** @type {any} */ ({
+        async getMe() { throw {text: 'AUTH_KEY_UNREGISTERED'}; },
+        async sendCode() { sends++; return {type: 'sms', nextType: 'none', timeout: 0, phoneCodeHash: `hash-${sends}`}; },
+        async resendCode() { throw new Error('unexpected resend'); },
+        async signIn(params) {
+            signs++;
+            if (signs === 1) { assert.equal(params.phoneCodeHash, 'hash-1'); throw {text: 'PHONE_CODE_HASH_INVALID'}; }
+            assert.equal(params.phoneCodeHash, 'hash-2');
+            return {id: 9};
+        },
+        async checkPassword() { throw new Error('unexpected password prompt'); },
+    });
+    ui.codeChallenge = (metadata, _resend, requestNew) => {ui.challenges.push(metadata);};
+    ui.codeInvalidated = callback => {request = callback;};
+    const ask = ui.ask;
+    ui.ask = async step => {
+        if (step === 'code' && !request) return ask(step);
+        if (step === 'code' && request) { await request(); request = null; }
+        return ask(step);
+    };
+    await authorize(client, {phone: ''}, ui);
+    assert.equal(sends, 2);
+    assert.deepEqual(ui.challenges.map(({type}) => type), ['sms', 'sms']);
+});
+
+test('2FA remains available for existing and newly authorized sessions', async () => {
+    const ui = view({password: ['secret', 'right']});
+    let checks = 0;
+    const user = {id: 11};
+    const client = /** @type {any} */ ({
+        async getMe() { throw {text: 'SESSION_PASSWORD_NEEDED'}; },
+        async checkPassword({password}) { checks++; if (password === 'secret') throw {text: 'PASSWORD_HASH_INVALID'}; return user; },
+    });
+    await authorize(client, {phone: ''}, ui);
+    assert.deepEqual(ui.steps, ['password', 'password']);
+    assert.equal(checks, 2);
+    assert.equal(ui.user, user);
+});
+
+test('unsupported email setup is explicit', async () => {
+    const ui = view({phone: ['+491234567890']});
+    const client = /** @type {any} */ ({
+        async getMe() { throw {text: 'AUTH_KEY_UNREGISTERED'}; },
+        async sendCode() { return {type: 'email_required', nextType: 'none', timeout: 0, phoneCodeHash: 'email-hash'}; },
+    });
+    await assert.rejects(authorize(client, {phone: ''}, ui), error => /email login setup/.test(errorMessage(error)));
+    assert.deepEqual(ui.steps, ['phone']);
+});
+
+test('rate limits are reported without retrying', async () => {
+    const ui = view({phone: ['+491234567890'], code: ['11111']});
+    let resends = 0, rate = 0;
+    const client = /** @type {any} */ ({
+        async getMe() { throw {text: 'AUTH_KEY_UNREGISTERED'}; },
+        async sendCode() { return {type: 'app', nextType: 'sms', timeout: 0, phoneCodeHash: 'hash'}; },
+        async resendCode() { resends++; throw {text: 'FLOOD_WAIT_30'}; },
+        async signIn() { return {id: 3}; },
+    });
+    ui.rateLimited = seconds => {rate = seconds;};
+    ui.codeChallenge = (metadata, resend) => {if (metadata.type === 'app') void resend();};
+    await authorize(client, {phone: ''}, ui);
+    assert.equal(resends, 1);
+    assert.equal(rate, 30);
+    assert.ok(ui.feedbacks.some(value => /30 seconds/.test(value)));
+});
+
+test('error messages never expose raw errors or credentials', () => {
+    const marker = 'private-phone-code-secret';
+    assert.equal(errorMessage(new Error(marker)).includes(marker), false);
+    assert.equal(errorMessage({text: marker}).includes(marker), false);
+    assert.match(errorMessage({text: 'PHONE_CODE_INVALID'}), /incorrect/);
+    assert.match(errorMessage({text: 'PHONE_CODE_EXPIRED'}), /expired/);
+    assert.match(errorMessage({text: 'FLOOD_WAIT_30'}), /30 seconds/);
+});
+
+test('delivery descriptions cover common and unsupported methods without claiming delivery', () => {
+    assert.match(deliveryDescription({type: 'app', nextType: 'sms'}), /Telegram application/);
+    assert.match(deliveryDescription({type: 'sms', nextType: 'call'}), /SMS.*Next available method: phone call/s);
+    assert.match(deliveryDescription({type: 'email', nextType: 'none'}), /email.*not confirmed.*did not report another/s);
+    assert.match(deliveryDescription({type: 'other', nextType: 'none'}), /unsupported Telegram delivery method/);
+    assert.match(deliveryDescription({type: 'sms_word', nextType: 'none', beginning: 'Start'}), /SMS containing a word.*starts with/);
+});
+
+test('resend control stays disabled through timeout and rate limit, and when nextType is absent', () => {
+    const deadline = 5000;
+    assert.equal(countdownSeconds({deadline, now: 1000}), 4);
+    assert.equal(resendAvailability({remaining: 4, rateRemaining: 0, nextAvailable: true, callbackAvailable: true, working: false}), false);
+    assert.equal(resendAvailability({remaining: 0, rateRemaining: 10, nextAvailable: true, callbackAvailable: true, working: false}), false);
+    assert.equal(resendAvailability({remaining: 0, rateRemaining: 0, nextAvailable: false, callbackAvailable: true, working: false}), false);
+    assert.equal(resendAvailability({remaining: 0, rateRemaining: 0, nextAvailable: true, callbackAvailable: true, working: true}), false);
+    assert.equal(resendAvailability({remaining: 0, rateRemaining: 0, nextAvailable: true, callbackAvailable: true, working: false}), true);
 });

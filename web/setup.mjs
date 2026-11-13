@@ -1,5 +1,6 @@
 // @ts-check
 import {connect} from './connect.mjs';
+import {countdownSeconds, deliveryDescription, resendAvailability} from './CodeDelivery.mjs';
 import {preferences} from './preferences.mjs';
 import {createAttemptId, createDiagnostic, safeCspDirective, safeCspResource, safeErrorSummary} from './diagnostics.mjs';
 
@@ -62,10 +63,13 @@ export async function createSetup({root, container, open = connect}) {
             <button>Connect Telegram</button>
         </form>
         <button type="button" data-tg-reconnect hidden>Reconnect saved Telegram account</button>
+        <p data-tg-delivery role="status" aria-live="polite" hidden></p>
         <form data-tg-challenge hidden>
             <label for="tg-value" data-tg-label>Phone number</label>
             <input id="tg-value" name="value" type="tel" required autocomplete="tel" spellcheck="false" autocapitalize="off" enterkeyhint="done">
-            <button>Continue</button>
+            <button data-tg-continue>Continue</button>
+            <button type="button" data-tg-resend disabled>Resend code</button>
+            <button type="button" data-tg-new-code hidden>Request a new code</button>
         </form>
         <p data-tg-feedback role="alert"></p>
         <details data-tg-account hidden><summary>Account details</summary><dl data-tg-identity hidden></dl></details>
@@ -81,22 +85,39 @@ export async function createSetup({root, container, open = connect}) {
     const challenge = /** @type {HTMLFormElement} */ (root.querySelector('[data-tg-challenge]'));
     const logoutForm = /** @type {HTMLFormElement} */ (root.querySelector('[data-tg-logout]'));
     const valueInput = /** @type {HTMLInputElement} */ (root.querySelector('#tg-value'));
+    const continueButton = /** @type {HTMLButtonElement} */ (root.querySelector('[data-tg-continue]'));
+    const delivery = /** @type {HTMLElement} */ (root.querySelector('[data-tg-delivery]'));
     const status = /** @type {HTMLElement} */ (root.querySelector('[data-tg-status]'));
     const feedback = /** @type {HTMLElement} */ (root.querySelector('[data-tg-feedback]'));
     const identity = /** @type {HTMLElement} */ (root.querySelector('[data-tg-identity]'));
     const closeButton = /** @type {HTMLButtonElement} */ (root.querySelector('[data-tg-close]'));
     const clearButton = /** @type {HTMLButtonElement} */ (root.querySelector('[data-tg-clear]'));
     const reconnectButton = /** @type {HTMLButtonElement} */ (root.querySelector('[data-tg-reconnect]'));
+    const resendButton = /** @type {HTMLButtonElement} */ (root.querySelector('[data-tg-resend]'));
+    const newCodeButton = /** @type {HTMLButtonElement} */ (root.querySelector('[data-tg-new-code]'));
     /** @type {AbortController | null} */ let controller = null;
     /** @type {Awaited<ReturnType<typeof connect>> | null} */ let connection = null;
     /** @type {Promise<void> | null} */ let work = null;
     /** @type {((value: string) => void) | null} */ let accept = null;
     /** @type {((reason: Error) => void) | null} */ let reject = null;
     let step = '', closed = false;
+    /** @type {(() => Promise<void>) | null} */ let resendCode = null;
+    /** @type {(() => Promise<void>) | null} */ let requestNewCode = null;
+    /** @type {number | null} */ let codeDeadline = null;
+    /** @type {ReturnType<typeof setInterval> | undefined} */ let codeTimer;
+    let codeWorking = false;
+    let resendAvailable = false;
+    let rateLimitDeadline = 0;
     let suspended = false, stopping = false;
     /** @type {Promise<void> | null} */ let teardown = null;
     const cancelRetry = () => {};
-    const clear = () => {valueInput.value = ''; challenge.hidden = true; configForm.reset();};
+    const clear = () => {
+        valueInput.value = ''; challenge.hidden = true; configForm.reset(); delivery.hidden = true;
+            resendCode = null; requestNewCode = null; codeDeadline = null; codeWorking = false; resendAvailable = false; rateLimitDeadline = 0;
+        if (codeTimer !== undefined) clearInterval(codeTimer);
+        codeTimer = undefined; resendButton.disabled = true; resendButton.hidden = false; newCodeButton.hidden = true;
+        continueButton.disabled = false; newCodeButton.disabled = false;
+    };
     const endChallenge = () => {
         accept = null; const pending = reject; reject = null;
         clear(); pending?.(new Error('Local setup cancelled.'));
@@ -114,6 +135,12 @@ export async function createSetup({root, container, open = connect}) {
         /** @param {string} next @param {string} [initial] @returns {Promise<string>} */
         ask(next, initial = '') {
             controller?.signal.throwIfAborted();
+            if (next !== 'code') {
+                delivery.hidden = true;
+                resendCode = null; requestNewCode = null;
+                if (codeTimer !== undefined) clearInterval(codeTimer);
+                codeTimer = undefined;
+            }
             valueInput.value = ''; step = next;
             stepTitle.textContent = next === 'phone' ? '2 · Phone number' : next === 'code' ? '3 · Verification code' : '4 · Two-step verification';
             const label = /** @type {HTMLLabelElement} */ (root.querySelector('[data-tg-label]'));
@@ -128,6 +155,25 @@ export async function createSetup({root, container, open = connect}) {
         },
         /** @param {string} message */ status(message) {status.textContent = message;},
         /** @param {string} message */ feedback(message) {feedback.textContent = message;},
+        /** @param {{type: string, nextType: string, timeout: number, beginning?: string}} metadata @param {() => Promise<void>} resend @param {() => Promise<void>} requestNew */
+        codeChallenge(metadata, resend, requestNew) {
+            resendCode = resend; requestNewCode = requestNew; codeDeadline = Date.now() + Math.max(0, metadata.timeout) * 1000;
+            resendAvailable = metadata.nextType !== 'none'; newCodeButton.hidden = true; resendButton.hidden = false;
+            delivery.textContent = deliveryDescription(metadata);
+            delivery.hidden = false;
+            updateResend();
+            if (codeTimer !== undefined) clearInterval(codeTimer);
+            codeTimer = setInterval(updateResend, 250);
+        },
+        /** @param {boolean} working */ codeWorking(working) {codeWorking = working; updateResend();},
+        /** @param {() => Promise<void>} requestNew */ codeInvalidated(requestNew) {
+            resendCode = null; requestNewCode = requestNew; resendAvailable = false; resendButton.hidden = true;
+            newCodeButton.hidden = false; newCodeButton.disabled = codeWorking;
+        },
+        /** @param {number} seconds */ rateLimited(seconds) {
+            if (seconds > 0) rateLimitDeadline = Math.max(rateLimitDeadline, Date.now() + seconds * 1000);
+            updateResend();
+        },
         /** @param {unknown} user */ connected(user) {
             clear(); identity.replaceChildren();
             const record = /** @type {{id?: unknown, firstName?: unknown, lastName?: unknown, username?: unknown}} */ (user);
@@ -139,6 +185,16 @@ export async function createSetup({root, container, open = connect}) {
             identity.hidden = false; accountDetails.hidden = false; stepTitle.textContent = 'Account connected';
         },
     };
+    const updateResend = () => {
+        const now = Date.now();
+        const remaining = countdownSeconds({deadline: codeDeadline, now});
+        const rateRemaining = countdownSeconds({deadline: rateLimitDeadline || null, now});
+        resendButton.disabled = !resendAvailability({remaining, rateRemaining, nextAvailable: resendAvailable, callbackAvailable: Boolean(resendCode), working: codeWorking});
+        resendButton.textContent = remaining > 0 ? `Resend code (${remaining}s)` : 'Resend code';
+        newCodeButton.disabled = codeWorking || rateRemaining > 0;
+        newCodeButton.textContent = rateRemaining > 0 ? `Request a new code (${rateRemaining}s)` : 'Request a new code';
+        continueButton.disabled = codeWorking;
+    };
     const onChallenge = (/** @type {Event} */ event) => {
         event.preventDefault();
         if (!accept || !challenge.reportValidity()) return;
@@ -147,6 +203,8 @@ export async function createSetup({root, container, open = connect}) {
         const done = accept; accept = null; reject = null; valueInput.value = ''; challenge.hidden = true;
         feedback.textContent = ''; status.textContent = 'Checking Telegram authorization…'; done(value);
     };
+    const onResend = () => {if (!resendButton.disabled) void resendCode?.();};
+    const onRequestNewCode = () => {if (!newCodeButton.disabled) void requestNewCode?.();};
     const onConfig = (/** @type {Event} */ event) => {
         event.preventDefault(); if (closed || work || controller) return;
         const attempt = createAttemptId();
@@ -290,6 +348,8 @@ export async function createSetup({root, container, open = connect}) {
     closeButton.addEventListener('click', onClose); logoutForm.addEventListener('submit', onLogout);
     clearButton.addEventListener('click', onClear);
     reconnectButton.addEventListener('click',onReconnect);
+    resendButton.addEventListener('click', onResend);
+    newCodeButton.addEventListener('click', onRequestNewCode);
     view?.addEventListener('pagehide', pagehide);
     view?.addEventListener('pageshow', resume);
     view?.addEventListener('online', resume);
@@ -302,6 +362,7 @@ export async function createSetup({root, container, open = connect}) {
         closeButton.removeEventListener('click', onClose); logoutForm.removeEventListener('submit', onLogout);
         clearButton.removeEventListener('click', onClear);
         reconnectButton.removeEventListener('click',onReconnect);
+        resendButton.removeEventListener('click', onResend); newCodeButton.removeEventListener('click', onRequestNewCode);
         await stop(); startup('setup: closed'); root.replaceChildren();
     }};
 }
