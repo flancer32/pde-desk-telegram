@@ -129,11 +129,9 @@ export const presentation = {mount({document, container, capabilities, route:ini
     addressRow.append(address, copy);
     const officeSteps = document.createElement('ol');
     for (const text of [
-        'Open your existing PDE Office and go to Resources and Desks → Add Desk.',
-        'Enter the Telegram address above and the label and route requested by Office.',
-        'Review the candidate Desk identity and fingerprint in Office.',
-        'If Office sends an attachment request, review and approve it in Telegram.',
-        'Return to Office and check whether it confirmed and saved the relationship.',
+        'Copy the Desk address above.',
+        'Open Office → Resources and Desks → Add Desk, paste the address and review the proposed attachment.',
+        'Complete the identity and trust approvals shown in Office and Telegram.',
     ]) {
         const item = document.createElement('li'); item.textContent = text; officeSteps.append(item);
     }
