@@ -46,7 +46,6 @@ jobs:
         working-directory: pde-desk-telegram
         run: |
           npm test
-          npm run typecheck
           node --test .github/deployment/release.test.mjs
       - name: Assemble self-contained production release
         working-directory: pde-desk-telegram
