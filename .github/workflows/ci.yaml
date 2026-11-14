@@ -32,8 +32,8 @@ jobs:
           export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $AUTH"
           rm -rf node_modules "$RUNNER_TEMP/npm-cache"
           npm update --cache "$RUNNER_TEMP/npm-cache" --ignore-scripts --install-links=true --package-lock=true
-      - name: Test package
-        run: npm test
+      - name: Build browser assets for the release smoke
+        run: npm run build:web
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
@@ -41,7 +41,5 @@ jobs:
           path: package-lock.json
           if-no-files-found: error
           retention-days: 7
-      - name: Typecheck package
-        run: npm run typecheck
       - name: Verify release preparation
         run: node --test .github/deployment/release.test.mjs

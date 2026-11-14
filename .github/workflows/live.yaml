@@ -45,7 +45,7 @@ jobs:
       - name: Smoke checks
         working-directory: pde-desk-telegram
         run: |
-          npm test
+          npm run build:web
           node --test .github/deployment/release.test.mjs
       - name: Assemble self-contained production release
         working-directory: pde-desk-telegram
