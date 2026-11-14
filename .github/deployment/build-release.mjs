@@ -17,7 +17,7 @@ try {
     // npm install materializes browser packages and their ESM/WASM assets in node_modules.
     execFileSync('tar', [
         '--format=ustar', '--sort=name', '--mtime=@0', '--owner=0', '--group=0', '--numeric-owner',
-        '-czf', resolve(output), '-C', root, 'package.json', 'src', 'web', 'tmpl', 'bootstrap', 'node_modules',
+        '-czf', resolve(output), '-C', root, 'package.json', 'src', 'web', 'tmpl', 'bootstrap', 'node_modules', 'source-revisions.txt',
         '-C', stage, 'release.json',
     ], {stdio: 'inherit'});
 } finally {

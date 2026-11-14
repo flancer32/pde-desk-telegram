@@ -37,7 +37,11 @@ jobs:
           git config --global url.https://github.com/.insteadOf ssh://git@github.com/
           AUTH="$(printf 'x-access-token:%s' "$GH_PAT" | base64 -w0)"
           echo "::add-mask::$AUTH"
-          GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0="http.https://github.com/.extraheader" GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $AUTH" npm install --ignore-scripts --install-links=true
+          export GIT_CONFIG_COUNT=1
+          export GIT_CONFIG_KEY_0="http.https://github.com/.extraheader"
+          export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $AUTH"
+          rm -rf node_modules "$RUNNER_TEMP/npm-cache"
+          npm update --cache "$RUNNER_TEMP/npm-cache" --ignore-scripts --install-links=true
       - name: Smoke checks
         working-directory: pde-desk-telegram
         run: |
@@ -48,6 +52,8 @@ jobs:
         working-directory: pde-desk-telegram
         run: |
           npm prune --omit=dev --ignore-scripts --install-links=true
+          node .github/scripts/report-pde-dependencies.mjs --production > source-revisions.txt
+          cat source-revisions.txt
           node .github/deployment/build-release.mjs "$RELEASE_ID" telegram.tar.gz
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
