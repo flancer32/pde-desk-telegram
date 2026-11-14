@@ -1,7 +1,7 @@
 # Repository Map
 
 - Path: `ctx/docs/filesystem.md`
-- Changed: `20261011`
+- Changed: `20261114`
 
 The working tree implements the standalone PDE v3 Browser Desk migrated from the PDE v2 browser implementation. `v0.x`, `v1`, and `v2` are historical branches.
 
@@ -13,6 +13,6 @@ The working tree implements the standalone PDE v3 Browser Desk migrated from the
 - `web/`: application composition and browser Resource modules, including POC-derived setup code.
 - `test/`: focused deterministic checks; inspect actual tests for current v3 coverage.
 - `skills/pde-desk-telegram/`: published consumer instructions.
-- `types.d.ts`, `package.json`, `package-lock.json`: types, distribution and dependency revisions.
+- `types.d.ts`, `package.json`: types, distribution and dependency declarations. `.npmrc` selects the canonical lockfile-free installation policy.
 
 Context stays versioned with the package and outside the published npm artifact.

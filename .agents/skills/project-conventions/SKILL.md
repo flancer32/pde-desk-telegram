@@ -48,3 +48,7 @@ Applicable `AGENTS.md` instructions override this file.
 - `flancer32/ai-memo` is the shared cross-project issue tracker and memory. Source identity: `flancer32/pde-desk-telegram`. Note path: `project/flancer32/pde-desk-telegram/`.
 - When the user authorizes an issue, name every project expected to resolve it. For project-local work, the resolver is `flancer32/pde-desk-telegram`; identify other resolvers only when established by the task.
 - When referring to a commit in another repository, use its full GitHub commit URL.
+
+## First-party dependency policy
+
+Follow the [canonical dependency policy](https://github.com/flancer32/pde-skill/blob/main/skills/pde-skill/references/implementation/verification-and-compatibility.md#development-dependencies): never track or generate npm lockfiles; declare every actively developed first-party PDE dependency as `github:flancer32/<repository>` without any ref, including overrides and transitive owners. CI and LIVE must resolve and verify a fresh remote-default-branch graph and fail on refresh or integration failure. Project `.npmrc` must set `package-lock=false` and `prefer-online=true`; preserve required settings. Never commit `file:` dependencies.
