@@ -42,7 +42,12 @@ async function verifyDelivery(environment) {
         assert.deepEqual(delivered,Buffer.from(rendered));
         const renderedHtml=/** @type {any} */ (rendered);
         assert.match(rendered,/<title>Telegram Desk<\/title>/,'the Telegram adaptation is rendered');
-        assert.match(rendered,/<link rel="manifest" href="\/own\/manifest\.webmanifest">/,'Telegram supplies its PWA metadata through the template adaptation');
+        assert.equal((rendered.match(/<link rel="manifest" href="\/own\/manifest\.webmanifest">/g) ?? []).length,1,
+            'the shared Desk Web document supplies one application-owned PWA manifest link');
+        assert.match(rendered,/<script type="importmap">\{"imports":\{"@mtcute\/wasm":"\/own\/resource\/Wasm\.mjs"\}\}<\/script>[\s\S]*?<script type="importmap">\{"imports":\{"@teqfw\/di":"\/pde\/desk\/di\/esm\.js"\}\}<\/script>/,
+            'Telegram overrides only its WASM mapping and inherits the Desk Web import map');
+        assert.doesNotMatch(rendered,/href="\/manifest\.webmanifest"|"@teqfw\/di":"\/di\/esm\.js"|"@mtcute\/wasm":"\/resource\/Wasm\.mjs"/,
+            'the rendered document has no legacy root-level resource paths');
         assert.match(rendered,/<main id="desk-app" hidden><\/main>/,'the shared document provides only an empty Resource mount');
         assert.doesNotMatch(rendered,/<nav|data-route-view|data-desk-route|<form|<textarea|Dashboard|Settings/,
             'the shared document contains no generic route UI or administrative controls');
@@ -114,9 +119,14 @@ async function verifyDelivery(environment) {
         for (const route of ['/own/application.mjs','/own/resource.mjs','/own/definition.mjs','/own/resource/Adapter.mjs','/own/resource/Session.mjs',
             '/own/resource/Setup.mjs','/own/resource/connect.mjs','/own/resource/preferences.mjs','/own/resource/authorization.mjs','/own/resource/QrCode.mjs','/own/resource/CodeDelivery.mjs','/own/resource/diagnostics.mjs','/own/resource/Mtcute.mjs','/own/resource/Wasm.mjs'])
             assert.equal((await fetch(host.origin+route)).status,200,route);
+        const wasmModule=await fetch(host.origin+'/own/resource/Wasm.mjs');
+        assert.equal(wasmModule.headers.get('content-type'),'text/javascript; charset=utf-8');
+        assert.match(await wasmModule.text(),/mtcute\.wasm/,'the delivered WASM loader references the app-owned binary');
         const wasm=await fetch(host.origin+'/own/resource/mtcute.wasm');
         assert.equal(wasm.headers.get('content-type'),'application/wasm');
         assert.equal(Buffer.from(await wasm.arrayBuffer()).toString('hex',0,4),'0061736d');
+        for (const route of ['/di/esm.js','/resource/Wasm.mjs'])
+            assert.equal((await fetch(host.origin+route)).status,404,`${route} is no longer required`);
         assert.equal((await fetch(host.origin+'/package.json')).status,404);
         assert.equal((await fetch(host.origin+'/not-approved')).status,404);
     } finally {await host.close();}
