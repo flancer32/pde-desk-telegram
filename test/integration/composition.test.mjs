@@ -93,6 +93,12 @@ async function verifyDelivery(environment) {
         assert.equal(lifecycleModule.headers.get('content-type'),'text/javascript; charset=utf-8');
         assert.equal((await fetch(host.origin+'/pde/desk/desk.css')).headers.get('content-type'),'text/css; charset=utf-8');
         assert.equal((await fetch(host.origin+'/own/application.css')).headers.get('content-type'),'text/css; charset=utf-8');
+        const telegramApplication=await fetch(host.origin+'/own/application.mjs');
+        assert.equal(telegramApplication.status,200,'Telegram Resource entry module');
+        assert.match(await telegramApplication.text(),/from ['"]\.\/resource\/diagnostics\.mjs['"]/,
+            'Telegram diagnostics resolve under the published Resource module prefix');
+        assert.equal((await fetch(host.origin+'/own/diagnostics.mjs')).status,404,
+            'the browser no longer requests the unpublished root diagnostics path');
         assert.equal((await fetch(host.origin+'/own/application-mark.png')).headers.get('content-type'),'image/png');
         const manifestResponse=await fetch(host.origin+'/own/manifest.webmanifest');
         assert.equal(manifestResponse.headers.get('content-type'),'application/manifest+json; charset=utf-8');

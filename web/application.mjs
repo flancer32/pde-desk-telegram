@@ -1,5 +1,5 @@
 import {adapter, session, createSetup} from './resource.mjs';
-import {createDiagnostic, safeErrorSummary} from './diagnostics.mjs';
+import {createDiagnostic, safeErrorSummary} from './resource/diagnostics.mjs';
 export const adapters = [adapter];
 export const defaultExposition = ['get_me'];
 export const presentation = {mount({document, container, capabilities, route:initialRoute, ready}) {
