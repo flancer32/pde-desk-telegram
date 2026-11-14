@@ -42,7 +42,7 @@ async function verifyDelivery(environment) {
         assert.deepEqual(delivered,Buffer.from(rendered));
         const renderedHtml=/** @type {any} */ (rendered);
         assert.match(rendered,/<title>Telegram Desk<\/title>/,'the Telegram adaptation is rendered');
-        assert.match(rendered,/<link rel="manifest" href="\/manifest\.webmanifest">/,'Telegram supplies its PWA metadata through the template adaptation');
+        assert.match(rendered,/<link rel="manifest" href="\/own\/manifest\.webmanifest">/,'Telegram supplies its PWA metadata through the template adaptation');
         assert.match(rendered,/<main id="desk-app" hidden><\/main>/,'the shared document provides only an empty Resource mount');
         assert.doesNotMatch(rendered,/<nav|data-route-view|data-desk-route|<form|<textarea|Dashboard|Settings/,
             'the shared document contains no generic route UI or administrative controls');
@@ -72,35 +72,35 @@ async function verifyDelivery(environment) {
             const hash=createHash('sha256').update(Buffer.from(content,'utf8')).digest('base64');
             assert.ok(csp.includes(`'sha256-${hash}'`),`CSP authorizes inline script ${hash}`);
         }
-        for (const route of ['/','/about','/dashboard','/connect','/settings','/monitor']) {
+        for (const route of ['/','/pde/about','/pde/dashboard','/pde/connect','/pde/settings','/pde/monitor']) {
             const page=await fetch(host.origin+route);
             assert.equal(page.status,200,route);
             assert.deepEqual(Buffer.from(await page.arrayBuffer()),delivered,route);
         }
-        const head=await fetch(host.origin+'/dashboard',{method:'HEAD'});
+        const head=await fetch(host.origin+'/pde/dashboard',{method:'HEAD'});
         assert.equal(head.status,200);
         assert.equal(head.headers.get('content-length'),String(delivered.length));
         assert.equal((await head.arrayBuffer()).byteLength,0);
-        assert.equal((await fetch(host.origin+'/desk-entry.mjs')).status,200,'Desk entry module');
-        assert.equal((await fetch(host.origin+'/capabilities.mjs')).status,200,'bounded owner-side capabilities');
-        const lifecycleModule=await fetch(host.origin+'/document-lifecycle.mjs');
+        assert.equal((await fetch(host.origin+'/pde/desk/desk-entry.mjs')).status,200,'Desk entry module');
+        assert.equal((await fetch(host.origin+'/pde/desk/capabilities.mjs')).status,200,'bounded owner-side capabilities');
+        const lifecycleModule=await fetch(host.origin+'/pde/desk/document-lifecycle.mjs');
         assert.equal(lifecycleModule.status,200,'shared Desk document lifecycle module');
         assert.equal(lifecycleModule.headers.get('content-type'),'text/javascript; charset=utf-8');
-        assert.equal((await fetch(host.origin+'/desk.css')).headers.get('content-type'),'text/css; charset=utf-8');
-        assert.equal((await fetch(host.origin+'/application.css')).headers.get('content-type'),'text/css; charset=utf-8');
-        assert.equal((await fetch(host.origin+'/application-mark.png')).headers.get('content-type'),'image/png');
-        const manifestResponse=await fetch(host.origin+'/manifest.webmanifest');
+        assert.equal((await fetch(host.origin+'/pde/desk/desk.css')).headers.get('content-type'),'text/css; charset=utf-8');
+        assert.equal((await fetch(host.origin+'/own/application.css')).headers.get('content-type'),'text/css; charset=utf-8');
+        assert.equal((await fetch(host.origin+'/own/application-mark.png')).headers.get('content-type'),'image/png');
+        const manifestResponse=await fetch(host.origin+'/own/manifest.webmanifest');
         assert.equal(manifestResponse.headers.get('content-type'),'application/manifest+json; charset=utf-8');
         const manifest=await manifestResponse.json();
         assert.equal(manifest.id,'/');
-        assert.equal(manifest.start_url,'/about');
-        assert.equal(manifest.scope,'/');
+        assert.equal(manifest.start_url,'/pde/about');
+        assert.equal(manifest.scope,'/pde/');
         assert.equal(manifest.display,'standalone');
         assert.equal(manifest.name,'Telegram Desk');
         assert.equal(manifest.short_name,'Telegram');
         assert.equal(manifest.theme_color,'#174b73');
         assert.equal(manifest.background_color,'#f5f7fa');
-        for (const route of ['/about','/dashboard','/connect','/settings','/monitor'])
+        for (const route of ['/pde/about','/pde/dashboard','/pde/connect','/pde/settings','/pde/monitor'])
             assert.ok(new URL(route,host.origin).pathname.startsWith(manifest.scope),`${route} is within manifest scope`);
         for (const [icon,size] of manifest.icons.map(icon=>[icon,icon.sizes])) {
             const response=await fetch(new URL(icon.src,host.origin));
@@ -111,10 +111,10 @@ async function verifyDelivery(environment) {
             assert.equal(bytes.readUInt32BE(20),Number(size.split('x')[1]),`${icon.src} height`);
         }
         assert.equal((await fetch(host.origin+manifest.start_url)).status,200,'manifest start URL resolves directly');
-        for (const route of ['/resource-application.mjs','/resource.mjs','/definition.mjs','/resource/Adapter.mjs','/resource/Session.mjs',
-            '/resource/Setup.mjs','/resource/connect.mjs','/resource/preferences.mjs','/resource/authorization.mjs','/resource/QrCode.mjs','/resource/CodeDelivery.mjs','/resource/diagnostics.mjs','/resource/Mtcute.mjs','/resource/Wasm.mjs'])
+        for (const route of ['/own/application.mjs','/own/resource.mjs','/own/definition.mjs','/own/resource/Adapter.mjs','/own/resource/Session.mjs',
+            '/own/resource/Setup.mjs','/own/resource/connect.mjs','/own/resource/preferences.mjs','/own/resource/authorization.mjs','/own/resource/QrCode.mjs','/own/resource/CodeDelivery.mjs','/own/resource/diagnostics.mjs','/own/resource/Mtcute.mjs','/own/resource/Wasm.mjs'])
             assert.equal((await fetch(host.origin+route)).status,200,route);
-        const wasm=await fetch(host.origin+'/resource/mtcute.wasm');
+        const wasm=await fetch(host.origin+'/own/resource/mtcute.wasm');
         assert.equal(wasm.headers.get('content-type'),'application/wasm');
         assert.equal(Buffer.from(await wasm.arrayBuffer()).toString('hex',0,4),'0061736d');
         assert.equal((await fetch(host.origin+'/package.json')).status,404);

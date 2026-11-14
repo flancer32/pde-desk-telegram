@@ -12,20 +12,20 @@ export const presentation = {mount({document, container, capabilities, route:ini
 
     const stylesheet = document.createElement('link');
     stylesheet.rel = 'stylesheet';
-    stylesheet.href = '/application.css';
+    stylesheet.href = '/own/application.css';
     document.head.append(stylesheet);
 
     const icon = document.createElement('link');
     icon.rel = 'icon';
     icon.type = 'image/png';
-    icon.href = '/application-mark.png';
+    icon.href = '/own/application-mark.png';
     document.head.append(icon);
 
     const header = document.createElement('header');
     header.className = 'telegram-header';
     const mark = document.createElement('img');
     mark.className = 'telegram-mark';
-    mark.src = '/application-mark.png';
+    mark.src = '/own/application-mark.png';
     mark.alt = '';
     const title = document.createElement('h1');
     title.textContent = 'Telegram Desk';
@@ -39,8 +39,8 @@ export const presentation = {mount({document, container, capabilities, route:ini
     const nav = document.createElement('nav');
     nav.className = 'telegram-navigation';
     nav.setAttribute('aria-label', 'Telegram Desk');
-    for (const [route, label] of [['/about','About'], ['/dashboard','Dashboard'], ['/connect','Connect'],
-        ['/settings','Settings'], ['/monitor','Monitor']]) {
+    for (const [route, label] of [['/pde/about','About'], ['/pde/dashboard','Dashboard'], ['/pde/connect','Connect'],
+        ['/pde/settings','Settings'], ['/pde/monitor','Monitor']]) {
         const link = document.createElement('a');
         link.href = route;
         link.dataset.deskRoute = route;
@@ -173,8 +173,8 @@ export const presentation = {mount({document, container, capabilities, route:ini
     const technicalSummary = document.createElement('summary'); technicalSummary.textContent = 'Optional technical details';
     const technicalContent = document.createElement('pre');
     technical.append(technicalSummary, technicalContent);
-    const telegramSettingsLink=document.createElement('a'); telegramSettingsLink.href='/settings';
-    telegramSettingsLink.dataset.deskRoute='/settings'; telegramSettingsLink.textContent='Open Telegram account settings';
+    const telegramSettingsLink=document.createElement('a'); telegramSettingsLink.href='/pde/settings';
+    telegramSettingsLink.dataset.deskRoute='/pde/settings'; telegramSettingsLink.textContent='Open Telegram account settings';
     const telegramSettingsInfo=document.createElement('p');
     telegramSettingsInfo.textContent='Telegram credentials, connection lifecycle, and local data controls are managed in Settings. They are independent of Office attachment, Gate Trust, and Consumer Access.';
     connectPage.append(connectHeading, connectStatus, telegramSettingsInfo, telegramSettingsLink, officeSection, trustSection, consumerSection,
@@ -438,8 +438,8 @@ export const presentation = {mount({document, container, capabilities, route:ini
             section.className = 'telegram-dashboard-card';
             const heading = document.createElement('h3'); heading.textContent = headingText; section.append(heading, ...children); return section;
         };
-        const settingsLink = document.createElement('a'); settingsLink.href = '/settings';
-        settingsLink.dataset.deskRoute = '/settings'; settingsLink.textContent = 'Open Telegram Settings';
+        const settingsLink = document.createElement('a'); settingsLink.href = '/pde/settings';
+        settingsLink.dataset.deskRoute = '/pde/settings'; settingsLink.textContent = 'Open Telegram Settings';
         if (available) {
             const capability = document.createElement('p');
             capability.textContent = `get_me, search_contacts, get_chat, list_chats, get_chat_history and send_message are available as Operations. Default Exposition is get_me; other Operations require deliberate Policy configuration. This version does not filter access by chat ID.`;
@@ -479,8 +479,8 @@ export const presentation = {mount({document, container, capabilities, route:ini
             diagnostics.append(summary, diagnosticText);
             dashboardSections.append(diagnostics);
             const connectLink = document.createElement('a');
-            connectLink.href = '/connect';
-            connectLink.dataset.deskRoute = '/connect';
+            connectLink.href = '/pde/connect';
+            connectLink.dataset.deskRoute = '/pde/connect';
             connectLink.textContent = 'Open Connect';
             if (model.attachments.length) {
                 nextContent.textContent = 'An Office attachment is saved locally. Review Gate Trust and Consumer Access in Connect. These are separate prerequisites; their current readiness is unknown. ';
@@ -621,8 +621,8 @@ export const presentation = {mount({document, container, capabilities, route:ini
     const next = document.createElement('p');
     next.textContent = 'Open Dashboard to explore Telegram. PDE Office is where you manage the apps you connect. To connect Telegram, add this Desk in Office and approve the request here. Giving an AI service permission to use Telegram is a separate step.';
     const dashboardLink = document.createElement('a');
-    dashboardLink.href = '/dashboard';
-    dashboardLink.dataset.deskRoute = '/dashboard';
+    dashboardLink.href = '/pde/dashboard';
+    dashboardLink.dataset.deskRoute = '/pde/dashboard';
     dashboardLink.textContent = 'Open Dashboard';
     const learn = document.createElement('p');
     const learnLink = document.createElement('a');
@@ -648,18 +648,18 @@ export const presentation = {mount({document, container, capabilities, route:ini
             if (link.dataset.deskRoute === route) link.setAttribute('aria-current', 'page');
             else link.removeAttribute('aria-current');
         }
-        about.hidden = route !== '/about';
-        dashboardPage.hidden = route !== '/dashboard';
-        connectPage.hidden = route !== '/connect';
-        settingsPage.hidden = route !== '/settings';
-        monitorPage.hidden = route !== '/monitor';
-        if (route === '/dashboard') renderDashboard();
-        if (route === '/connect') renderConnect();
-        if (route === '/settings') {
+        about.hidden = route !== '/pde/about';
+        dashboardPage.hidden = route !== '/pde/dashboard';
+        connectPage.hidden = route !== '/pde/connect';
+        settingsPage.hidden = route !== '/pde/settings';
+        monitorPage.hidden = route !== '/pde/monitor';
+        if (route === '/pde/dashboard') renderDashboard();
+        if (route === '/pde/connect') renderConnect();
+        if (route === '/pde/settings') {
             if (!resourceSettingsMounted) resourceSettingsMounted = capabilities.mountResourceSettings({container:resourceContainer, document}) === 'mounted';
             renderSettings();
         }
-        if (route === '/monitor') renderMonitor();
+        if (route === '/pde/monitor') renderMonitor();
     }, refreshDashboard() {renderDashboard(); renderConnect(); renderSettings(); renderMonitor();}, settingsReady() {renderSettings();},
     presentationChanged() {renderSettings();}};
     mounted.render({route:initialRoute});
