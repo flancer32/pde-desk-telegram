@@ -74,8 +74,6 @@ jobs:
           HOST: ${{ vars.HOST }}
           SSH_HOST_FINGERPRINT: ${{ vars.SSH_HOST_FINGERPRINT }}
           SSH_KEY: ${{ secrets.SSH_KEY }}
-          TELEGRAM_SERVICE: ${{ vars.TELEGRAM_SERVICE }}
-          TELEGRAM_PORT: ${{ vars.TELEGRAM_PORT }}
         shell: bash
         run: |
           set -euo pipefail
@@ -84,8 +82,6 @@ jobs:
           [[ "$HOST" =~ ^[a-zA-Z0-9][a-zA-Z0-9.-]*$ ]] || { echo 'Set valid HOST repository variable.'; exit 1; }
           [[ "$SSH_HOST_FINGERPRINT" =~ ^SHA256:[a-zA-Z0-9+/]{43}$ ]] || { echo 'Set trusted SSH_HOST_FINGERPRINT repository variable.'; exit 1; }
           [[ -n "$SSH_KEY" ]] || { echo 'Set SSH_KEY repository secret.'; exit 1; }
-          [[ "$TELEGRAM_SERVICE" =~ ^[a-zA-Z0-9][a-zA-Z0-9_.@-]*\.service$ && "$TELEGRAM_SERVICE" != *echo* ]] || { echo 'Set a distinct TELEGRAM_SERVICE repository variable.'; exit 1; }
-          [[ "$TELEGRAM_PORT" =~ ^[1-9][0-9]{0,4}$ ]] && (( TELEGRAM_PORT <= 65535 )) || { echo 'Set an available TELEGRAM_PORT repository variable.'; exit 1; }
           sshdir=$(mktemp -d)
           trap 'rm -rf "$sshdir"' EXIT
           printf '%s\n' "$SSH_KEY" > "$sshdir/key"
@@ -109,14 +105,12 @@ jobs:
           mkdir -m 700 "/home/pde-desk/tmp/deploy/telegram-$1"
           REMOTE
           scp "${opts[@]}" incoming/telegram.tar.gz "$target:$remote/telegram.tar.gz"
-          # Fixed installation root is isolated from Echo and Echo2. Host service and port are configured separately.
-          ssh "${opts[@]}" "$target" "bash -s -- '$remote/telegram.tar.gz' '$RELEASE_ID' '$TELEGRAM_SERVICE' '$TELEGRAM_PORT'" <<'DEPLOY'
+          # Fixed installation root is isolated from Echo and Echo2.
+          ssh "${opts[@]}" "$target" "bash -s -- '$remote/telegram.tar.gz' '$RELEASE_ID'" <<'DEPLOY'
           set -euo pipefail
           umask 077
-          archive=$1 release_id=$2 service=$3 port=$4
+          archive=$1 release_id=$2
           [[ $(id -un) == pde-desk && $release_id =~ ^[a-f0-9]{40}-[1-9][0-9]*-[1-9][0-9]*$ ]]
-          [[ $service =~ ^[a-zA-Z0-9][a-zA-Z0-9_.@-]*\.service$ && $service != *echo* ]]
-          [[ $port =~ ^[1-9][0-9]{0,4}$ ]] && (( port <= 65535 ))
           app=/home/pde-desk/app/telegram
           [[ -d /home/pde-desk/app && ! -L /home/pde-desk/app ]]
           [[ -d $app && ! -L $app ]]
@@ -126,9 +120,9 @@ jobs:
           tar -xzf "$archive" -C "$release" --no-same-owner --no-same-permissions
           ln -s "releases/$release_id" "$app/current.next"
           mv -Tf "$app/current.next" "$app/current"
-          sudo -n /usr/bin/systemctl restart "$service"
+          sudo -n /usr/bin/systemctl restart pde-desk-telegram.service
           for ((attempt=0; attempt<30; attempt++)); do
-            response=$(curl -fsS --noproxy '*' --max-time 2 "http://127.0.0.2:$port/.well-known/pde-release" 2>/dev/null) || response=''
+            response=$(curl -fsS --noproxy '*' --max-time 2 "http://127.0.0.2:4062/.well-known/pde-release" 2>/dev/null) || response=''
             if [[ $response == "{\"application\":\"pde-desk-telegram\",\"release\":\"$release_id\"}" ]]; then printf 'Telegram release %s is running\n' "$release_id"; exit 0; fi
             sleep 1
           done
