@@ -12,3 +12,5 @@ Telegram authentication, Office attachment, Gate Trust and Consumer Access are i
 Execution results must express observed evidence. A send is dispatched once at Resource level; a lost acknowledgment or ambiguous completion is an unknown outcome, never proof of nonexecution or a reason to resend. Gate owns Invocation timeout. Desk Core owns PDE replay protection. The Resource may retain only safeguards justified by actual client behavior.
 
 [Migration baseline](migration/v3-baseline.md) identifies implementation and verification work. Existing v2 documents are historical evidence wherever they contradict this architecture. Controlled checks do not establish live Telegram or deployment acceptance.
+
+[Agent API proposal](proposals/telegram-agent-api.md) and its [implementation plan](proposals/telegram-agent-plan.md) are pending Person review; they do not change the accepted target or current grants.
