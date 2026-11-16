@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import Adapter from '../../src/Adapter.mjs';
 import Session from '../../src/Session.mjs';
+import {MtPeerNotFoundError} from '@mtcute/web';
 import {definitions} from '../../web/definition.mjs';
 
 const user = (id,name,username=null) => ({type:'user',id,displayName:name,username});
@@ -31,13 +32,40 @@ test('Resource Adapter exposes exactly seven read-only Operations with JSON Sche
     const adapter=new Adapter({session:new Session(),definitions});
     assert.deepEqual(adapter.operations.map(operation=>operation.code),['get_me','get_peer','find_peers','list_dialogs','list_messages','get_messages','search_messages']);
     assert.deepEqual(Object.keys(definitions),adapter.operations.map(operation=>operation.code));
+    const required={get_me:[],get_peer:['peerId'],find_peers:['query'],list_dialogs:[],list_messages:['peerId'],get_messages:['peerId','messageIds'],search_messages:['query']};
+    const properties={get_me:[],get_peer:['peerId'],find_peers:['query','limit'],list_dialogs:['unreadOnly','limit','cursor'],list_messages:['peerId','limit','cursor'],get_messages:['peerId','messageIds'],search_messages:['query','peerId','limit','cursor']};
     for(const operation of adapter.operations){
         const doc=/** @type {any} */ (operation.definition.document);
         assert.equal(operation.definition.format,'urn:pde:definition:json-schema:1');
         assert.equal(doc.inputSchema.$schema,'https://json-schema.org/draft/2020-12/schema');
         assert.equal(doc.outputSchema.$schema,'https://json-schema.org/draft/2020-12/schema');
         assert.equal(doc.annotations.readOnlyHint,true);
+        assert.deepEqual(doc.inputSchema.required??[],required[operation.code]);
+        assert.deepEqual(Object.keys(doc.inputSchema.properties??{}).sort(),properties[operation.code].sort());
+        assert.equal(doc.inputSchema.additionalProperties,false);
     }
+    const pageInputs=['list_dialogs','list_messages','search_messages'];
+    for(const code of pageInputs) {
+        assert.equal(definitions[code].document.inputSchema.properties.limit.default,20);
+        assert.equal(definitions[code].document.inputSchema.properties.limit.minimum,1);
+        assert.equal(definitions[code].document.inputSchema.properties.limit.maximum,50);
+        assert.equal(definitions[code].document.inputSchema.properties.cursor.maxLength,256);
+    }
+    assert.equal(definitions.find_peers.document.inputSchema.properties.limit.default,20);
+    assert.equal(definitions.list_dialogs.document.inputSchema.properties.unreadOnly.default,false);
+    const searchQueryPattern=new RegExp(definitions.search_messages.document.inputSchema.properties.query.pattern);
+    const findQueryPattern=new RegExp(definitions.find_peers.document.inputSchema.properties.query.pattern);
+    assert.equal(searchQueryPattern.test(' query '),true);
+    assert.equal(searchQueryPattern.test('   '),false);
+    assert.equal(searchQueryPattern.test('bad\nquery'),false);
+    assert.equal(findQueryPattern.test(' a '),false);
+    assert.equal(findQueryPattern.test(' a b '),true);
+    for(const id of ['user:1','group:9007199254740991','channel:9006199254740991'])
+        assert.match(id,new RegExp(definitions.get_me.document.outputSchema.$defs.peerId.pattern));
+    for(const id of ['user:9007199254740992','channel:9006199254740992','user:01'])
+        assert.doesNotMatch(id,new RegExp(definitions.get_me.document.outputSchema.$defs.peerId.pattern));
+    for(const id of ['1','2147483647']) assert.match(id,new RegExp(definitions.get_me.document.outputSchema.$defs.messageId.pattern));
+    assert.doesNotMatch('2147483648',new RegExp(definitions.get_me.document.outputSchema.$defs.messageId.pattern));
     assert.match(definitions.search_messages.document.description,/does not cover a complete archive/u);
 });
 
@@ -87,7 +115,7 @@ test('validation, session reset and sanitized read failures fail fast',async()=>
         const original=telegram[key]; telegram[key]=(...args)=>{calls++; return original(...args);};
     }
     session.attach(telegram);
-    for(const [code,args] of /** @type {Array<[string,Record<string,unknown>]>} */ ([['get_peer',{peerId:'user:01'}],['find_peers',{query:'x'}],['get_messages',{peerId:'user:1',messageIds:['1','1']}],['search_messages',{query:' '}]]))
+    for(const [code,args] of /** @type {Array<[string,Record<string,unknown>]>} */ ([['get_peer',{peerId:'user:01'}],['find_peers',{query:'x'}],['get_messages',{peerId:'user:1',messageIds:['1','1']}],['search_messages',{query:' '}],['search_messages',{query:'valid',unexpected:true}],['search_messages',{peerId:'user:1'}],['list_messages',{}]]))
         assert.equal((await codes[code].execute(args)).outcome,'not-executed');
     assert.equal((await codes.get_peer.execute({peerId:'channel:9007199254740991'})).outcome,'not-executed');
     assert.equal(calls,0);
@@ -98,4 +126,21 @@ test('validation, session reset and sanitized read failures fail fast',async()=>
     session.detach(); session.attach(failing);
     const result=await codes.get_me.execute({});
     assert.equal(result.outcome,'execution-error'); assert.equal(JSON.stringify(result).includes('private provider detail'),false);
+});
+
+test('exact username misses are empty matches while unrelated provider errors remain errors',async()=>{
+    const session=new Session(); const telegram=provider();
+    telegram.getContacts=async()=>[user(90,'Public user','public')];
+    telegram.getUser=async()=>{throw new MtPeerNotFoundError('No public username match');};
+    session.attach(telegram);
+    const adapter=new Adapter({session,definitions});
+    const find=adapter.operations.find(operation=>operation.code==='find_peers');
+    assert.deepEqual(success(await find.execute({query:'@public'})).items.map(peer=>peer.id),['user:90']);
+
+    telegram.getContacts=async()=>[];
+    assert.deepEqual(success(await find.execute({query:'@missing'})).items,[]);
+    telegram.getUser=async()=>{throw new Error('private provider detail');};
+    const failed=await find.execute({query:'@unknown'});
+    assert.equal(failed.outcome,'execution-error');
+    assert.equal(JSON.stringify(failed).includes('private provider detail'),false);
 });

@@ -1,15 +1,19 @@
 // @ts-check
 
 import {peerIdToMtcute, projectDialog, projectIdentity, projectMessage, projectPeer} from './Models.mjs';
+import {MtPeerNotFoundError} from '@mtcute/web';
 
 /** Private mtcute boundary. Provider cursors and peer context never cross the Resource API. */
 export default class MtcuteClientPort {
     #client;
     #assertCurrent;
 
-    async #provider(action) {
+    async #provider(action, allowPeerNotFound = false) {
         try { return await action(); }
-        catch { throw Object.assign(new Error('Telegram provider request failed.'), {code:'provider_failed'}); }
+        catch (error) {
+            if (allowPeerNotFound && error instanceof MtPeerNotFoundError) throw error;
+            throw Object.assign(new Error('Telegram provider request failed.'), {code:'provider_failed'});
+        }
     }
 
     /** @param {import('@mtcute/web').TelegramClient} client @param {() => void} [assertCurrent] */
@@ -21,9 +25,9 @@ export default class MtcuteClientPort {
         this.#assertCurrent = assertCurrent;
     }
 
-    async #call(action) {
+    async #call(action, allowPeerNotFound = false) {
         this.#assertCurrent();
-        const value = await this.#provider(action);
+        const value = await this.#provider(action,allowPeerNotFound);
         this.#assertCurrent();
         return value;
     }
@@ -54,8 +58,12 @@ export default class MtcuteClientPort {
         }
         if (needle.startsWith('@') && found.size < limit) {
             const username = needle.slice(1);
-            const resolved = projectPeer(await this.#call(() => this.#client.getUser(username)));
-            if (resolved.username && normalize(resolved.username) === username) found.set(resolved.id, resolved);
+            try {
+                const resolved = projectPeer(await this.#call(() => this.#client.getUser(username),true));
+                if (resolved.username && normalize(resolved.username) === username) found.set(resolved.id, resolved);
+            } catch (error) {
+                if (!(error instanceof MtPeerNotFoundError)) throw error;
+            }
         }
         return [...found.values()].slice(0, limit);
     }
