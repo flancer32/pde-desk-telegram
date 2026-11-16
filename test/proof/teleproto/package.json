@@ -1,0 +1,11 @@
+{
+  "name": "teleproto-browser-proof",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "proof": "node proof.mjs"
+  },
+  "dependencies": {
+    "teleproto": "*"
+  }
+}
