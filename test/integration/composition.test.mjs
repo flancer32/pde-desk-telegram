@@ -19,7 +19,7 @@ async function verifyDelivery(environment) {
     await (await container.get('Fl32_Cms_Back_Cli_Plugin$')).onStartup();
     await (await container.get('Pde_Desk_Telegram_Cli_Plugin$')).onStartup();
     const renderer=await container.get('Fl32_Tmpl_Back_Service_Render_Web$');
-    let rendered;
+    /** @type {string | undefined} */ let rendered;
     const render={async perform(options) {
         const result=await renderer.perform(options);
         result.content+='\n<!-- rendered TeqTmpl document marker -->';
@@ -39,13 +39,14 @@ async function verifyDelivery(environment) {
         const response=await fetch(host.origin+'/');
         assert.equal(response.status,200,'Desk document');
         const delivered=Buffer.from(await response.arrayBuffer());
+        assert.ok(typeof rendered === 'string','the template was rendered');
         assert.deepEqual(delivered,Buffer.from(rendered));
-        const renderedHtml=/** @type {any} */ (rendered);
+        const renderedHtml=rendered;
         assert.match(rendered,/<title>Telegram Desk<\/title>/,'the Telegram adaptation is rendered');
         assert.equal((rendered.match(/<link rel="manifest" href="\/own\/manifest\.webmanifest">/g) ?? []).length,1,
             'the shared Desk Web document supplies one application-owned PWA manifest link');
-        assert.match(rendered,/<script type="importmap">\{"imports":\{"@mtcute\/wasm":"\/own\/resource\/Wasm\.mjs"\}\}<\/script>[\s\S]*?<script type="importmap">\{"imports":\{"@teqfw\/di":"\/pde\/desk\/di\/esm\.js"\}\}<\/script>/,
-            'Telegram overrides only its WASM mapping and inherits the Desk Web import map');
+        assert.match(rendered,/<script type="importmap">\{"imports":\{"@mtcute\/wasm":"\/own\/resource\/Wasm\.mjs"\}\}<\/script>/,
+            'Telegram supplies its WASM mapping');
         assert.doesNotMatch(rendered,/href="\/manifest\.webmanifest"|"@teqfw\/di":"\/di\/esm\.js"|"@mtcute\/wasm":"\/resource\/Wasm\.mjs"/,
             'the rendered document has no legacy root-level resource paths');
         assert.match(rendered,/<main id="desk-app" hidden><\/main>/,'the shared document provides only an empty Resource mount');
@@ -87,6 +88,11 @@ async function verifyDelivery(environment) {
         assert.equal(head.headers.get('content-length'),String(delivered.length));
         assert.equal((await head.arrayBuffer()).byteLength,0);
         assert.equal((await fetch(host.origin+'/pde/desk/desk-entry.mjs')).status,200,'Desk entry module');
+        const deskModule=await fetch(host.origin+'/pde/desk/desk.mjs');
+        assert.equal(deskModule.status,200,'Desk runtime module');
+        assert.match(await deskModule.text(),/from ['\"]\/pde\/desk\/di\/esm\.js['\"]/,
+            'Desk runtime imports its DI module directly');
+        assert.equal((await fetch(host.origin+'/pde/desk/di/esm.js')).status,200,'Desk DI module');
         assert.equal((await fetch(host.origin+'/pde/desk/capabilities.mjs')).status,200,'bounded owner-side capabilities');
         const lifecycleModule=await fetch(host.origin+'/pde/desk/document-lifecycle.mjs');
         assert.equal(lifecycleModule.status,200,'shared Desk document lifecycle module');
