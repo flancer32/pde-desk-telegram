@@ -3,7 +3,7 @@
 - Path: `ctx/agent/proposals/telegram-agent-api.md`
 - Changed: `20261116`
 
-Status: **proposed for Person review**; issue [#9](https://github.com/flancer32/pde-desk-telegram/issues/9) supersedes the compatibility and Telegram-local policy decisions in issues #7 and #8. Resolver: `flancer32/pde-desk-telegram`. The accepted [product](../../docs/product/overview.md) and [architecture](../../docs/architecture/overview.md) describe the current system; this proposal changes no implementation or grants.
+Status: **accepted direction** under issue [#9](https://github.com/flancer32/pde-desk-telegram/issues/9); read/discovery implementation is authorized by issue [#12](https://github.com/flancer32/pde-desk-telegram/issues/12). Issue #9 supersedes the compatibility and Telegram-local policy decisions in issues #7 and #8. Resolver: `flancer32/pde-desk-telegram`. The accepted [product](../../docs/product/overview.md) and [architecture](../../docs/architecture/overview.md) describe the current system. This contract grants no Operation Policy and authorizes no deployment.
 
 ## Purpose and authority
 

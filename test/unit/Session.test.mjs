@@ -2,50 +2,26 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import Session from '../../src/Session.mjs';
 
-const client=()=>({getMe:async()=>({id:123,firstName:'Ada',privateField:'omit'}),getContacts:async()=>[],
-    getPeer:async id=>({id,type:'user',displayName:'Ada'}),iterDialogs:async function*(){},getHistory:async()=>[],
-    sendText:async(id,text)=>({id:9,chat:{id},text})});
+const peer=(id,name)=>({type:'chat',chatType:'group',id,title:name,username:null,inputPeer:{peerId:id}});
+const message=(id,chat)=>({id,chat,sender:null,date:new Date('2026-11-16T00:00:00Z'),text:'text',media:null});
+function client(){
+    return {getMe:async()=>({type:'user',id:123,displayName:'Ada',username:'ada'}),getChat:async id=>peer(id,'Room'),getUser:async id=>({type:'user',id,displayName:'Grace',username:'grace'}),
+        getContacts:async()=>[],async *iterDialogs(){yield {peer:peer(-12,'Room'),unreadCount:0,lastMessage:message(4,peer(-12,'Room')),raw:{topMessage:4}};},
+        getHistory:async()=>[],getMessages:async()=>[],searchMessages:async()=>[],searchGlobal:async()=>[]};
+}
 
-test('session is disconnected until attached and returns a bounded identity projection',async()=>{
-    const session=new Session();
-    assert.equal(session.isReady(),false);
-    await assert.rejects(session.getMe(),{code:'unavailable'});
-    session.attach(client());
-    assert.equal(session.isReady(),true);
-    assert.deepEqual(await session.getMe(),{userId:'123',firstName:'Ada'});
-    session.detach();
-    assert.equal(session.isReady(),false);
+test('session attaches one existing client, caches its port and revokes it on detach',async()=>{
+    const session=new Session(); assert.equal(session.isReady(),false); assert.throws(()=>session.getMtcutePort(),{code:'unavailable'});
+    const telegram=client(); session.attach(/** @type {any} */ (telegram));
+    assert.equal(session.isReady(),true); const port=session.getMtcutePort(); assert.equal(session.getMtcutePort(),port);
+    assert.deepEqual(await session.readIdentity(),{id:'user:123',name:'Ada',username:'ada'});
+    session.detach(); assert.equal(session.isReady(),false); await assert.rejects(port.getIdentity(),{code:'unavailable'});
 });
 
-test('read operations validate and project only bounded data',async()=>{
-    const session=new Session(); const telegram=client(); session.attach(telegram);
-    assert.deepEqual(await session.searchContacts('Ada'),{contacts:[]});
-    assert.deepEqual(await session.getChat('123'),{chatId:'123',kind:'user',title:'Ada'});
-    assert.deepEqual(await session.listChats(10),{chats:[]});
-    assert.deepEqual(await session.getHistory('123',10),{messages:[]});
-    await assert.rejects(session.getChat('01'),{code:'invalid_input'});
-    await assert.rejects(session.getHistory('123',11),{code:'invalid_input'});
-});
-
-test('send validates before dispatch and distinguishes confirmed from unknown effects',async()=>{
-    const session=new Session();
-    assert.equal((await session.sendMessage('123','hello')).outcome,'not-executed');
-    let calls=0; const telegram=client(); telegram.sendText=async(id,text)=>{calls++;return {id:9,chat:{id},text};}; session.attach(telegram);
-    await assert.rejects(session.sendMessage('01','hello'),{code:'invalid_input'});
-    assert.equal(calls,0);
-    assert.deepEqual(await session.sendMessage('123','hello'),{outcome:'execution-success',data:{chatId:'123',messageId:'9'},evidence:{origin:'desk',effects:'confirmed',reason:'Telegram confirmed the message.'}});
-    telegram.sendText=async()=>{calls++;throw new Error('private provider marker');};
-    const result=await session.sendMessage('123','hello');
-    assert.equal(result.outcome,'unknown-outcome');
-    assert.equal(JSON.stringify(result).includes('private provider marker'),false);
-    telegram.sendText=async()=>({id:9,chat:{id:456},text:'hello'});
-    assert.equal((await session.sendMessage('123','hello')).outcome,'unknown-outcome');
-});
-
-test('detaching during a send makes a late acknowledgment unknown',async()=>{
-    const session=new Session(); let finish=/** @type {(value:unknown)=>void} */ (()=>{});
-    const telegram=client(); telegram.sendText=()=>new Promise(resolve=>{finish=resolve;}); session.attach(telegram);
-    const pending=session.sendMessage('123','hello');
-    session.detach(); finish({id:9,chat:{id:123},text:'hello'});
-    assert.equal((await pending).outcome,'unknown-outcome');
+test('invalid cursors fail before provider interaction and detach clears valid cursors',async()=>{
+    const session=new Session(); const telegram=client(); session.attach(/** @type {any} */ (telegram));
+    const first=await session.readDialogs(1); assert.equal(typeof first.nextCursor,'string');
+    await assert.rejects(session.readDialogs(1,first.nextCursor,true),{code:'invalid_input'});
+    session.detach(); session.attach(/** @type {any} */ (client()));
+    await assert.rejects(session.readDialogs(1,first.nextCursor),{code:'invalid_input'});
 });

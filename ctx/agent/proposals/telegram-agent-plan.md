@@ -3,15 +3,15 @@
 - Path: `ctx/agent/proposals/telegram-agent-plan.md`
 - Changed: `20261116`
 
-Status: **proposal for Person review** under issue [#9](https://github.com/flancer32/pde-desk-telegram/issues/9); no implementation is authorized by this documentation task. Resolver: `flancer32/pde-desk-telegram`. See the [design](telegram-agent-api.md) and current [product](../../docs/product/overview.md).
+Status: **approved sequence** under issue [#9](https://github.com/flancer32/pde-desk-telegram/issues/9); read/discovery slice 3 is authorized and tracked by issue [#12](https://github.com/flancer32/pde-desk-telegram/issues/12). Text effects remain a separate future slice. Resolver: `flancer32/pde-desk-telegram`. See the [design](telegram-agent-api.md) and current [product](../../docs/product/overview.md).
 
 ## Replacement
 
-After review and separate implementation authorization, explicitly replace the six existing MVP Operations with the new catalog and schemas. No compatibility phase, aliases or permission translation is planned. This proposal changes no current behavior, Default Exposition or Core grants. The new `get_me` remains the proposed identity-only Default Exposition; other Operations require the Person's existing Desk Core Operation Policy grants.
+The authorized read/discovery implementation explicitly replaces the prior MVP Operations and schemas. No compatibility phase, aliases or permission translation is planned. Default Exposition remains `get_me`; other Operations require the Person's existing Desk Core Operation Policy grants. Text effects remain unimplemented until separately authorized.
 
 ## Small Luna slices
 
-Each slice is independently assignable after Person review. Use synthetic data and focused checks of the happy path and essential contracts. Real Telegram authorization, message sending and deployment require separate human authorization.
+Each slice is independently authorized. Issue #12 authorizes slice 3. Use synthetic data and focused checks of the happy path and essential contracts. Real Telegram authorization, message sending and deployment require separate human authorization.
 
 1. **Teleproto feasibility:** use a disposable non-production browser fixture for the currently resolved package. Check bundling/import, client construction and stubbed transport/session dependencies; map synthetic identity, peer, dialog and history; inspect and exercise effect retries and flood sleep. Fail on incompatible browser/session dependencies or unbounded or unobservable repeat dispatch. No real account or messages, LIVE or permanent production dependency. Record the result and continue with mtcute if unsuitable.
 2. **IDs, models and mtcute port:** implement canonical account/peer/message IDs, text projections and a narrow Client Port with mtcute as primary. Check synthetic ID conversion, account identity, provider resolution and non-text indication. Keep provider details private.

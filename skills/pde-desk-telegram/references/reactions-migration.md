@@ -2,18 +2,18 @@
 
 Historical v1/v2 migration evidence; current PDE v3 outcomes are defined by the Resource Adapter.
 
-## Current Browser `main`
+## Historical Browser `main` Before the Seven-Operation Replacement
 
-`get_chat_history` continues to return only `{messageId, chatId, date, text}`
+The previous Browser `main` catalog returned `get_chat_history` as only `{messageId, chatId, date, text}`
 messages and its optional continuation. Provider reaction fields are ignored,
 including populated aggregates. No reaction-presence or zero-count claim is
-implied by history. Its closed public schema rejects extra reaction fields;
-its inputs do not accept `includeReactions`.
+implied by that historical shape. Its closed public schema rejected extra reaction fields;
+its inputs did not accept `includeReactions`.
 
-This is an explicit policy and regression guard for the existing browser shape,
-not a breaking browser-history shape change. Main currently declares no
-reaction-read or individual message-get operation. Whole-operation failures use the current v3 execution outcomes; do not add a `totalCount` sentinel to
-browser history or assume the Node facade exists here.
+This records the historical browser contract before issue #12 replaced the
+catalog. The current seven-operation shape is in
+`ctx/docs/architecture/migration/v3-resource-contract.md`. Do not infer a
+reaction-read operation or a Node facade from this historical migration note.
 
 ## Node/TDLib `v1` Breaking Output Change
 

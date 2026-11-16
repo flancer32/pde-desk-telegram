@@ -2,77 +2,113 @@
 
 import {peerIdToMtcute, projectDialog, projectIdentity, projectMessage, projectPeer} from './Models.mjs';
 
-/** Small provider boundary for the next Telegram read/discovery slice. */
+/** Private mtcute boundary. Provider cursors and peer context never cross the Resource API. */
 export default class MtcuteClientPort {
     #client;
     #assertCurrent;
 
     async #provider(action) {
-        try {
-            return await action();
-        } catch (error) {
-            throw new Error('Telegram provider request failed.');
-        }
+        try { return await action(); }
+        catch { throw Object.assign(new Error('Telegram provider request failed.'), {code:'provider_failed'}); }
     }
 
     /** @param {import('@mtcute/web').TelegramClient} client @param {() => void} [assertCurrent] */
     constructor(client, assertCurrent = () => {}) {
-        if (!client || typeof client.getMe !== 'function' || typeof client.getChat !== 'function'
-            || typeof client.getUser !== 'function' || typeof client.iterDialogs !== 'function'
-            || typeof client.getHistory !== 'function') throw new TypeError('mtcute client does not support the Telegram read port.');
+        const methods = ['getMe','getChat','getUser','getContacts','iterDialogs','getHistory','getMessages','searchMessages','searchGlobal'];
+        if (!client || methods.some(name => typeof /** @type {any} */ (client)[name] !== 'function'))
+            throw new TypeError('mtcute client does not support the Telegram read port.');
         this.#client = client;
         this.#assertCurrent = assertCurrent;
     }
 
-    /** Return identity for the connected account. */
-    async getIdentity() {
+    async #call(action) {
         this.#assertCurrent();
-        const value = await this.#provider(() => this.#client.getMe());
+        const value = await this.#provider(action);
         this.#assertCurrent();
-        return projectIdentity(value);
+        return value;
     }
 
-    /** Resolve a canonical ID through mtcute, which supplies private access data from its own context. */
+    async getIdentity() { return projectIdentity(await this.#call(() => this.#client.getMe())); }
+
     async resolvePeer(peerId) {
-        this.#assertCurrent();
-        const providerId = peerIdToMtcute(peerId);
-        const peer = peerId.startsWith('user:')
-            ? await this.#provider(() => this.#client.getUser(providerId))
-            : await this.#provider(() => this.#client.getChat(providerId));
-        this.#assertCurrent();
-        const projected = projectPeer(peer);
-        if (projected.id !== peerId) throw new TypeError('Telegram resolved a different peer.');
-        return projected;
+        const id = peerIdToMtcute(peerId);
+        const value = await this.#call(() => peerId.startsWith('user:') ? this.#client.getUser(id) : this.#client.getChat(id));
+        const peer = projectPeer(value);
+        if (peer.id !== peerId) throw new TypeError('Telegram resolved a different peer.');
+        return peer;
     }
 
-    /** Return a single bounded first page in mtcute provider order. */
-    async listDialogs(limit = 20) {
-        this.#assertCurrent();
-        if (!Number.isSafeInteger(limit) || limit < 1 || limit > 50) throw new TypeError('Invalid dialog page limit.');
-        const dialogs = await this.#provider(async () => {
-            const values = [];
-            for await (const dialog of this.#client.iterDialogs({limit, chunkSize: limit, pinned: 'keep', archived: 'keep'})) {
-                values.push(dialog);
-                if (values.length === limit) break;
+    async findPeers(query, limit = 20) {
+        const normalize = value => value.normalize('NFKC').toLowerCase().normalize('NFKC');
+        const needle = normalize(query.trim());
+        const usernameNeedle = needle.startsWith('@') ? needle.slice(1) : needle;
+        const contacts = await this.#call(() => this.#client.getContacts());
+        if (!Array.isArray(contacts)) throw new TypeError('Unsupported Telegram contacts result.');
+        const found = new Map();
+        for (const contact of contacts) {
+            const peer = projectPeer(contact);
+            const names = [peer.name, contact.firstName ?? '', contact.lastName ?? '', [contact.firstName, contact.lastName].filter(Boolean).join(' ')];
+            if (names.some(name => normalize(name).includes(needle))
+                || (peer.username && normalize(peer.username).includes(usernameNeedle))) found.set(peer.id, peer);
+            if (found.size === limit) break;
+        }
+        if (needle.startsWith('@') && found.size < limit) {
+            const username = needle.slice(1);
+            const resolved = projectPeer(await this.#call(() => this.#client.getUser(username)));
+            if (resolved.username && normalize(resolved.username) === username) found.set(resolved.id, resolved);
+        }
+        return [...found.values()].slice(0, limit);
+    }
+
+    async listDialogs(limit = 20, offset = undefined) {
+        const values = await this.#call(async () => {
+            const items = [];
+            const options = {limit,chunkSize:limit,pinned:'keep',archived:'keep',...(offset ?? {})};
+            for await (const dialog of this.#client.iterDialogs(options)) {
+                items.push(dialog);
+                if (items.length === limit) break;
             }
-            return values;
+            return items;
         });
-        this.#assertCurrent();
-        const items = dialogs.map(projectDialog);
-        return Object.freeze({items: Object.freeze(items)});
+        const items = values.map(projectDialog);
+        let nextOffset = null;
+        if (values.length === limit) {
+            const last = values.at(-1);
+            const peer = last?.peer?.inputPeer;
+            const id = last?.raw?.topMessage ?? 0;
+            const rawDate = last?.lastMessage?.raw?.date;
+            const date = rawDate === undefined ? 0 : rawDate * 1000;
+            if (!peer || !Number.isSafeInteger(id) || id < 0 || !Number.isSafeInteger(date) || date < 0)
+                throw new TypeError('Unsupported Telegram dialog cursor.');
+            nextOffset = {offsetPeer:peer,offsetId:id,offsetDate:date};
+        }
+        return {items,nextOffset};
     }
 
-    /** Return one bounded newest-first history page for an exact canonical peer ID. */
-    async listHistory(peerId, limit = 20) {
-        this.#assertCurrent();
-        const providerId = peerIdToMtcute(peerId);
-        if (!Number.isSafeInteger(limit) || limit < 1 || limit > 50) throw new TypeError('Invalid history page limit.');
-        const messages = await this.#provider(() => this.#client.getHistory(providerId, {limit}));
-        this.#assertCurrent();
-        if (!Array.isArray(messages) || messages.length > limit) throw new TypeError('Unsupported Telegram history page.');
-        const items = messages.map(projectMessage);
-        if (items.some(message => message.peerId !== peerId)) throw new TypeError('Telegram returned a different peer history.');
-        return Object.freeze({items: Object.freeze(items)});
+    async listMessages(peerId, limit = 20, offset = undefined) {
+        const values = await this.#call(() => this.#client.getHistory(peerIdToMtcute(peerId), {limit,offset}));
+        if (!Array.isArray(values) || values.length > limit) throw new TypeError('Unsupported Telegram history page.');
+        const items = values.map(projectMessage);
+        if (items.some(item => item.peerId !== peerId)) throw new TypeError('Telegram returned a different peer history.');
+        return {items,nextOffset:/** @type {any} */ (values).next ?? null};
     }
 
+    async getMessages(peerId, messageIds) {
+        const ids = messageIds.map(value => Number(value));
+        const values = await this.#call(() => this.#client.getMessages(peerIdToMtcute(peerId), ids));
+        if (!Array.isArray(values)) throw new TypeError('Unsupported Telegram message result.');
+        const items = values.filter(Boolean).map(projectMessage);
+        if (items.some(item => item.peerId !== peerId)) throw new TypeError('Telegram returned a different peer message.');
+        return items;
+    }
+
+    async searchMessages(query, peerId, limit = 20, offset = undefined) {
+        const values = await this.#call(() => peerId
+            ? this.#client.searchMessages({query,chatId:peerIdToMtcute(peerId),limit,offset})
+            : this.#client.searchGlobal({query,limit,offset}));
+        if (!Array.isArray(values) || values.length > limit) throw new TypeError('Unsupported Telegram search page.');
+        const items = values.map(projectMessage);
+        if (peerId && items.some(item => item.peerId !== peerId)) throw new TypeError('Telegram returned a different peer search result.');
+        return {items,nextOffset:/** @type {any} */ (values).next ?? null};
+    }
 }

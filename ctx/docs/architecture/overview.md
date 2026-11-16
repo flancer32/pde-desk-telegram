@@ -13,4 +13,4 @@ Execution results must express observed evidence. A send is dispatched once at R
 
 [Resource integration](migration/v3-baseline.md) provides the current contract route. Historical documents are outside declarative context. Controlled checks do not establish live Telegram or deployment acceptance.
 
-[Agent API proposal](proposals/telegram-agent-api.md) and its [implementation plan](proposals/telegram-agent-plan.md) are pending Person review; they do not change the accepted target or current grants.
+The accepted read/discovery slice exposes seven read-only Telegram Operations through Resource Adapter Definitions. Its API direction and the later text-effects slice remain documented in [Agent API proposal](../../agent/proposals/telegram-agent-api.md) and its [implementation plan](../../agent/proposals/telegram-agent-plan.md). Only Desk Core Operation Policy authorizes calls.

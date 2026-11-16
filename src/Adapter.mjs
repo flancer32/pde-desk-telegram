@@ -3,33 +3,30 @@
 export default class Adapter {
     /** @param {{session:Pde_Desk_Telegram_Session,definitions:Record<string,Pde_Desk_Api_OperationDefinition>}} deps */
     constructor({session,definitions}) {
-        const operations = [
-            this.#operation('get_me',definitions.get_me,args => session.getMe(),()=>session.isReady()),
-            this.#operation('search_contacts',definitions.search_contacts,args => session.searchContacts(args.query,args.limit),()=>session.isReady()),
-            this.#operation('get_chat',definitions.get_chat,args => session.getChat(args.chatId),()=>session.isReady()),
-            this.#operation('list_chats',definitions.list_chats,args => session.listChats(args.limit,args.cursor),()=>session.isReady()),
-            this.#operation('get_chat_history',definitions.get_chat_history,args => session.getHistory(args.chatId,args.limit,args.beforeMessageId),()=>session.isReady()),
-            this.#operation('send_message',definitions.send_message,args => session.sendMessage(args.chatId,args.text)),
-        ];
-        this.operations=Object.freeze(operations);
+        const calls = {
+            get_me:() => session.readIdentity(),
+            get_peer:args => session.readPeer(args.peerId),
+            find_peers:args => session.findPeers(args.query.trim(),args.limit),
+            list_dialogs:args => session.readDialogs(args.limit,args.cursor,args.unreadOnly),
+            list_messages:args => session.readMessages(args.peerId,args.limit,args.cursor),
+            get_messages:args => session.readMessagesById(args.peerId,args.messageIds),
+            search_messages:args => session.searchMessages(args.query.trim(),args.peerId,args.limit,args.cursor),
+        };
+        this.operations = Object.freeze(Object.keys(calls).map(code => this.#operation(code,definitions[code],calls[code],session)));
     }
 
-    /** @param {string} code @param {Pde_Desk_Api_OperationDefinition} definition @param {(args:any)=>Promise<any>} invoke */
-    #operation(code,definition,invoke,ready=()=>true) {
+    /** @param {string} code @param {Pde_Desk_Api_OperationDefinition} definition @param {(args:any)=>Promise<any>} invoke @param {Pde_Desk_Telegram_Session} session */
+    #operation(code,definition,invoke,session) {
         return Object.freeze({code,definition,async execute(args) {
-            const valid = validate(code,args);
-            if (!valid) return {outcome:'not-executed',evidence:{origin:'desk',effects:'none',reason:'Arguments do not match the Operation schema.'}};
-            if (code!=='send_message' && !ready()) return {outcome:'not-executed',evidence:{origin:'desk',effects:'none',reason:'Telegram is not connected.'}};
+            if (!validate(code,args)) return {outcome:'not-executed',evidence:{origin:'desk',effects:'none',reason:'Arguments do not match the Operation schema.'}};
+            if (!session.isReady()) return {outcome:'not-executed',evidence:{origin:'desk',effects:'none',reason:'Telegram is not connected.'}};
             try {
-                const value=await invoke(args);
-                if (code==='send_message') return value;
-                return {outcome:'execution-success',data:value,evidence:{origin:'desk',effects:'none',reason:'Telegram read completed.'}};
-            } catch(error) {
-                const errorCode=error&&typeof error==='object'&&'code' in error?String(error.code):'';
-                if (code==='send_message')
-                    return {outcome:'unknown-outcome',evidence:{origin:'unknown',effects:'unknown',reason:'Telegram may have received the message; inspect chat history before deciding whether to send again.'}};
-                if (errorCode==='invalid_input'||errorCode==='unavailable')
-                    return {outcome:'not-executed',evidence:{origin:'desk',effects:'none',reason:errorCode==='invalid_input'?'Arguments are invalid.':'Telegram is not connected.'}};
+                const data = await invoke(args);
+                return {outcome:'execution-success',data,evidence:{origin:'desk',effects:'none',reason:'Telegram read completed.'}};
+            } catch (error) {
+                const code = error && typeof error === 'object' && 'code' in error ? String(error.code) : '';
+                if (code === 'invalid_input' || code === 'unavailable')
+                    return {outcome:'not-executed',evidence:{origin:'desk',effects:'none',reason:code === 'invalid_input' ? 'Arguments or cursor are invalid.' : 'Telegram is not connected.'}};
                 return {outcome:'execution-error',evidence:{origin:'resource',effects:'none',reason:'Telegram could not complete this read. Check connection status and try again.'}};
             }
         }});
@@ -37,17 +34,32 @@ export default class Adapter {
 }
 
 function validate(code,args) {
-    if (!args||typeof args!=='object'||Array.isArray(args)) return false;
-    const keys=Object.keys(args);
-    const exact=(required,optional=[])=>required.every(key=>Object.hasOwn(args,key))&&keys.every(key=>required.includes(key)||optional.includes(key));
-    const id=value=>typeof value==='string'&&/^-?[1-9][0-9]{0,15}$/u.test(value)&&Number.isSafeInteger(Number(value))&&String(Number(value))===value;
-    switch(code) {
+    if (!args || typeof args !== 'object' || Array.isArray(args)) return false;
+    const keys = Object.keys(args);
+    const exact = (required,optional=[]) => required.every(key => Object.hasOwn(args,key)) && keys.every(key => required.includes(key) || optional.includes(key));
+    const peer = value => {
+        if (typeof value !== 'string') return false;
+        const match = /^(user|group|channel):([1-9][0-9]{0,15})$/u.exec(value);
+        if (!match) return false;
+        const id = BigInt(match[2]);
+        return id <= BigInt(Number.MAX_SAFE_INTEGER)
+            && (match[1] !== 'channel' || id + 1000000000000n <= BigInt(Number.MAX_SAFE_INTEGER));
+    };
+    const message = value => typeof value === 'string' && /^[1-9][0-9]{0,9}$/u.test(value) && Number(value) <= 2147483647;
+    const limit = value => value === undefined || (Number.isSafeInteger(value) && value >= 1 && value <= 50);
+    const cursor = value => value === undefined || (typeof value === 'string' && value.length >= 1 && value.length <= 256);
+    const text = (value,min,max) => typeof value === 'string' && value.isWellFormed() && !/\p{Cc}/u.test(value) && [...value].length <= max && [...value.trim()].length >= min;
+    switch (code) {
         case 'get_me': return exact([]);
-        case 'search_contacts': return exact(['query'],['limit'])&&typeof args.query==='string'&&args.query.isWellFormed()&&!/\p{Cc}/u.test(args.query.trim())&&[...args.query.trim()].length>=2&&[...args.query.trim()].length<=100&&(args.limit===undefined||(Number.isSafeInteger(args.limit)&&args.limit>=1&&args.limit<=20));
-        case 'get_chat': return exact(['chatId'])&&id(args.chatId);
-        case 'list_chats': return exact(['limit'],['cursor'])&&Number.isSafeInteger(args.limit)&&args.limit>=1&&args.limit<=20&&(args.cursor===undefined||(typeof args.cursor==='string'&&args.cursor.length===36));
-        case 'get_chat_history': return exact(['chatId','limit'],['beforeMessageId'])&&id(args.chatId)&&Number.isSafeInteger(args.limit)&&args.limit>=1&&args.limit<=10&&(args.beforeMessageId===undefined||(/^[1-9][0-9]{0,9}$/u.test(args.beforeMessageId)&&Number(args.beforeMessageId)<=2147483647));
-        case 'send_message': return exact(['chatId','text'])&&id(args.chatId)&&typeof args.text==='string'&&args.text.isWellFormed()&&[...args.text].length>=1&&[...args.text].length<=4096;
+        case 'get_peer': return exact(['peerId']) && peer(args.peerId);
+        case 'find_peers': return exact(['query'],['limit']) && text(args.query,2,100) && limit(args.limit);
+        case 'list_dialogs': return exact([],['limit','cursor','unreadOnly']) && limit(args.limit) && cursor(args.cursor) && (args.unreadOnly === undefined || typeof args.unreadOnly === 'boolean');
+        case 'list_messages': return exact(['peerId'],['limit','cursor']) && peer(args.peerId) && limit(args.limit) && cursor(args.cursor);
+        case 'get_messages': return exact(['peerId','messageIds']) && peer(args.peerId) && Array.isArray(args.messageIds)
+            && args.messageIds.length >= 1 && args.messageIds.length <= 20 && args.messageIds.every(message)
+            && new Set(args.messageIds).size === args.messageIds.length;
+        case 'search_messages': return exact(['query'],['peerId','limit','cursor']) && text(args.query,1,100)
+            && (args.peerId === undefined || peer(args.peerId)) && limit(args.limit) && cursor(args.cursor);
         default: return false;
     }
 }
