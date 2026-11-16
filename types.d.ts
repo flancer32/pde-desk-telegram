@@ -16,6 +16,8 @@ declare global {
     /** Content-only projection; reaction presence and counts are never part of history. */
     type Pde_Desk_Telegram_HistoryPage = {messages: Array<{messageId: string; chatId: string; date: string; text: string}>; nextBeforeMessageId?: string};
     type Pde_Desk_Telegram_Identity = Readonly<{userId: string; firstName?: string; lastName?: string; username?: string}>;
+    type Pde_Desk_Telegram_MtcuteClientPort = import('./src/Telegram/MtcuteClientPort.mjs').default;
+    type Pde_Desk_Telegram_MtcuteClientPort__Class = typeof import('./src/Telegram/MtcuteClientPort.mjs').default;
     type Pde_Desk_Telegram_ReadAction = (current: Pde_Desk_Telegram_Client) => Promise<any>;
     type Pde_Desk_Telegram_Session = import('./src/Session.mjs').default;
     type Pde_Desk_Telegram_Session__Class = typeof import('./src/Session.mjs').default;

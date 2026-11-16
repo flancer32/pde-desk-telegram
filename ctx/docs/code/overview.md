@@ -9,4 +9,6 @@ Use the public `pde-desk-api` Operation interface and current Desk Web applicati
 
 Resource Settings hosts Telegram setup and lifecycle controls; restoration starts with the application independently of route visits. `npm start` uses the prebuilt browser bundle; `npm run build:web` rebuilds it from source and `prepack` rebuilds the package artifact.
 
+`src/Telegram/Models.mjs` defines canonical `user:`, `group:` and `channel:` peer IDs plus plain identity, peer, dialog and text-message projections. `src/Telegram/MtcuteClientPort.mjs` provides the internal mtcute boundary for connected identity, exact peer resolution, one bounded dialog page and one bounded history page. `Session.getMtcutePort()` only provides the port while the existing browser session is attached. This internal seam does not change the active public Operation catalog or Definitions.
+
 Keep setup credentials, provider objects and raw failures out of Definitions, results and diagnostics. Preserve separate disconnect, restoration intent, logout, Resource storage removal and Desk detachment semantics. For a dispatched send, an ambiguous acknowledgment must remain an unknown outcome; do not introduce automatic resend, durable queue or replay. Consult [testing](testing.md) for focused evidence and its limits.

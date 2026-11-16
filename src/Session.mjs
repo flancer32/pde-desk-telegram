@@ -1,5 +1,7 @@
 // @ts-check
 
+import MtcuteClientPort from './Telegram/MtcuteClientPort.mjs';
+
 /**
  * @namespace Pde_Desk_Telegram_Session
  * @description Holds a browser-owned authorized client; never exports its credentials or raw user object.
@@ -14,6 +16,7 @@ export default class Session {
         /** @type {Pde_Desk_Telegram_Client | undefined} */
         let client;
         let revision = 0;
+        let clientPort;
         /** @type {Map<string, Record<string, unknown>>} */
         const cursors = new Map();
         /** @param {string} code @returns {Pde_Desk_Telegram_Failure} */
@@ -27,14 +30,28 @@ export default class Session {
             if (!value || typeof value.getMe !== 'function') throw failure('unavailable');
             client = value;
             revision += 1;
+            clientPort = undefined;
         };
         /** Makes future and in-flight calls unavailable; the setup owner must also destroy its client.
          * @returns {void} */
         this.detach = function () {
             if (!client) return;
             client = undefined;
+            clientPort = undefined;
             cursors.clear();
             revision += 1;
+        };
+        /** A narrow internal mtcute read port for the next Resource slice.
+         * @returns {Pde_Desk_Telegram_MtcuteClientPort} */
+        this.getMtcutePort = function () {
+            if (!client) throw failure('unavailable');
+            if (!clientPort) {
+                const started = revision;
+                clientPort = new MtcuteClientPort(/** @type {import('@mtcute/web').TelegramClient} */ (/** @type {unknown} */ (client)), () => {
+                    if (started !== revision || !client) throw failure('unavailable');
+                });
+            }
+            return clientPort;
         };
         /** @param {string} operationCode @returns {boolean} */
         this.supports = function (operationCode) {
