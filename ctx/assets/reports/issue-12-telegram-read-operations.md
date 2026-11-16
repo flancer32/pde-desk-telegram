@@ -18,6 +18,7 @@ Pagination uses opaque, one-use in-memory cursors bound to operation, parameters
 - `npm run typecheck` — passed.
 - `npm run build:web` — passed.
 - `adsm-ctx validate` — passed; context schema 0.8, zero errors and warnings.
+- The global `teqfw-esm-validator` was also attempted. It reports rule violations in the changed modules; the unmodified `Models.mjs` and `Cli/Plugin.mjs` also fail its existing header/JSDoc checks. This validator is not wired into package scripts, and the package currently defines no `check:esm` or `check:topology` scripts.
 - No live Telegram account, real login, message action or deployment was used.
 
 ## Limits and migration
