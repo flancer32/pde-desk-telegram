@@ -12,18 +12,9 @@ Documents at this level translate product intent into stable engineering structu
 
 ## Level Map
 
-- `migration/` — SDK and host migration obligations.
-
-- `AGENTS.md` — level definition for `ctx/docs/architecture/`.
-- `behavior.md` — internal architectural flows and major system behavior, not product use cases.
-- `checklists.md` — recurring supervision, diagnosis, and acceptance checklists.
-- `constraints.md` — non-negotiable architecture restrictions and trust boundaries.
-- `decisions.md` — short ADR-like records of durable decisions, rejected alternatives, and reasoning.
-- `integration.md` — external integrations and major internal contracts between architectural blocks.
-- `overview.md` — compact architectural overview and navigation index.
-- `state.md` — state ownership, sources of truth, derived state, and state-changing authority.
-- `structure.md` — major architectural blocks, runtime areas, and responsibility boundaries, not code structure.
-- `supervision.md` — human-agent architecture supervision rules, approval boundaries, and drift signals.
+- `migration/` — current Resource contract and integration route.
+- `proposals/` — links to review artifacts outside declarative context.
+- `overview.md` — active architectural ownership and constraints.
 
 ## Level Boundary
 
@@ -32,12 +23,6 @@ Defines:
 - Major architectural areas, system boundaries, and integration surfaces.
 - Internal behavior, state ownership, and authority distribution.
 - Durable architectural constraints, decisions, and supervision rules.
-
-## Documentation Capacity Exception
-
-This level intentionally exceeds the recommended direct-document capacity because its discrete architecture documents are the established project reading route for behavior, constraints, decisions, integration, state, structure, supervision, and checklists.
-Keeping these concerns separate prevents a first-capability implementation guide from obscuring durable authority and trust boundaries.
-Do not merge or remove these documents solely to satisfy the numeric recommendation; reorganize only when a future project-specific subtree makes the navigation clearer.
 
 Does NOT define:
 
@@ -48,7 +33,7 @@ Does NOT define:
 ## Local Rules
 
 - Preserve project-specific nested architecture subdirectories such as runtime, state, integration, or lifecycle areas when they improve maintainability.
-- Use the public PDE v3 Desk API and the accepted Resource contract in `migration/`; retained v1/v2 authority and transport documents are historical evidence only.
+- Use the public PDE v3 Desk API and the accepted Resource contract in `migration/`; historical v1/v2 authority and transport documents are in `ctx/agent/archive/` and are not current authority.
 
 ## Isolated Desk Documentation Scope
 

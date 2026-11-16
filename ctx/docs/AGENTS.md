@@ -21,6 +21,7 @@ The installed template should describe the project, not restate detailed ADSM me
 - `code/` — code-level constraints and testing guidance.
 - `environment/` — runtime and infrastructure assumptions.
 - `product/` — product meaning, roles, and use cases.
+- `verification/` — cross-cutting durable verification specifications.
 - `AGENTS.md` — entry note for `ctx/docs/`.
 - `ai-intro.md` — compact agent orientation for the concrete project.
 - `filesystem.md` — top-level repository map.

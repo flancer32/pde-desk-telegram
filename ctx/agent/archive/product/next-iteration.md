@@ -2,11 +2,11 @@
 
 ## Scope of This Retained Document
 
-Retained version-specific contract/design for unchanged source. Read [package target architecture](../architecture/overview.md) for the active target; browser PRT, Binding routing and host-owned Exposure here describe the retained profile only. This record does not certify target isolation or new APIs.
+Retained version-specific contract/design for unchanged source. Read [package target architecture](../../../docs/architecture/overview.md) for the active target; browser PRT, Binding routing and host-owned Exposure here describe the retained profile only. This record does not certify target isolation or new APIs.
 
 ## Retained Content
 
-- Path: `ctx/docs/product/next-iteration.md`
+- Path: `ctx/agent/archive/product/next-iteration.md`
 - Changed: `20261013`
 
 The user selected a new browser-local Telegram Desk in `main`, based on the working browser POC.

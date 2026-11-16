@@ -11,4 +11,4 @@ The browser owns local account configuration and session material; trusted scrip
 
 History returns text content without reaction facts. No reaction operation is promised. Real Telegram authorization and message sending need separate human permission; controlled tests do not establish live acceptance.
 
-The six Operations and browser composition are implemented; live Telegram and deployment acceptance remain pending. See [v3 baseline](../architecture/migration/v3-baseline.md) and the [canonical Desk contract](https://github.com/flancer32/pde-skill/blob/main/skills/pde-skill/references/components/desk.md).
+See [Resource integration](../architecture/migration/v3-baseline.md) and the [canonical Desk contract](https://github.com/flancer32/pde-skill/blob/main/skills/pde-skill/references/components/desk.md).

@@ -2,11 +2,11 @@
 
 ## Scope of This Retained Document
 
-Retained version-specific contract/design for unchanged source. Read [package target architecture](overview.md) for the active target; browser PRT, Binding routing and host-owned Exposure here describe the retained profile only. This record does not certify target isolation or new APIs.
+Retained version-specific contract/design for unchanged source. Read [package target architecture](../../../docs/architecture/overview.md) for the active target; browser PRT, Binding routing and host-owned Exposure here describe the retained profile only. This record does not certify target isolation or new APIs.
 
 ## Retained Content
 
-- Path: `ctx/docs/architecture/constraints.md`
+- Path: `ctx/agent/archive/architecture/constraints.md`
 - Changed: `20260821`
 
 > Historical PDE v1 context, retained for migration evidence. Applies to `v0.x`, not the browser implementation in `main`. Current authority: `product/next-iteration.md` and `architecture/migration/overview.md` under `ctx/docs/`.

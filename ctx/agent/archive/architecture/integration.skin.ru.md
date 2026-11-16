@@ -1,6 +1,6 @@
 # Интеграции архитектуры
 
-- Path: `ctx/docs/architecture/integration.skin.ru.md`
+- Path: `ctx/agent/archive/architecture/integration.skin.ru.md`
 - Changed: `20260824`
 
 > Historical PDE v1 context, retained for migration evidence. Applies to `v0.x`, not the browser implementation in `main`. Active isolated-Desk authority: `product/overview.md` and `architecture/overview.md` under `ctx/docs/`; retained plans are historical evidence only.

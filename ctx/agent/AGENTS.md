@@ -15,6 +15,8 @@ This file marks `ctx/agent/` as a project-local branch for agent and desk materi
 
 ## Level Map
 
+- `archive/` — preserved historical project documentation and migration evidence.
+- `proposals/` — unapproved design and implementation review artifacts.
 - `AGENTS.md` — boundary definition for `ctx/agent/`.
 
 ## Level Boundary

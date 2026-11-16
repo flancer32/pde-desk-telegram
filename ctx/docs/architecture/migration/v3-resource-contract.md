@@ -3,7 +3,7 @@
 - Path: `ctx/docs/architecture/migration/v3-resource-contract.md`
 - Changed: `20261113`
 
-This is the accepted target for implementation, not evidence that current source already satisfies it. [Product scope](../../product/overview.md), [architecture](../overview.md), [migration map](v3-baseline.md), and `pde-desk-api/types.d.ts` govern scope and the public boundary.
+This is the accepted target for implementation, not evidence that current source already satisfies it. [Product scope](../../product/overview.md), [architecture](../overview.md), [Resource integration](v3-baseline.md), and `pde-desk-api/types.d.ts` govern scope and the public boundary.
 
 ## Session lifecycle
 
@@ -45,6 +45,5 @@ Validate send before dispatch and refuse an unavailable client before dispatch. 
 
 `ExecutionContext.invocationId` is correlation only. Desk Core owns replay rejection; the old 128-ID Session registry, v1 deadline and cancellation assumptions are not v3 contract requirements. No extra PDE replay subsystem or cross-restart replay is introduced.
 
-## mtcute source evidence
 
-The npm `@mtcute/core@0.32.3` archive's `highlevel/methods/messages/send-text.js` generates one `randomId` per `sendText` call and includes it in `messages.sendMessage`. `network/network-manager.js` can repeat the same message on data-center migration or auth re-export; this is provider transport behavior, not a second Resource `sendText` call. `sendText` can fail during preparation, provider request or later response processing, so a generic rejection cannot prove no send. The source inspection does not prove Telegram's live behavior or exactly-once delivery. Recheck this evidence when changing mtcute versions.
+Source inspection evidence for mtcute send behavior is preserved in the [historical audit](../../../agent/archive/architecture/migration/v3-baseline.md); inspect the installed provider version when changing the send implementation.

@@ -3,7 +3,7 @@
 - Path: `ctx/docs/code/overview.md`
 - Changed: `20261113`
 
-The browser application implements the [v3 Resource contract](../architecture/migration/v3-resource-contract.md). Consult source and verification reports for exact behavior and evidence limits. [Migration baseline](../architecture/migration/v3-baseline.md) records the original Session, connection, authorization and preferences code and the former v1 Adapter/bootstrap paths.
+The browser application implements the [v3 Resource contract](../architecture/migration/v3-resource-contract.md). Consult source and verification reports for exact behavior and evidence limits. [Resource integration](../architecture/migration/v3-baseline.md) defines the current shared and Resource boundaries.
 
 Use the public `pde-desk-api` Operation interface and current Desk Web application composition. Resource code validates input, projects bounded results, owns local session lifecycle and returns evidence-bearing execution results. Shared Desk infrastructure owns identity, attachments, Policies, routing and replay protection. Do not carry v1 deadline/cancellation or `chatId` membership assumptions into v3. No Node/TDLib fallback is part of the browser target.
 

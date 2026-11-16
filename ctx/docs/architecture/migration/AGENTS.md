@@ -5,13 +5,12 @@
 
 ## Purpose
 
-Record the current PDE v3 migration and retain earlier v2 migration evidence.
+Describe current PDE v3 Resource integration and its accepted contract.
 
 ## Level Map
 
 - `AGENTS.md` — local reading boundary.
-- `overview.md` — historical v2 migration evidence.
-- `v3-baseline.md` — inspected starting point and migration map.
+- `v3-baseline.md` — current Resource integration route.
 - `v3-resource-contract.md` — accepted v3 Resource lifecycle and Operation contracts.
 
 ## Level Boundary
