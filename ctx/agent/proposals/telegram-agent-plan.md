@@ -3,54 +3,58 @@
 - Path: `ctx/agent/proposals/telegram-agent-plan.md`
 - Changed: `20261116`
 
-Status: **proposal**, 2026-11-16; no implementation is authorized by issue #7. This is a review artifact, not a replacement for the current [product](../../docs/product/overview.md) or [Resource contract](../../docs/architecture/migration/v3-resource-contract.md). Resolver: `flancer32/pde-desk-telegram`; any Core coordination needs separate ownership and authorization. [Design](telegram-agent-api.md).
+Status: **proposal**, 2026-11-16; no implementation is authorized by issues [#7](https://github.com/flancer32/pde-desk-telegram/issues/7) and [#8](https://github.com/flancer32/pde-desk-telegram/issues/8). This is an unapproved review artifact, not a replacement for the current [product](../../docs/product/overview.md) or [Resource contract](../../docs/architecture/migration/v3-resource-contract.md). Resolver: `flancer32/pde-desk-telegram`; any Core coordination needs separate ownership and authorization. [Design](telegram-agent-api.md).
 
 ## Migration map
 
 | Current code | Proposed destination | Compatibility and permission consequence |
 | --- | --- | --- |
-| `get_me` | `get_me` | Same code does not automatically make a changed result schema compatible. Retain current schema until reviewed; keep sole Default Exposition. |
-| `search_contacts` | `find_peers` | Broader peer discovery, different query/paging and results. New code and explicit grant; existing contact grant is not transferred. |
-| `get_chat` | `find_peers` / `list_dialogs` | Direct lookup is not equivalent; confirm actual use before removal. No automatic grant transfer. |
-| `list_chats` | `list_dialogs` | New code and schemas, explicit grant; existing cursor cannot be reused. |
+| `get_me` | `get_me` | Keep the existing identity response and already-authorized behavior during the interim; remain the sole Default Exposition. New local policy storage alone must not revoke existing access. No automatic grant translation or scope expansion. |
+| `search_contacts` | `find_peers` | Broader peer discovery, different query/paging and results. New code and deliberate grant; existing contact grant is not transferred. |
+| `get_chat` | `get_peer` | Exact canonical ID lookup, not equivalent to discovery. New code and deliberate grant; retain current operation and grant until a reviewed migration. `find_peers`/`list_dialogs` do not replace exact lookup. |
+| `list_chats` | `list_dialogs` | New code and schemas, deliberate grant; existing cursor cannot be reused. |
 | `get_chat_history` | `list_messages`, `get_messages`, `search_messages` | Different semantics and expanded search; grant each new code deliberately. |
-| `send_message` | `send_text` | New code, reply/thread inputs and result; explicitly grant it and local write policy. Existing send grant cannot silently expand. |
+| `send_message` | `send_text` | New code, reply/thread inputs and result; deliberately grant it and local write scope. Existing send grant cannot silently expand. |
 
 Existing installations, codes, Definitions and Policies are unchanged by this design. After approval, a separately reviewed release must decide coexistence or removal, update Consumer instructions, and communicate breaking changes. No permission migration or automatic exposure follows a code rename. Default Exposition stays `get_me`; no automatic widening for enrolled Consumers.
 
 ## Small separately executable Luna slices
 
-Do not assign or start these until the Person reviews the design and phase plan. Each slice changes context first only when the corresponding decision is accepted; it includes focused happy-path tests, typecheck and relevant repository checks, plus user documentation for the behavior actually shipped. Do not deploy or use real Telegram without separate permission.
+Do not assign or start these until the Person reviews the design and explicitly approves implementation work. Keep each slice focused, with happy-path and essential contract checks plus user documentation for behavior actually shipped. No deployment or real Telegram interaction is included without separate permission.
 
-1. **Model and mtcute port**: implement canonical typed IDs, provider-neutral models and a narrow adapter around existing behavior; verify conversion and a synthetic projection. No new Operation or permission. Identify current result compatibility before replacing a schema.
-2. **Read/discovery**: implement approved `find_peers`, `list_dialogs`, `list_messages`, `get_messages`, `search_messages` with bounded page work, scoped result filtering and new Definitions. Test one page and a denied result per applicable path; document availability, cursors and non-exhaustive global search. Depend on policy slice before exposing scoped read Operations.
-3. **Local scope and settings**: bind policy to verified Consumer tuple and Telegram account, default deny, independent read/write lists, deny precedence, Person-controlled settings and pre-projection filtering. Test grant and denial for discovery and direct access; document local storage and account change. Core Operation authorization remains necessary.
-4. **Text effects**: implement approved `send_text`, `edit_message`, `forward_messages`, `mark_read` with source/target checks, autonomous/deny mode, explicit provider acknowledgment and unknown outcome without resend. Test one acknowledged effect and one ambiguous response with fake provider; document restrictions and uncertainty. Depends on local scopes and retry audit.
-5. **Confirmation coordination**: first design and obtain approval for a Core-supported recheck after delayed confirmation; identify owner and contract in a separate issue. Only after that integration exists, implement local confirmation, recheck both policies and resolved peer, test policy change during waiting and refusal, and document timeout semantics. Until then `confirm` refuses before dispatch.
-6. **Portability proof**: after mtcute slices, perform the bounded teleproto fixture and browser bundle experiment specified in the design; report findings and dependency/transport tradeoffs. No second production driver or real account.
-7. **Extensions**: separately scope delete, media and reactions when justified; determine effect permissions, payload limits and focused tests before implementation. Update usage docs only when shipped.
+1. **Teleproto browser feasibility proof**: first implementation task after design review. Bundle/import the currently resolved teleproto package in a disposable browser fixture; exercise browser transport and relevant session dependencies with fake/stub inputs; inspect effectful method retry and flood-sleep behavior. Pass only when bundling/import and client construction work, synthetic identity/peer/dialog/history mapping works, and an effectful call cannot silently dispatch a second attempt. Fail on unsupported runtime/session dependencies or unbounded/unobservable retry behavior. No real login, message, LIVE deployment or production dependency. If unsuitable, document the limit, keep mtcute as primary, preserve the provider-neutral Client Port and continue without another speculative SDK.
+2. **Domain models, canonical IDs and mtcute Client Port**: implement approved domain shapes and exact `get_peer` resolution in the provider-neutral port, with mtcute as the primary driver. Verify canonical ID mapping and a synthetic projection. No new Operation or permission until later slices.
+3. **Telegram-local scopes and Person Settings**: bind policy to verified Consumer identity and Telegram account; default-deny new scoped Operations; keep legacy `get_me` response, grant and behavior. Implement independent read/write scopes, explicit wildcard and deny precedence, and Person-side peer selection independent of Consumer discovery. Desk Core Operation authorization remains necessary. Test one grant and one denial through discovery/direct lookup before projection.
+4. **Read and discovery Operations**: implement approved `get_peer`, `find_peers`, `list_dialogs`, `list_messages`, `get_messages` and `search_messages`, with bounded page work and peer-level filtering for every nested projection. A conversation grant does not grant member private dialogs. Test one accessible result and one filtered/denied result; document exact-ID versus fuzzy discovery and non-exhaustive search.
+5. **Text effects**: implement approved `send_text`, `edit_message`, `forward_messages` and `mark_read` with source/target checks, autonomous/deny mode, one dispatch, explicit acknowledgment and unknown outcome without resend. Test one acknowledged effect and one ambiguous response with a fake provider; document restrictions and uncertainty.
+6. **Confirmation coordination**: create a separate Core follow-up design for a supported fresh Desk Operation Policy check after delayed Person confirmation. It must stay inside Desk and must not call Gate for online revalidation. Only after that mechanism is accepted and available may Resource `confirm` be implemented with a fresh Core Policy check plus current local scope/target checks. Until then, `confirm` refuses before dispatch. This issue changes no generic PDE code and does not solve the Core mechanism inside Telegram Resource.
+7. **Extensions**: separately scope deletion, media and reactions when justified; determine effect permissions, payload limits and focused checks before implementation. Update usage docs only when behavior ships.
 
-The order of slices 2 and 3 may be reversed; neither exposes new scoped reads before both are complete. Every new Definition and grant is individually reviewed. No speculative compatibility framework or broad end-to-end campaign is required.
+Every new Definition and grant is individually reviewed. No speculative compatibility framework or broad end-to-end campaign is required.
 
 ## Person decisions, recommended defaults
 
 | Decision | Recommendation |
 | --- | --- |
-| Approve proposed catalog, ID grammar, bounds, and retirement of direct `get_chat`? | Approve as a starting design, subject to preserving the current API until a reviewed release; revisit lookup if a concrete use requires it. |
-| Initial local read/write scopes and newly enrolled Consumers? | Deny by default; allow explicit peers or deliberate `all`, with deny precedence. `get_me` requires an explicit local identity setting. |
-| Default action mode? | Deny; allow autonomous only by explicit Person choice. Offer confirm only after Core coordination is proven. |
-| Migration and existing grants? | No automatic grant translation; retain existing behavior until a reviewed breaking release and communicate new codes. |
+| Approve the proposed catalog, exact canonical `get_peer` lookup, ID grammar and eventual replacement of `get_chat`? | Review as a starting design; keep the current API until an explicitly reviewed migration. |
+| Existing `get_me` response and grants during rollout? | Preserve the current identity schema, Default Exposition and already-authorized behavior. Do not require new local policy configuration for existing `get_me` access. |
+| Initial local read/write scopes for new scoped Operations? | Deny by default; allow explicit peers or deliberate `all`, with deny precedence and separate read/write scopes. |
+| Person-side peer selection? | Discover available peers from local Settings independently of Consumer grants; never bootstrap allowlists through Consumer discovery. |
+| Default action mode? | Deny; allow autonomous only by explicit Person choice. Offer confirm only after the Core mechanism is accepted and available. |
+| Migration and existing grants? | No automatic grant translation; preserve current behavior until a reviewed release and communicate new codes. |
 | Thread/media and cross-dialog search? | Text and bounded search first; clearly expose unsupported features, defer byte transfer/reactions until separately designed. |
-| teleproto eligibility? | Run the isolated proof after mtcute; do not add it to production based on its documentation alone. |
+| Teleproto eligibility? | Run the bounded browser proof first after review; do not add it to production based on package declarations or documentation alone. |
 
 ## Review checklist
 
-- [ ] Catalog addresses unread/recent dialogs, peer location, history/thread, content search, reply/send/edit/forward and read state; effects and optional extensions are explicit.
-- [ ] Each MVP Operation has input, result, limits, policy and shared outcome semantics; names meet PDE constraints; `get_chat` decision is explicit.
-- [ ] Models include stable typed IDs, direction, sender, time, edits, reply/thread, unread/last message and honest media metadata. Paging and provider mapping are bounded and documented.
-- [ ] Policy is indexed by verified Consumer tuple and Telegram account; independent read/write deny precedence applies to all discovery results and resolved targets.
-- [ ] Confirmation is blocked pending an actual Core recheck mechanism, with no assumed cancellation or retry; policy changes cannot authorize stale work.
-- [ ] Migration covers all six current Operations and prevents silent grant/default exposure expansion.
-- [ ] Version-specific SDK evidence and open browser/retry questions are identified; teleproto proof is bounded and non-live.
-- [ ] Plan covers context, implementation, deterministic tests and user documentation per slice; no code/deployment/live Telegram in this issue.
-- [ ] Person reviews the decisions before implementation tasks are assigned.
+- [ ] Catalog has eleven distinct Operation codes and includes exact `get_peer({peerId})`, separate from fuzzy/name/username discovery; codes meet PDE naming limits.
+- [ ] `get_peer` uses canonical exact IDs, resolves only peers available to the account, applies read scope, and does not reveal denied peer existence.
+- [ ] Group/channel conversation access does not authorize members' private dialogs; participant metadata, search, forwards, reply targets and nested Dialog/Message/Peer projections obey each referenced peer's scope.
+- [ ] Person Settings can discover/select available peers independently of Consumer access and can configure default-deny allowlists without circular discovery.
+- [ ] Local policy binds verified `{gateId, accountId, consumerAccessId}` and Telegram account identity; missing policy/account mismatch denies scoped Operations; wildcard, deny precedence, and distinct read/write scopes are explicit.
+- [ ] Desk Core Operation Policy remains necessary; Resource scopes are additional and no generic PDE policy DSL is proposed.
+- [ ] Legacy `get_me` response, Default Exposition and already-authorized behavior remain unchanged; no silent grant migration or new local-policy requirement revokes it.
+- [ ] Delayed `confirm` stays fail-closed until a separate accepted Core mechanism can recheck current Operation Policy after Person confirmation; no Resource-only simulation or Gate call is proposed.
+- [ ] Teleproto browser proof is the first implementation slice, has explicit pass/fail checks and a no-live scope, and falls back to mtcute without blocking it.
+- [ ] Revised slices cover models/IDs/Client Port, local policy and Settings, filtered reads, one-attempt effects, separate confirmation coordination and later extensions.
+- [ ] Proposal remains unapproved; no implementation, dependency, Operation permission or deployment change is implied by this refinement.
