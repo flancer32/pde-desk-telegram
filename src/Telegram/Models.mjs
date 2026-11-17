@@ -81,6 +81,7 @@ export function projectMessage(message) {
     if (text !== null && (typeof text !== 'string' || !text.isWellFormed() || [...text].length > 4096))
         throw new TypeError('Unsupported Telegram message.');
     const sender = message.sender && message.sender.type !== 'anonymous' ? projectPeer(message.sender) : null;
+    /** @type {{id:string,peerId:string,sender:ReturnType<typeof projectPeer>|null,sentAt:string,text:string|null,hasNonText:boolean,replyToMessageId?:string}} */
     const result = {
         id: messageIdFromMtcute(message.id),
         peerId: chat.id,

@@ -11,6 +11,10 @@ export default class Adapter {
             list_messages:args => session.readMessages(args.peerId,args.limit,args.cursor),
             get_messages:args => session.readMessagesById(args.peerId,args.messageIds),
             search_messages:args => session.searchMessages(args.query.trim(),args.peerId,args.limit,args.cursor),
+            send_text:args => session.sendText(args.peerId,args.text,args.replyToMessageId),
+            edit_message:args => session.editMessage(args.peerId,args.messageId,args.text),
+            forward_messages:args => session.forwardMessages(args.sourcePeerId,args.messageIds,args.targetPeerId),
+            mark_read:args => session.markRead(args.peerId,args.throughMessageId),
         };
         this.operations = Object.freeze(Object.keys(calls).map(code => this.#operation(code,definitions[code],calls[code],session)));
     }
@@ -22,11 +26,16 @@ export default class Adapter {
             if (!session.isReady()) return {outcome:'not-executed',evidence:{origin:'desk',effects:'none',reason:'Telegram is not connected.'}};
             try {
                 const data = await invoke(args);
-                return {outcome:'execution-success',data,evidence:{origin:'desk',effects:'none',reason:'Telegram read completed.'}};
+                const effect = ['send_text','edit_message','forward_messages','mark_read'].includes(code);
+                return {outcome:'execution-success',data,evidence:{origin:'desk',effects:effect?'confirmed':'none',reason:effect?'Telegram confirmed the requested effect.':'Telegram read completed.'}};
             } catch (error) {
                 const code = error && typeof error === 'object' && 'code' in error ? String(error.code) : '';
-                if (code === 'invalid_input' || code === 'unavailable')
-                    return {outcome:'not-executed',evidence:{origin:'desk',effects:'none',reason:code === 'invalid_input' ? 'Arguments or cursor are invalid.' : 'Telegram is not connected.'}};
+                if (code === 'invalid_input' || code === 'unavailable' || code === 'not_executed')
+                    return {outcome:'not-executed',evidence:{origin:'desk',effects:'none',reason:code === 'invalid_input' ? 'Arguments or cursor are invalid.' : code === 'unavailable' ? 'Telegram is not connected.' : 'Telegram could not validate the request before dispatch.'}};
+                if (code === 'unknown_outcome')
+                    return {outcome:'unknown-outcome',evidence:{origin:'unknown',effects:'unknown',reason:'Telegram may have applied the requested effect, but its acknowledgment could not be verified. Do not repeat automatically.'}};
+                if (code === 'provider_rejected')
+                    return {outcome:'execution-error',evidence:{origin:'resource',effects:'none',reason:'Telegram explicitly rejected the effect request.'}};
                 return {outcome:'execution-error',evidence:{origin:'resource',effects:'none',reason:'Telegram could not complete this read. Check connection status and try again.'}};
             }
         }});
@@ -49,6 +58,7 @@ function validate(code,args) {
     const limit = value => value === undefined || (Number.isSafeInteger(value) && value >= 1 && value <= 50);
     const cursor = value => value === undefined || (typeof value === 'string' && value.length >= 1 && value.length <= 256);
     const text = (value,min,max) => typeof value === 'string' && value.isWellFormed() && !/\p{Cc}/u.test(value) && [...value].length <= max && [...value.trim()].length >= min;
+    const validText = value => typeof value === 'string' && value.isWellFormed() && !/\p{Cc}/u.test(value) && [...value].length >= 1 && [...value].length <= 4096;
     switch (code) {
         case 'get_me': return exact([]);
         case 'get_peer': return exact(['peerId']) && peer(args.peerId);
@@ -60,6 +70,13 @@ function validate(code,args) {
             && new Set(args.messageIds).size === args.messageIds.length;
         case 'search_messages': return exact(['query'],['peerId','limit','cursor']) && text(args.query,1,100)
             && (args.peerId === undefined || peer(args.peerId)) && limit(args.limit) && cursor(args.cursor);
+        case 'send_text': return exact(['peerId','text'],['replyToMessageId']) && peer(args.peerId) && validText(args.text)
+            && (args.replyToMessageId === undefined || message(args.replyToMessageId));
+        case 'edit_message': return exact(['peerId','messageId','text']) && peer(args.peerId) && message(args.messageId) && validText(args.text);
+        case 'forward_messages': return exact(['sourcePeerId','messageIds','targetPeerId']) && peer(args.sourcePeerId) && peer(args.targetPeerId)
+            && Array.isArray(args.messageIds) && args.messageIds.length >= 1 && args.messageIds.length <= 10
+            && args.messageIds.every(message) && new Set(args.messageIds).size === args.messageIds.length;
+        case 'mark_read': return exact(['peerId','throughMessageId']) && peer(args.peerId) && message(args.throughMessageId);
         default: return false;
     }
 }

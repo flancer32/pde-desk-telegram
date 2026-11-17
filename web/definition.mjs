@@ -1,6 +1,8 @@
 const schema = body => ({$schema:'https://json-schema.org/draft/2020-12/schema', ...body, $defs:{...definitionsCommon,...body.$defs}});
 const annotations = {readOnlyHint:true,openWorldHint:true};
+const effectAnnotations = destructiveHint => ({readOnlyHint:false,destructiveHint,idempotentHint:false,openWorldHint:true});
 const read = (title,description,inputSchema,outputSchema) => Object.freeze({format:'urn:pde:definition:json-schema:1',document:{title,description,annotations,inputSchema,outputSchema}});
+const effect = (title,description,inputSchema,outputSchema,destructiveHint=false) => Object.freeze({format:'urn:pde:definition:json-schema:1',document:{title,description,annotations:effectAnnotations(destructiveHint),inputSchema,outputSchema}});
 const pageInput = (properties,required=[]) => schema({type:'object',properties:{...properties,limit:{type:'integer',minimum:1,maximum:50,default:20},cursor:{type:'string',minLength:1,maxLength:256}},required,additionalProperties:false});
 const positiveIntegerPattern = maximum => {
     const digits = String(maximum);
@@ -29,6 +31,8 @@ const definitionsCommon = {
 const output = (properties, required=Object.keys(properties), defs={}) => schema({type:'object',properties,required,additionalProperties:false,$defs:{...definitionsCommon,...defs}});
 const empty = schema({type:'object',properties:{},additionalProperties:false});
 const query = {type:'string',minLength:1,maxLength:100,pattern:'^(?=\\s*\\S)(?!.*[\\x00-\\x1F\\x7F-\\x9F])[\\s\\S]*$'};
+const text = {type:'string',minLength:1,maxLength:4096,pattern:'^(?!.*[\\x00-\\x1F\\x7F-\\x9F])[\\s\\S]*$'};
+const messageIds = {type:'array',minItems:1,maxItems:10,uniqueItems:true,items:{$ref:'#/$defs/messageId'}};
 
 export const definitions = Object.freeze({
     get_me:read('Get Telegram account','Read the connected Telegram account identity. The Consumer cannot choose the account.',empty,output({id:{$ref:'#/$defs/peerId'},name:{type:'string',maxLength:256},username:{type:['string','null'],maxLength:256}},['id','name','username'])),
@@ -38,4 +42,8 @@ export const definitions = Object.freeze({
     list_messages:read('List Telegram messages','Read a bounded newest-first text projection of history in one exact peer. No read state is changed.',pageInput({peerId:{$ref:'#/$defs/peerId'}},['peerId']),output({items:{type:'array',items:{$ref:'#/$defs/message'},maxItems:50},nextCursor:{type:['string','null'],maxLength:256}})),
     get_messages:read('Get Telegram messages','Read up to 20 distinct message IDs from one exact peer. Missing messages are omitted.',schema({type:'object',properties:{peerId:{$ref:'#/$defs/peerId'},messageIds:{type:'array',minItems:1,maxItems:20,uniqueItems:true,items:{$ref:'#/$defs/messageId'}}},required:['peerId','messageIds'],additionalProperties:false}),output({items:{type:'array',items:{$ref:'#/$defs/message'},maxItems:20}})),
     search_messages:read('Search Telegram messages','Search messages in one peer or across Telegram global-search coverage. Telegram global search may be capped around 10,000 results and does not cover a complete archive.',pageInput({query,peerId:{$ref:'#/$defs/peerId'}},['query']),output({items:{type:'array',items:{$ref:'#/$defs/message'},maxItems:50},nextCursor:{type:['string','null'],maxLength:256}})),
+    send_text:effect('Send Telegram text','Send text to one exact peer available to the connected account. An optional reply target belongs to that same peer. Success requires a matching Telegram acknowledgment.',schema({type:'object',properties:{peerId:{$ref:'#/$defs/peerId'},text,replyToMessageId:{$ref:'#/$defs/messageId'}},required:['peerId','text'],additionalProperties:false}),output({message:{$ref:'#/$defs/message'}})),
+    edit_message:effect('Edit Telegram message','Replace the text of one message in an exact peer. Telegram decides whether the account may edit it. The acknowledged peer, message ID and text must match.',schema({type:'object',properties:{peerId:{$ref:'#/$defs/peerId'},messageId:{$ref:'#/$defs/messageId'},text},required:['peerId','messageId','text'],additionalProperties:false}),output({message:{$ref:'#/$defs/message'}}),true),
+    forward_messages:effect('Forward Telegram messages','Forward 1–10 distinct text-only messages from one peer to one peer. All sources are inspected before one forwarding call. A partial or unverifiable acknowledgment has an unknown outcome.',schema({type:'object',properties:{sourcePeerId:{$ref:'#/$defs/peerId'},messageIds,targetPeerId:{$ref:'#/$defs/peerId'}},required:['sourcePeerId','messageIds','targetPeerId'],additionalProperties:false}),output({messages:{type:'array',items:{$ref:'#/$defs/message'},minItems:1,maxItems:10}})),
+    mark_read:effect('Mark Telegram history read','Mark the exact peer history read through one message ID. The awaited provider operation completes with no returned message object; the acknowledgment establishes provider completion only.',schema({type:'object',properties:{peerId:{$ref:'#/$defs/peerId'},throughMessageId:{$ref:'#/$defs/messageId'}},required:['peerId','throughMessageId'],additionalProperties:false}),output({peerId:{$ref:'#/$defs/peerId'},throughMessageId:{$ref:'#/$defs/messageId'}})),
 });

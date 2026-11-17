@@ -24,22 +24,26 @@ function provider() {
         getMessages:async(_peer,ids)=>ids.map(id=>id===8?history[1]:null),
         searchMessages:async params=>{ const out=/** @type {any} */ (search.filter(item=>!params.offset||item.id<params.offset).slice(0,params.limit??50)); if(out.length) out.next=out.at(-1).id; return out; },
         searchGlobal:async params=>{ const out=/** @type {any} */ (search.filter(item=>!params.offset||item.id<params.offset.id).slice(0,params.limit??50)); if(out.length) out.next={rate:1,peer:{peerId:21},id:out.at(-1).id}; return out; },
+        sendText:async(peer,text,params)=>Object.assign(message(101,peer,text),{replyToMessage:params.replyTo?{id:params.replyTo}:null}),
+        editMessage:async({chatId,message:id,text})=>message(id,chatId,text),
+        forwardMessagesById:async({toChatId,messages})=>messages.map((id,index)=>message(110+index,toChatId,`forward ${id}`)),
+        readHistory:async()=>undefined,
     };
 }
 const success = result => { assert.equal(result.outcome,'execution-success'); assert.equal(result.evidence.effects,'none'); return result.data; };
 
-test('Resource Adapter exposes exactly seven read-only Operations with JSON Schema 2020-12 Definitions',()=>{
+test('Resource Adapter exposes all eleven Operations with JSON Schema 2020-12 Definitions',()=>{
     const adapter=new Adapter({session:new Session(),definitions});
-    assert.deepEqual(adapter.operations.map(operation=>operation.code),['get_me','get_peer','find_peers','list_dialogs','list_messages','get_messages','search_messages']);
+    assert.deepEqual(adapter.operations.map(operation=>operation.code),['get_me','get_peer','find_peers','list_dialogs','list_messages','get_messages','search_messages','send_text','edit_message','forward_messages','mark_read']);
     assert.deepEqual(Object.keys(definitions),adapter.operations.map(operation=>operation.code));
-    const required={get_me:[],get_peer:['peerId'],find_peers:['query'],list_dialogs:[],list_messages:['peerId'],get_messages:['peerId','messageIds'],search_messages:['query']};
-    const properties={get_me:[],get_peer:['peerId'],find_peers:['query','limit'],list_dialogs:['unreadOnly','limit','cursor'],list_messages:['peerId','limit','cursor'],get_messages:['peerId','messageIds'],search_messages:['query','peerId','limit','cursor']};
+    const required={get_me:[],get_peer:['peerId'],find_peers:['query'],list_dialogs:[],list_messages:['peerId'],get_messages:['peerId','messageIds'],search_messages:['query'],send_text:['peerId','text'],edit_message:['peerId','messageId','text'],forward_messages:['sourcePeerId','messageIds','targetPeerId'],mark_read:['peerId','throughMessageId']};
+    const properties={get_me:[],get_peer:['peerId'],find_peers:['query','limit'],list_dialogs:['unreadOnly','limit','cursor'],list_messages:['peerId','limit','cursor'],get_messages:['peerId','messageIds'],search_messages:['query','peerId','limit','cursor'],send_text:['peerId','text','replyToMessageId'],edit_message:['peerId','messageId','text'],forward_messages:['sourcePeerId','messageIds','targetPeerId'],mark_read:['peerId','throughMessageId']};
     for(const operation of adapter.operations){
         const doc=/** @type {any} */ (operation.definition.document);
         assert.equal(operation.definition.format,'urn:pde:definition:json-schema:1');
         assert.equal(doc.inputSchema.$schema,'https://json-schema.org/draft/2020-12/schema');
         assert.equal(doc.outputSchema.$schema,'https://json-schema.org/draft/2020-12/schema');
-        assert.equal(doc.annotations.readOnlyHint,true);
+        assert.equal(doc.annotations.readOnlyHint,!['send_text','edit_message','forward_messages','mark_read'].includes(operation.code));
         assert.deepEqual(doc.inputSchema.required??[],required[operation.code]);
         assert.deepEqual(Object.keys(doc.inputSchema.properties??{}).sort(),properties[operation.code].sort());
         assert.equal(doc.inputSchema.additionalProperties,false);
@@ -53,6 +57,11 @@ test('Resource Adapter exposes exactly seven read-only Operations with JSON Sche
     }
     assert.equal(definitions.find_peers.document.inputSchema.properties.limit.default,20);
     assert.equal(definitions.list_dialogs.document.inputSchema.properties.unreadOnly.default,false);
+    assert.equal(definitions.send_text.document.inputSchema.properties.text.minLength,1);
+    assert.equal(definitions.send_text.document.inputSchema.properties.text.maxLength,4096);
+    assert.equal(definitions.forward_messages.document.inputSchema.properties.messageIds.minItems,1);
+    assert.equal(definitions.forward_messages.document.inputSchema.properties.messageIds.maxItems,10);
+    assert.equal(definitions.forward_messages.document.inputSchema.properties.messageIds.uniqueItems,true);
     const searchQueryPattern=new RegExp(definitions.search_messages.document.inputSchema.properties.query.pattern);
     const findQueryPattern=new RegExp(definitions.find_peers.document.inputSchema.properties.query.pattern);
     assert.equal(searchQueryPattern.test(' query '),true);
@@ -111,11 +120,11 @@ test('validation, session reset and sanitized read failures fail fast',async()=>
     const codes=/** @type {any} */ (Object.fromEntries(adapter.operations.map(op=>[op.code,op])));
     assert.equal((await codes.get_me.execute({})).outcome,'not-executed');
     let calls=0; const telegram=provider();
-    for(const key of ['getMe','getUser','getChat','getContacts','iterDialogs','getHistory','getMessages','searchMessages','searchGlobal']) {
+    for(const key of ['getMe','getUser','getChat','getContacts','iterDialogs','getHistory','getMessages','searchMessages','searchGlobal','sendText','editMessage','forwardMessagesById','readHistory']) {
         const original=telegram[key]; telegram[key]=(...args)=>{calls++; return original(...args);};
     }
     session.attach(telegram);
-    for(const [code,args] of /** @type {Array<[string,Record<string,unknown>]>} */ ([['get_peer',{peerId:'user:01'}],['find_peers',{query:'x'}],['get_messages',{peerId:'user:1',messageIds:['1','1']}],['search_messages',{query:' '}],['search_messages',{query:'valid',unexpected:true}],['search_messages',{peerId:'user:1'}],['list_messages',{}]]))
+    for(const [code,args] of /** @type {Array<[string,Record<string,unknown>]>} */ ([['get_peer',{peerId:'user:01'}],['find_peers',{query:'x'}],['get_messages',{peerId:'user:1',messageIds:['1','1']}],['search_messages',{query:' '}],['search_messages',{query:'valid',unexpected:true}],['search_messages',{peerId:'user:1'}],['list_messages',{}],['send_text',{peerId:'user:1',text:''}],['edit_message',{peerId:'user:1',messageId:'1',text:'ok',unexpected:true}],['forward_messages',{sourcePeerId:'user:1',messageIds:['1','1'],targetPeerId:'user:2'}],['mark_read',{peerId:'user:1'}]]))
         assert.equal((await codes[code].execute(args)).outcome,'not-executed');
     assert.equal((await codes.get_peer.execute({peerId:'channel:9007199254740991'})).outcome,'not-executed');
     assert.equal(calls,0);
@@ -143,4 +152,82 @@ test('exact username misses are empty matches while unrelated provider errors re
     const failed=await find.execute({query:'@unknown'});
     assert.equal(failed.outcome,'execution-error');
     assert.equal(JSON.stringify(failed).includes('private provider detail'),false);
+});
+
+test('text effects return matching acknowledgments and mark-read completion',async()=>{
+    const session=new Session(); const telegram=provider(); const calls=[];
+    for(const name of ['sendText','editMessage','forwardMessagesById','readHistory']) {
+        const original=telegram[name]; telegram[name]=(...args)=>{calls.push([name,args]);return original(...args);};
+    }
+    session.attach(telegram); const adapter=new Adapter({session,definitions});
+    const operations=Object.fromEntries(adapter.operations.map(item=>[item.code,item]));
+    const sent=await operations.send_text.execute({peerId:'channel:12',text:'hello',replyToMessageId:'8'});
+    assert.equal(sent.outcome,'execution-success'); assert.equal(sent.evidence.effects,'confirmed');
+    assert.equal(sent.data.message.replyToMessageId,'8');
+    const sentWithoutReply=await operations.send_text.execute({peerId:'channel:12',text:'standalone'});
+    assert.equal(sentWithoutReply.outcome,'execution-success'); assert.equal(sentWithoutReply.data.message.replyToMessageId,undefined);
+    const edited=await operations.edit_message.execute({peerId:'channel:12',messageId:'8',text:'updated'});
+    assert.equal(edited.outcome,'execution-success'); assert.equal(edited.data.message.id,'8');
+    assert.equal(edited.data.message.peerId,'channel:12'); assert.equal(edited.data.message.text,'updated');
+    const forwarded=await operations.forward_messages.execute({sourcePeerId:'channel:12',messageIds:['8'],targetPeerId:'channel:13'});
+    assert.equal(forwarded.outcome,'execution-success'); assert.equal(forwarded.data.messages.length,1);
+    const marked=await operations.mark_read.execute({peerId:'channel:12',throughMessageId:'9'});
+    assert.deepEqual(marked.data,{peerId:'channel:12',throughMessageId:'9'});
+    assert.equal(marked.evidence.effects,'confirmed');
+    assert.deepEqual(calls.map(([name])=>name),['sendText','sendText','editMessage','forwardMessagesById','readHistory']);
+    for(const operation of adapter.operations.filter(item=>['send_text','edit_message','forward_messages','mark_read'].includes(item.code))) {
+        const meta=/** @type {any} */ (operation.definition.document.annotations);
+        assert.equal(meta.readOnlyHint,false); assert.equal(meta.idempotentHint,false);
+        assert.equal(meta.destructiveHint,operation.code==='edit_message');
+    }
+});
+
+test('forwarding preflight rejects missing and non-text sources before dispatch',async()=>{
+    const session=new Session(); const telegram=provider(); let dispatches=0;
+    telegram.getMessages=async(_peer,ids)=>ids.map(id=>id===8?Object.assign(message(8,chat(-1000000000012,'Room'),'text'),{media:{photo:true}}):null);
+    telegram.forwardMessagesById=async()=>{dispatches++;return [];};
+    session.attach(telegram); const adapter=new Adapter({session,definitions});
+    const forward=adapter.operations.find(operation=>operation.code==='forward_messages');
+    for(const messageIds of [['8'],['10']]) {
+        const result=await forward.execute({sourcePeerId:'channel:12',messageIds,targetPeerId:'channel:13'});
+        assert.equal(result.outcome,'not-executed',JSON.stringify(result)); assert.equal(result.evidence.effects,'none');
+    }
+    assert.equal(dispatches,0);
+});
+
+test('ambiguous effect acknowledgments remain unknown and are never repeated',async()=>{
+    const session=new Session(); const telegram=provider(); let dispatches=0;
+    telegram.sendText=async()=>{dispatches++;session.detach();throw new Error('transport dropped');};
+    session.attach(telegram); const adapter=new Adapter({session,definitions});
+    const send=adapter.operations.find(operation=>operation.code==='send_text');
+    const result=await send.execute({peerId:'channel:12',text:'hello'});
+    assert.equal(result.outcome,'unknown-outcome'); assert.equal(result.evidence.effects,'unknown');
+    assert.equal(dispatches,1); assert.equal(JSON.stringify(result).includes('transport dropped'),false);
+});
+
+test('partial forward acknowledgment is unknown and does not resend',async()=>{
+    const session=new Session(); const telegram=provider(); let dispatches=0;
+    telegram.getMessages=async(_peer,ids)=>ids.map(id=>message(id,chat(-1000000000012,'Room')));
+    telegram.forwardMessagesById=async({toChatId})=>{dispatches++;return [message(120,toChatId)];};
+    session.attach(telegram); const adapter=new Adapter({session,definitions});
+    const forward=adapter.operations.find(operation=>operation.code==='forward_messages');
+    const result=await forward.execute({sourcePeerId:'channel:12',messageIds:['8','9'],targetPeerId:'channel:13'});
+    assert.equal(result.outcome,'unknown-outcome'); assert.equal(result.evidence.effects,'unknown');
+    assert.equal(dispatches,1);
+});
+
+test('an explicit Telegram client rejection is reported separately from uncertainty',async()=>{
+    class RpcError extends Error {
+        constructor() { super('private Telegram rejection'); this.code=403; this.text='CHAT_WRITE_FORBIDDEN'; }
+    }
+    const session=new Session(); const telegram=provider(); let dispatches=0;
+    telegram.editMessage=async()=>{
+        dispatches++;
+        throw new RpcError();
+    };
+    session.attach(telegram); const adapter=new Adapter({session,definitions});
+    const edit=adapter.operations.find(operation=>operation.code==='edit_message');
+    const result=await edit.execute({peerId:'channel:12',messageId:'8',text:'updated'});
+    assert.equal(result.outcome,'execution-error'); assert.equal(result.evidence.effects,'none');
+    assert.equal(dispatches,1); assert.equal(JSON.stringify(result).includes('private Telegram rejection'),false);
 });

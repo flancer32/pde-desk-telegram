@@ -1,7 +1,7 @@
 # Telegram Resource v3 Contract
 
 - Path: `ctx/docs/architecture/migration/v3-resource-contract.md`
-- Changed: `20261116`
+- Changed: `20261117`
 
 This records the current browser Resource boundary. [Product scope](../../product/overview.md), [architecture](../overview.md), [Resource integration](v3-baseline.md), and `pde-desk-api/types.d.ts` govern the public boundary.
 
@@ -13,7 +13,7 @@ Local API ID/hash and mtcute session stay in the Resource browser storage contex
 
 ## Operation catalog and Definitions
 
-The Resource Adapter exposes exactly seven read-only Operation Codes: `get_me`, `get_peer`, `find_peers`, `list_dialogs`, `list_messages`, `get_messages` and `search_messages`. `get_me` is the only Default Exposition. The old MVP catalog is removed without aliases or a migration mechanism. Existing persisted Operation Policies may no longer match; the Person owns a later clean Desk installation. Desk Core Operation Policy remains the authorization boundary; there is no Resource-local chat scope or Consumer confirmation.
+The Resource Adapter exposes eleven Operation Codes: seven read Operations (`get_me`, `get_peer`, `find_peers`, `list_dialogs`, `list_messages`, `get_messages`, `search_messages`) and four state-changing Operations (`send_text`, `edit_message`, `forward_messages`, `mark_read`). `get_me` is the only Default Exposition. The old MVP catalog is removed without aliases or a migration mechanism. Existing persisted Operation Policies may no longer match; the Person owns a later clean Desk installation. Desk Core Operation Policy remains the authorization boundary; there is no Resource-local chat scope or Consumer confirmation. Text effects validate and preflight before dispatch, forward only inspected text-only messages, and report uncertain acknowledgments honestly without Resource-level retries. See the [effect implementation report](../../../assets/reports/issue-14-telegram-text-effects.md).
 
 Each Definition has format `urn:pde:definition:json-schema:1`, title, meaningful description, inputSchema and outputSchema using JSON Schema 2020-12. All objects reject additional properties. Output schemas describe success data, not the PDE outcome envelope. Read annotations are `{readOnlyHint: true, openWorldHint: true}`. Validate canonical IDs, Unicode queries, limits, uniqueness and cursor shape before provider interaction.
 

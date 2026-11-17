@@ -440,7 +440,7 @@ export const presentation = {mount({document, container, capabilities, route:ini
         settingsLink.dataset.deskRoute = '/pde/settings'; settingsLink.textContent = 'Open Telegram Settings';
         if (available) {
             const capability = document.createElement('p');
-            capability.textContent = `get_me, get_peer, find_peers, list_dialogs, list_messages, get_messages and search_messages are available as read-only Operations. Default Exposition is get_me; other Operations require deliberate Core Policy configuration. Read access covers peers available to the connected Telegram account.`;
+            capability.textContent = `get_me, get_peer, find_peers, list_dialogs, list_messages, get_messages and search_messages read Telegram data. send_text, edit_message, forward_messages and mark_read change Telegram state. Default Exposition is get_me; every other Operation requires deliberate Core Policy configuration. Access covers peers available to the connected Telegram account. An uncertain effect is never repeated automatically.`;
             const capabilityCard = card('What Telegram can do', capability, settingsLink);
 
             const relationships = document.createElement('div');

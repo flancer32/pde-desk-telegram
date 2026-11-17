@@ -1,11 +1,11 @@
 # Testing and Evidence
 
 - Path: `ctx/docs/code/testing.md`
-- Changed: `20261113`
+- Changed: `20261117`
 
 Choose focused deterministic checks according to the changed slice and current package scripts. Verify application composition and delivery, assets and startup; controlled Session/client restoration; Operation validation and bounded projections; and confirmed, pre-dispatch refusal and uncertain send outcomes. Adapt useful v2 tests but do not treat their SDK v1/PRT assertions as v3 evidence. Test the real v3 Adapter composition for migrated Operations. Use controlled client and browser-storage substitutes; do not build a broad network or browser E2E framework.
 
-The Telegram read/discovery slice uses the focused Adapter, Session and mtcute port unit tests plus `test/plugin/Resolution.test.mjs` for the Desk Web Resource composition and evidence-bearing execution results. These checks cover the exact seven-code catalog, canonical peer/message projections, bounded dialogs/history/search cursors, direct retrieval, sanitized failures and detach invalidation. Pair them with `npm run typecheck`; no live Telegram request is part of the check.
+The Telegram slice uses focused Adapter, Session and mtcute port unit tests plus `test/plugin/Resolution.test.mjs` for Desk Web composition and evidence-bearing results. Checks cover all eleven Operation Codes, the sole `get_me` Default Exposition, canonical projections, bounded read cursors, effect acknowledgments, text-only forwarding preflight, uncertain outcomes and one Resource-level dispatch. Pair them with `npm run typecheck`; no live Telegram request is part of the check. Source-level retry evidence and its limits are recorded in the [text-effects report](../../assets/reports/issue-14-telegram-text-effects.md).
 
 For packaging, verify installation/build, release contents and controlled startup from the release. Browser installation readiness requires evidence from the supported Chromium profile and delivered manifest/assets, not a manifest alone. Record actual commands and results; passing local fixtures does not establish live Telegram authentication, live message sending, production deployment or uninterrupted background execution.
 

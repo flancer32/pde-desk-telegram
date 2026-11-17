@@ -44,6 +44,16 @@ export default class Session {
                 throw failure('execution_failed');
             }
         };
+        /** @param {() => Promise<any>} action */
+        const effect = async action => {
+            if (!client) throw failure('unavailable');
+            try { return await action(); }
+            catch (error) {
+                const code = error && typeof error === 'object' && 'code' in error ? String(error.code) : '';
+                if (['not_executed','unavailable','unknown_outcome','provider_rejected'].includes(code)) throw failure(code);
+                throw failure('unknown_outcome');
+            }
+        };
         this.readIdentity = () => read(() => this.getMtcutePort().getIdentity());
         this.readPeer = peerId => read(async () => ({peer:await this.getMtcutePort().resolvePeer(peerId)}));
         this.findPeers = (query,limit=20) => read(async () => ({items:await this.getMtcutePort().findPeers(query,limit)}));
@@ -95,5 +105,9 @@ export default class Session {
             const page = await this.getMtcutePort().searchMessages(query,peerId,limit,offset);
             return {items:page.items,nextCursor:makeCursor(page.nextOffset,'search_messages',binding,started,account.id)};
         });
+        this.sendText = (peerId,text,replyToMessageId) => effect(async () => ({message:await this.getMtcutePort().sendText(peerId,text,replyToMessageId)}));
+        this.editMessage = (peerId,messageId,text) => effect(async () => ({message:await this.getMtcutePort().editMessage(peerId,messageId,text)}));
+        this.forwardMessages = (sourcePeerId,messageIds,targetPeerId) => effect(async () => ({messages:await this.getMtcutePort().forwardMessages(sourcePeerId,messageIds,targetPeerId)}));
+        this.markRead = (peerId,throughMessageId) => effect(() => this.getMtcutePort().markRead(peerId,throughMessageId));
     }
 }
