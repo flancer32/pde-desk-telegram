@@ -46,6 +46,13 @@ test('Desk CLI plugin configures the TeqFW Web pipeline for web:start', async t 
     assert.match(page.headers.get('content-security-policy'), /script-src.*sha256-/);
     assert.match(page.headers.get('content-security-policy'), /connect-src 'self' wss:\/\/pluto\.web\.telegram\.org/);
 
+    const deskEntry = await fetch(`${origin}/pde/desk/desk-entry.mjs`);
+    assert.equal(deskEntry.status, 200);
+    assert.match(deskEntry.headers.get('content-type'), /javascript/);
+    const deskStyles = await fetch(`${origin}/pde/desk/desk.css`);
+    assert.equal(deskStyles.status, 200);
+    assert.match(deskStyles.headers.get('content-type'), /text\/css/);
+
     const application = await fetch(`${origin}/own/app/application.mjs`);
     assert.equal(application.status, 200);
     assert.match(application.headers.get('content-type'), /javascript/);

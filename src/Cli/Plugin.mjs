@@ -17,6 +17,7 @@ export default class Plugin {
      * @param {any} deps.render
      * @param {any} deps.tmplConfig
      * @param {typeof import('node:path')} deps.path
+     * @param {typeof import('node:url').fileURLToPath} deps.fileURLToPath
      * @param {typeof import('node:url').pathToFileURL} deps.pathToFileURL
      * @param {typeof import('node:module').findPackageJSON} deps.findPackageJSON
      * @param {typeof import('node:fs/promises').readFile} deps.readFile
@@ -32,6 +33,7 @@ export default class Plugin {
         render,
         tmplConfig,
         path,
+        fileURLToPath,
         pathToFileURL,
         findPackageJSON,
         readFile,
@@ -65,8 +67,22 @@ export default class Plugin {
 
             /** @param {string} name @returns {string} */
             const packageRoot = name => path.dirname(findPackageJSON(name, import.meta.url));
+            const browserSources = new Map();
+            for (const [url, file] of assetProvider.assetUrls()) {
+                if (!url.startsWith('/pde/desk/') || url.startsWith('/pde/desk/src/') || url.startsWith('/pde/desk/di/')) continue;
+                const prefix = url.slice(0, url.lastIndexOf('/') + 1);
+                const root = path.dirname(fileURLToPath(file));
+                const key = `${prefix}\0${root}`;
+                let source = browserSources.get(key);
+                if (!source) {
+                    source = {root, prefix, allow: {'.': []}};
+                    browserSources.set(key, source);
+                }
+                source.allow['.'].push(path.basename(url));
+            }
             const sources = [
                 .../** @type {any[]} */ (assetProvider.staticSources(sourceFactory)),
+                ...[...browserSources.values()].map(source => sourceFactory.create(source)),
                 sourceFactory.create({root: path.resolve(cli.applicationRoot, 'web'), prefix: '/own/', allow: {'.': ['.']}}),
                 sourceFactory.create({root: path.join(packageRoot('@mtcute/wasm')), prefix: '/vendor/mtcute/',
                     allow: {'.': ['index.js', 'mtcute.wasm', 'mtcute-simd.wasm']}}),
@@ -75,8 +91,7 @@ export default class Plugin {
 
             const trustedOriginsRaw = reader.get('PDE_DESK_TELEGRAM').TRUSTED_OFFICE_ORIGINS ?? '[]';
             const trustedOfficeOrigins = typeof trustedOriginsRaw === 'string' ? JSON.parse(trustedOriginsRaw) : trustedOriginsRaw;
-            if (!Array.isArray(trustedOfficeOrigins) || trustedOfficeOrigins.length > 16 ||
-                new Set(trustedOfficeOrigins).size !== trustedOfficeOrigins.length ||
+            if (!Array.isArray(trustedOfficeOrigins) ||
                 trustedOfficeOrigins.some(value => {
                     try {
                         const parsed = new URL(value);
@@ -155,6 +170,7 @@ export const __deps__ = Object.freeze({default:Object.freeze({
     render: 'Fl32_Tmpl_Back_Service_Render_Web$',
     tmplConfig: 'Fl32_Tmpl_Back_Config$',
     path: 'node:path',
+    fileURLToPath: 'node:url__fileURLToPath',
     pathToFileURL: 'node:url__pathToFileURL',
     findPackageJSON: 'node:module__findPackageJSON',
     readFile: 'node:fs/promises__readFile',

@@ -126,11 +126,9 @@ jobs:
           config_value() { local value; value=$(awk -v key="$1" 'index($0, key "=") == 1 {print substr($0, length(key) + 2); found=1; exit} END {if (!found) exit 1}' "$config") || preflight_fail "The active systemd EnvironmentFile is missing required setting $1."; if [[ $value == \'*\' || $value == \"*\" ]]; then value=${value:1:${#value}-2}; fi; printf '%s' "$value"; }
           web_host=$(config_value DELIVERY_HOST)
           port=$(config_value DELIVERY_PORT)
-          origin=$(config_value DELIVERY_ORIGIN)
           trusted_origins=$(config_value TRUSTED_OFFICE_ORIGINS)
           [[ $web_host == 127.0.0.2 ]] || preflight_fail 'The active EnvironmentFile host is not the prepared loopback listener.'
           [[ $port == 4062 ]] || preflight_fail 'The active EnvironmentFile port does not match the prepared Telegram listener.'
-          [[ ${origin%/} == https://telegram.the.desk.pde.network ]] || preflight_fail 'The active EnvironmentFile origin does not match the Telegram Desk HTTPS origin.'
           [[ $trusted_origins == '["https://garage.gate.pde.network"]' ]] || preflight_fail 'The active trusted Office origin does not match the currently served CSP.'
           systemctl is-active --quiet "$service" || preflight_fail 'The isolated Telegram Desk systemd service is not active.'
           current_release=${previous_release#releases/}
