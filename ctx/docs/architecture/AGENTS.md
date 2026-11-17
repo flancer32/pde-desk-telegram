@@ -2,7 +2,7 @@
 
 - Path: `ctx/docs/architecture/AGENTS.md`
 - Template Version: `20260702`
-- Changed: `20260820`
+- Changed: `20261117`
 
 ## Purpose
 
@@ -14,6 +14,7 @@ Documents at this level translate product intent into stable engineering structu
 
 - `migration/` — current Resource contract and integration route.
 - `proposals/` — links to review artifacts outside declarative context.
+- `AGENTS.md` — local routing and boundary.
 - `overview.md` — active architectural ownership and constraints.
 
 ## Level Boundary

@@ -2,7 +2,7 @@
 
 - Path: `ctx/docs/product/AGENTS.md`
 - Template Version: `20260702`
-- Changed: `20260821`
+- Changed: `20261117`
 
 ## Purpose
 
@@ -10,6 +10,7 @@ Defines product identity, intended Capability surface, roles, Resource boundarie
 
 ## Level Map
 
+- `AGENTS.md` — local routing and boundary.
 - `overview.md` — active product identity, scope and authority boundaries.
 
 ## Level Boundary

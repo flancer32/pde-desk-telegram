@@ -2,13 +2,13 @@
 
 - Path: `ctx/docs/AGENTS.md`
 - Template Version: `20260702`
-- Changed: `20260817`
+- Changed: `20261117`
 
 ## Purpose
 
-This branch holds project-facing documentation.
+This branch holds authoritative project declarations. Product → architecture → environment → code is the ordered hierarchy; lower levels refine upstream meaning. The mandatory Verification Layer is cross-cutting and does not establish a fifth declarative authority.
 
-The installed template should describe the project, not restate detailed ADSM methodology.
+The documentation describes the accepted target, including approved requirements not yet implemented; evidence, obsolete states, plans, and progress reports do not establish that target. Keep detailed ADSM methodology in the skill.
 
 ## Bootstrap Marker
 
@@ -53,6 +53,7 @@ Does NOT define:
 - Keep project-specific nested subdirectories inside `product/`, `architecture/`, `environment/`, and `code/` when they improve maintainability.
 - Keep each documentation level to no more than nine direct directories and nine direct ordinary files, excluding `AGENTS.md` and paired `*.skin.<lang>.md` files, where practical.
 - When a level deliberately exceeds either value, add a `## Documentation Capacity Exception` section to that level's `AGENTS.md` that states the exception and its reason.
+- Place durable verification specifications under their primary declarative targets and link secondary targets. Keep specifications separate from observations, evidence records, and operational feedback state.
 - Put visual, generated, rendered, or auxiliary artifacts under `ctx/assets/**`.
 
 ## Isolated Desk Documentation Scope

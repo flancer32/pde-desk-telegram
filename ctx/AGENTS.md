@@ -2,13 +2,13 @@
 
 - Path: `ctx/AGENTS.md`
 - Template Version: `20260702`
-- Changed: `20260817`
+- Changed: `20261117`
 
 ## Purpose
 
-This file marks `ctx/` as the project cognitive context.
+This directory contains the project cognitive context. `docs/` declares the accepted target, including approved requirements not yet implemented. Obsolete states, historical narratives, plans, progress reports, and evidence are not authoritative declarations; Git preserves their history.
 
-Use this branch for project knowledge and keep detailed ADSM methodology outside the project-facing context.
+`agent/` holds project-local operations and `assets/` holds supporting materials; neither has authority over `docs/`. Keep generic ADSM methodology outside the project context.
 
 ## Bootstrap Marker
 

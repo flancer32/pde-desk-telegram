@@ -2,7 +2,7 @@
 
 - Path: `ctx/docs/environment/AGENTS.md`
 - Template Version: `20260702`
-- Changed: `20260817`
+- Changed: `20261117`
 
 ## Purpose
 
@@ -13,6 +13,7 @@ Documents at this level describe runtime assumptions, deployment context, infras
 ## Level Map
 
 - `AGENTS.md` — level definition for `ctx/docs/environment/`.
+- `deployment.md` — deployment workflow and operational constraints.
 - `overview.md` — runtime assumptions, execution surfaces, external prerequisites, and operational constraints.
 
 ## Level Boundary

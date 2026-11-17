@@ -1,7 +1,7 @@
 # Verification Layer
 
 - Path: `ctx/docs/verification/AGENTS.md`
-- Changed: `20261024`
+- Changed: `20261117`
 
 ## Purpose
 
@@ -13,7 +13,7 @@ This mandatory cross-cutting boundary holds durable verification specifications.
 
 ## Navigation And Editing
 
-The root may contain only `AGENTS.md` when no specifications exist. Create `product/`, `architecture/`, `environment/`, or `code/` only when an actual durable specification belongs there. Route each specification by its primary declarative target, linking secondary targets rather than duplicating it. Preserve useful project-specific nesting and add local routing instructions as needed.
+The root may contain only `AGENTS.md`. Create `product/`, `architecture/`, `environment/`, or `code/` only when an actual durable specification belongs there. Route each specification by its primary declarative target, linking secondary targets rather than duplicating it. Preserve useful project-specific nesting and add local routing instructions as needed.
 
 Read applicable declarations and matching semantic skins before editing. Preserve traceability, applicability, interpretation bounds, and blind spots. Escalate conflicting accepted meaning to the human.
 
