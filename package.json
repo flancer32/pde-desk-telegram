@@ -81,7 +81,7 @@
     "@flancer32/teq-tmpl": "^0.6.1",
     "@mtcute/web": "0.32.3",
     "@teqfw/cli": "^2.5.0",
-    "@teqfw/di": "github:teqfw/di",
+    "@teqfw/di": "github:teqfw/di#semver:^2.12.1",
     "@teqfw/web": "^2.1.1",
     "nunjucks": "^3.2.4"
   },
