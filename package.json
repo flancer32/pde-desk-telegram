@@ -81,7 +81,7 @@
     "@flancer32/teq-tmpl": "^0.6.1",
     "@mtcute/web": "0.32.3",
     "@teqfw/cli": "^2.5.0",
-    "@teqfw/di": "^2.11.0",
+    "@teqfw/di": "github:teqfw/di",
     "@teqfw/web": "^2.1.1",
     "nunjucks": "^3.2.4"
   },
@@ -90,5 +90,8 @@
     "esbuild": "^0.28.2",
     "qrcode": "1.5.4",
     "typescript": "^5.9.3"
+  },
+  "overrides": {
+    "@teqfw/di": "$@teqfw/di"
   }
 }
