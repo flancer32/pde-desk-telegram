@@ -119,6 +119,10 @@ jobs:
           environment_files=$(systemctl show --property=EnvironmentFiles --value "$service" 2>/dev/null) || preflight_fail 'Could not inspect the configured systemd EnvironmentFile path.'
           [[ $environment_files == "$config (ignore_errors=no)" ]] || preflight_fail 'The Telegram service is not using the verified private application EnvironmentFile.'
           [[ -f $config && ! -L $config ]] || preflight_fail 'The verified private application EnvironmentFile is missing or not a regular file.'
+          if [[ "$PREFLIGHT_ONLY" == true ]]; then
+            config_keys=$(awk -F= '/^[A-Za-z_][A-Za-z0-9_]*=/ {print $1}' "$config" | sort -u | paste -sd ',' -)
+            echo "Private EnvironmentFile keys: ${config_keys:-none}"
+          fi
           config_value() { local value; value=$(awk -v key="$1" 'index($0, key "=") == 1 {print substr($0, length(key) + 2); found=1; exit} END {if (!found) exit 1}' "$config") || preflight_fail "The active systemd EnvironmentFile is missing required setting $1."; printf '%s' "$value"; }
           web_host=$(config_value TEQFW_WEB__HOST)
           port=$(config_value TEQFW_WEB__PORT)
