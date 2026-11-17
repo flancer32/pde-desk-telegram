@@ -116,7 +116,14 @@ jobs:
           [[ $previous_release =~ ^releases/[a-f0-9]{40}-[1-9][0-9]*-[1-9][0-9]*$ ]] || preflight_fail 'The current symlink does not target a release ID created by this workflow.'
           [[ -d "$app/$previous_release" ]] || preflight_fail 'The current release directory is missing; rollback cannot be confirmed.'
           config="$app/current/.env"
-          [[ -f $config && ! -L $config ]] || preflight_fail 'The active release has no regular .env file to preserve.'
+          if [[ ! -f $config || -L $config ]]; then
+            environment_files=$(systemctl show --property=EnvironmentFiles --value "$service" 2>/dev/null) || environment_files='unavailable'
+            environment_names=$(systemctl show --property=Environment --value "$service" 2>/dev/null | grep -oE '(^|[[:space:]])[A-Za-z_][A-Za-z0-9_]*=' | tr -d ' =' | sort -u | paste -sd ',' -)
+            echo 'Active release .env: missing'
+            echo "systemd EnvironmentFiles: ${environment_files:-none}"
+            echo "systemd Environment keys: ${environment_names:-none}"
+            preflight_fail 'Configuration is external to the active release; deployment stopped before staging.'
+          fi
           config_value() { local value; value=$(awk -v key="$1" 'index($0, key "=") == 1 {print substr($0, length(key) + 2); found=1; exit} END {if (!found) exit 1}' "$config") || preflight_fail "The active .env is missing required setting $1."; printf '%s' "$value"; }
           web_host=$(config_value TEQFW_WEB__HOST)
           port=$(config_value TEQFW_WEB__PORT)
