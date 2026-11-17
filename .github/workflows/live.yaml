@@ -123,7 +123,7 @@ jobs:
             config_keys=$(awk -F= '/^[A-Za-z_][A-Za-z0-9_]*=/ {print $1}' "$config" | sort -u | paste -sd ',' -)
             echo "Private EnvironmentFile keys: ${config_keys:-none}"
           fi
-          config_value() { local value; value=$(awk -v key="$1" 'index($0, key "=") == 1 {print substr($0, length(key) + 2); found=1; exit} END {if (!found) exit 1}' "$config") || preflight_fail "The active systemd EnvironmentFile is missing required setting $1."; printf '%s' "$value"; }
+          config_value() { local value; value=$(awk -v key="$1" 'index($0, key "=") == 1 {print substr($0, length(key) + 2); found=1; exit} END {if (!found) exit 1}' "$config") || preflight_fail "The active systemd EnvironmentFile is missing required setting $1."; if [[ $value == \'*\' || $value == \"*\" ]]; then value=${value:1:${#value}-2}; fi; printf '%s' "$value"; }
           web_host=$(config_value DELIVERY_HOST)
           port=$(config_value DELIVERY_PORT)
           origin=$(config_value DELIVERY_ORIGIN)
@@ -164,7 +164,7 @@ jobs:
           mkdir "$release"
           tar -xzf "$archive" -C "$release" --no-same-owner --no-same-permissions
           config=/home/pde-desk/private/telegram/app.env
-          config_value() { local value; value=$(awk -v key="$1" 'index($0, key "=") == 1 {print substr($0, length(key) + 2); found=1; exit} END {if (!found) exit 1}' "$config") || { echo "The active systemd EnvironmentFile is missing required setting $1." >&2; exit 1; }; printf '%s' "$value"; }
+          config_value() { local value; value=$(awk -v key="$1" 'index($0, key "=") == 1 {print substr($0, length(key) + 2); found=1; exit} END {if (!found) exit 1}' "$config") || { echo "The active systemd EnvironmentFile is missing required setting $1." >&2; exit 1; }; if [[ $value == \'*\' || $value == \"*\" ]]; then value=${value:1:${#value}-2}; fi; printf '%s' "$value"; }
           web_host=$(config_value DELIVERY_HOST)
           port=$(config_value DELIVERY_PORT)
           trusted_origins=$(config_value TRUSTED_OFFICE_ORIGINS)
