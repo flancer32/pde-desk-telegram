@@ -1,9 +1,9 @@
 # Telegram Deployment Preparation
 
 - Path: `ctx/docs/environment/deployment.md`
-- Changed: `20261113`
+- Changed: `20261117`
 
-The prepared `.github/workflows/live.yaml` is manually dispatched only. Do not invoke it or modify the host without separate human authorization. The target origin is `https://telegram.the.desk.pde.network/`; Telegram uses the same server as Echo with an independent application root, service, listener, origin and browser storage.
+The `.github/workflows/live.yaml` is manually dispatched. Run it with `preflight_only=true` to inspect the live host and effective configuration without staging or deploying; use the default `false` only after the read-only preflight is clear. The target origin is `https://telegram.the.desk.pde.network/`; Telegram uses the same server as Echo with an independent application root, service, listener, origin and browser storage.
 
 The workflow requires repository secrets `PDE_PACKAGES_READ_TOKEN` and `SSH_KEY`, plus variables `HOST` and `SSH_HOST_FINGERPRINT`. The host service is fixed as `pde-desk-telegram.service`; the application listener is read from the active release `.env` and must remain `127.0.0.2:4062`. The workflow verifies the active service, release endpoint, rollback target and required configuration before creating a release. It connects as `pde-desk`, requires `/home/pde-desk/tmp/deploy` owned by `pde-desk:pde-desk` with mode 700, and expects `/home/pde-desk/app/telegram/releases` to exist. It creates an independent release there, switches `/home/pde-desk/app/telegram/current`, invokes `sudo -n /usr/bin/systemctl restart pde-desk-telegram.service` and checks the release endpoint. The host must therefore have an appropriately scoped noninteractive service restart authorization, provided by its administrator. Do not change or assume Echo services or installations.
 

@@ -2,6 +2,12 @@ name: LIVE - Build and deploy Telegram Desk
 
 on:
   workflow_dispatch:
+    inputs:
+      preflight_only:
+        description: Run the read-only LIVE preflight without staging or deployment.
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -74,6 +80,7 @@ jobs:
           HOST: ${{ vars.HOST }}
           SSH_HOST_FINGERPRINT: ${{ vars.SSH_HOST_FINGERPRINT }}
           SSH_KEY: ${{ secrets.SSH_KEY }}
+          PREFLIGHT_ONLY: ${{ inputs.preflight_only }}
         shell: bash
         run: |
           set -euo pipefail
@@ -101,26 +108,34 @@ jobs:
           [[ $(id -un) == pde-desk && $1 =~ ^[a-f0-9]{40}-[1-9][0-9]*-[1-9][0-9]*$ ]]
           service=pde-desk-telegram.service
           app=/home/pde-desk/app/telegram
-          for path in /home /home/pde-desk /home/pde-desk/tmp /home/pde-desk/tmp/deploy /home/pde-desk/app "$app" "$app/releases"; do [[ -d $path && ! -L $path ]]; done
-          [[ $(stat -c %U:%G:%a /home/pde-desk/tmp/deploy) == pde-desk:pde-desk:700 ]]
-          [[ -L "$app/current" ]]
+          preflight_fail() { echo "Preflight failed: $1" >&2; exit 1; }
+          for path in /home /home/pde-desk /home/pde-desk/tmp /home/pde-desk/tmp/deploy /home/pde-desk/app "$app" "$app/releases"; do [[ -d $path && ! -L $path ]] || preflight_fail "Required directory is missing or a symlink: $path"; done
+          [[ $(stat -c %U:%G:%a /home/pde-desk/tmp/deploy) == pde-desk:pde-desk:700 ]] || preflight_fail 'Deployment staging directory must be owned by pde-desk:pde-desk with mode 700.'
+          [[ -L "$app/current" ]] || preflight_fail 'The Telegram current release symlink is missing.'
           previous_release=$(readlink "$app/current")
-          [[ $previous_release =~ ^releases/[a-f0-9]{40}-[1-9][0-9]*-[1-9][0-9]*$ ]]
-          [[ -d "$app/$previous_release" ]]
+          [[ $previous_release =~ ^releases/[a-f0-9]{40}-[1-9][0-9]*-[1-9][0-9]*$ ]] || preflight_fail 'The current symlink does not target a release ID created by this workflow.'
+          [[ -d "$app/$previous_release" ]] || preflight_fail 'The current release directory is missing; rollback cannot be confirmed.'
           config="$app/current/.env"
-          [[ -f $config && ! -L $config ]]
-          config_value() { awk -v key="$1" 'index($0, key "=") == 1 {print substr($0, length(key) + 2); found=1; exit} END {if (!found) exit 1}' "$config"; }
+          [[ -f $config && ! -L $config ]] || preflight_fail 'The active release has no regular .env file to preserve.'
+          config_value() { local value; value=$(awk -v key="$1" 'index($0, key "=") == 1 {print substr($0, length(key) + 2); found=1; exit} END {if (!found) exit 1}' "$config") || preflight_fail "The active .env is missing required setting $1."; printf '%s' "$value"; }
           web_host=$(config_value TEQFW_WEB__HOST)
           port=$(config_value TEQFW_WEB__PORT)
           engine=$(config_value TEQFW_TMPL__ENGINE)
           trusted_origins=$(config_value PDE_DESK_TELEGRAM__TRUSTED_OFFICE_ORIGINS)
-          [[ $web_host == 127.0.0.2 && $port == 4062 && $engine == nunjucks && $trusted_origins == '["https://garage.gate.pde.network"]' ]] || { echo 'Active application configuration does not match the verified Telegram Desk deployment.' >&2; exit 1; }
-          systemctl is-active --quiet "$service"
+          [[ $web_host == 127.0.0.2 ]] || preflight_fail 'The active .env host is not the prepared loopback listener.'
+          [[ $port == 4062 ]] || preflight_fail 'The active .env port does not match the prepared Telegram listener.'
+          [[ $engine == nunjucks ]] || preflight_fail 'The active .env does not select the prepared Nunjucks template engine.'
+          [[ $trusted_origins == '["https://garage.gate.pde.network"]' ]] || preflight_fail 'The active .env trusted Office origin does not match the currently served CSP.'
+          systemctl is-active --quiet "$service" || preflight_fail 'The isolated Telegram Desk systemd service is not active.'
           current_release=${previous_release#releases/}
-          response=$(curl -fsS --noproxy '*' --max-time 2 "http://127.0.0.2:$port/.well-known/pde-release")
-          [[ $response == "{\"application\":\"pde-desk-telegram\",\"release\":\"$current_release\"}" ]]
+          response=$(curl -fsS --noproxy '*' --max-time 2 "http://127.0.0.2:$port/.well-known/pde-release") || preflight_fail 'The local Telegram release endpoint is unavailable.'
+          [[ $response == "{\"application\":\"pde-desk-telegram\",\"release\":\"$current_release\"}" ]] || preflight_fail 'The local release endpoint does not match the current symlink target.'
           echo "Preflight passed for current Telegram release $current_release"
           PREFLIGHT
+          if [[ "$PREFLIGHT_ONLY" == true ]]; then
+            echo 'Read-only preflight mode requested; no staging or deployment was performed.'
+            exit 0
+          fi
           ssh "${opts[@]}" "$target" "bash -s -- '$RELEASE_ID'" <<'STAGE'
           set -euo pipefail
           umask 077
