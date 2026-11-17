@@ -5,8 +5,9 @@ const peer = {type:'chat',chatType:'group',id:-31,title:'Synthetic group',userna
 
 try {
     const application = await import('/own/app/application.mjs');
-    const {adapters,defaultExposition} = application;
+    const {adapters,defaultExposition,presentation} = application;
     const {validateResourceComposition} = await import('/pde/desk/resource-composition.mjs');
+    const {createDeskCapabilities} = await import('/pde/desk/capabilities.mjs');
     const {session} = await import('/own/app/resource.mjs');
     if (!validateResourceComposition(application)) throw Error('Desk Web rejected the Resource composition');
     if (adapters.length !== 1 || defaultExposition.length !== 1 || defaultExposition[0] !== 'get_me')
@@ -41,8 +42,96 @@ try {
     const sent = await operations.send_text.execute({peerId:'group:31',text:'Synthetic browser message'});
     if (sent.outcome !== 'execution-success' || sent.evidence.effects !== 'confirmed' || effectCalls !== 1)
         throw Error('Synthetic text effect was not confirmed exactly once at Resource level');
+
+    const iframe = document.createElement('iframe');
+    document.body.append(iframe);
+    const ownerDocument = iframe.contentDocument;
+    if (!ownerDocument) throw Error('Synthetic Office iframe document is unavailable');
+    ownerDocument.body.innerHTML = '<main id="desk-app"></main>';
+    const records = [
+        {context:{deskId:'desk:synthetic',gate:'gate:synthetic',account:'account:synthetic',consumerAccess:'consumer:first',office:'office:synthetic',desk:'desk:synthetic'},
+            officeLabel:'Synthetic Office',enrollmentStatus:'enrolled',gateOAuthStatus:'unknown',policy:['get_me']},
+        {context:{deskId:'desk:synthetic',gate:'gate:synthetic',account:'account:synthetic',consumerAccess:'consumer:second',office:'office:synthetic',desk:'desk:synthetic'},
+            officeLabel:'Synthetic Office',enrollmentStatus:'enrolled',gateOAuthStatus:'unknown',policy:['get_me']},
+    ];
+    const desk = {
+        deskId:'desk:synthetic',publicJwk:null,
+        snapshot:() => ({attachments:[{office:'office:synthetic',desk:'desk:synthetic',label:'Synthetic Office'}],gates:[],
+            accesses:records.map(record => ({...record,removed:false}))}),
+        listAccessPolicies:() => records.map(record => ({...record,context:{...record.context},policy:[...record.policy]})),
+        async updateAccessPolicy(context,expected,codes) {
+            const selected = records.find(record => record.context.consumerAccess === context.consumerAccess);
+            if (!selected || JSON.stringify(selected.policy) !== JSON.stringify(expected)) throw Error('Synthetic stale Policy');
+            selected.policy = [...codes];
+            return [...selected.policy];
+        },
+    };
+    const ownerApplication = {desk};
+    const lifecycle = {status:'available'};
+    const capabilities = createDeskCapabilities({getLifecycle:() => lifecycle,getApplication:() => ownerApplication,
+        getAdapters:() => adapters,getPresentationWindow:() => null,trustedOfficeOrigins:[],windowObject:iframe.contentWindow,
+        presentation:null,getPresentation:() => null,settingsState:{mounted:false,mounting:false}});
+    const embeddedPresentation = presentation.mount({document:ownerDocument,container:ownerDocument.querySelector('#desk-app'),capabilities,
+        route:'/pde/settings',ready:() => {}});
+    await new Promise(resolve => setTimeout(resolve,0));
+    const section = ownerDocument.querySelector('.telegram-settings section[aria-label="Consumer Access Policy editor"]');
+    if (!section) throw Error('Shared Operation Policy editor did not mount in Settings');
+    const selects = [...section.querySelectorAll('input[type="checkbox"]')];
+    if (selects.length !== 11 || !ownerDocument.body.textContent.includes('Read and search Operations can expose chats available to this Telegram account'))
+        throw Error('Policy editor did not show the complete catalog and Telegram consequences');
+    if (!section.textContent.includes('Effect: sends a Telegram message')) throw Error('Effect consequences are not visible');
+    if (!ownerDocument.body.textContent.includes('If no enrollment is listed')) throw Error('Gate enrollment guidance is missing');
+    if (!selects.find(input => input.value === 'get_me')?.checked || selects.find(input => input.value === 'send_text')?.checked)
+        throw Error('The first enrollment did not start with its saved get_me-only Policy');
+
+    section.querySelector('button[type="button"]').click();
+    section.querySelector('button[type="submit"]').click();
+    await new Promise(resolve => setTimeout(resolve,0));
+    if (records[0].policy.length !== 11) throw Error('Allow all did not save all Operations to the selected enrollment');
+    const enrollment = section.querySelector('select');
+    enrollment.value = '1';
+    enrollment.dispatchEvent(new Event('change'));
+    if (section.querySelector('input[value="send_text"]').checked || records[1].policy.length !== 1)
+        throw Error('The second Consumer Access inherited the first enrollment Policy');
+    enrollment.value = '0';
+    enrollment.dispatchEvent(new Event('change'));
+    section.querySelector('input[value="send_text"]').click();
+    section.querySelector('button[type="submit"]').click();
+    await new Promise(resolve => setTimeout(resolve,0));
+    if (records[0].policy.includes('send_text') || records[0].policy.length !== 10 || records[1].policy.length !== 1)
+        throw Error('Removing send_text did not remain scoped to the first Consumer Access');
+    embeddedPresentation.render({route:'/pde/monitor'});
+    embeddedPresentation.render({route:'/pde/settings'});
+    await new Promise(resolve => setTimeout(resolve,0));
+    if (section.querySelectorAll('ul')[0].textContent.includes('send_text') || section.querySelectorAll('ul')[0].children.length !== 10)
+        throw Error('Reopening Settings did not show the owner-confirmed saved Policy');
+
+    const standaloneRoot = document.createElement('main');
+    document.body.append(standaloneRoot);
+    const standaloneCapabilities = createDeskCapabilities({getLifecycle:() => lifecycle,getApplication:() => ownerApplication,
+        getAdapters:() => adapters,getPresentationWindow:() => null,trustedOfficeOrigins:[],windowObject:window,
+        presentation:null,getPresentation:() => null,settingsState:{mounted:false,mounting:false}});
+    presentation.mount({document,container:standaloneRoot,capabilities:standaloneCapabilities,route:'/pde/settings',ready:() => {}});
+    if (!standaloneRoot.querySelector('.pde-policy-editor') || standaloneRoot.textContent.includes('This document is not the active Desk Runtime Owner'))
+        throw Error('Standalone owner could not mount the shared Policy editor');
+
+    const viewer = document.createElement('iframe');
+    document.body.append(viewer);
+    const viewerDocument = viewer.contentDocument;
+    if (!viewerDocument) throw Error('Synthetic non-owner document is unavailable');
+    viewerDocument.body.innerHTML = '<main id="desk-app"></main>';
+    const viewerLifecycle = {status:'another-runtime-owner'};
+    const viewerCapabilities = createDeskCapabilities({getLifecycle:() => viewerLifecycle,getApplication:() => null,
+        getAdapters:() => adapters,getPresentationWindow:() => null,trustedOfficeOrigins:[],windowObject:viewer.contentWindow,
+        presentation:null,getPresentation:() => null,settingsState:{mounted:false,mounting:false}});
+    presentation.mount({document:viewerDocument,container:viewerDocument.querySelector('#desk-app'),capabilities:viewerCapabilities,
+        route:'/pde/settings',ready:() => {}});
+    if (viewerDocument.querySelector('.pde-policy-editor') || !viewerDocument.body.textContent.includes('cannot inspect or edit its Access Policies'))
+        throw Error('A non-owner document did not refuse Policy access');
+    if (iframe.contentDocument !== ownerDocument || effectCalls !== 1)
+        throw Error('Policy editing reloaded the owner document or called Telegram');
     session.detach();
-    result.textContent = 'PASS browser Resource composition, eleven Operations, get_me Default Exposition, unavailable-session refusal, synthetic identity/peer read, and one acknowledged text effect';
+    result.textContent = 'PASS browser Resource composition, eleven Operations, get_me Default Exposition, unavailable-session refusal, synthetic identity/peer read, one acknowledged text effect, and standalone/embedded owner-local Policy editing with non-owner refusal';
 } catch (error) {
     result.textContent = `FAIL ${error instanceof Error ? error.message : 'Browser proof failed'}`;
 }

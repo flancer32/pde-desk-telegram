@@ -15,6 +15,11 @@ export const presentation = {mount({document, container, capabilities, route:ini
     stylesheet.href = '/own/assets/application.css';
     document.head.append(stylesheet);
 
+    const deskStylesheet = document.createElement('link');
+    deskStylesheet.rel = 'stylesheet';
+    deskStylesheet.href = '/pde/desk/desk.css';
+    document.head.append(deskStylesheet);
+
     const icon = document.createElement('link');
     icon.rel = 'icon';
     icon.type = 'image/png';
@@ -211,15 +216,24 @@ export const presentation = {mount({document, container, capabilities, route:ini
     const policiesSection = document.createElement('section');
     const policiesHeading = document.createElement('h3');
     policiesHeading.textContent = 'Access Policies';
-    const policiesText = document.createElement('div');
-    policiesSection.append(policiesHeading, policiesText);
+    const policiesIntro = document.createElement('p');
+    policiesIntro.textContent = 'Configure which Telegram Operations an existing Consumer Access may use. This edits only the selected enrollment in this Desk; it does not create Consumer Access or prove Gate authorization, Office connectivity, or Telegram session readiness.';
+    const policiesConsequences = document.createElement('p');
+    policiesConsequences.textContent = 'Read and search Operations can expose chats available to this Telegram account. send_text sends a message, edit_message changes a message, forward_messages forwards messages, and mark_read changes read state. There are no per-chat restrictions in this version.';
+    const policyEnrollmentHelp = document.createElement('p');
+    policyEnrollmentHelp.textContent = 'If no enrollment is listed, first approve this Consumer Access through the Gate and Office access flow. Saving a Policy cannot create or activate Consumer Access.';
+    const policyNotice = document.createElement('p');
+    policyNotice.setAttribute('role', 'status');
+    const policyEditorContainer = document.createElement('div');
+    let policyEditor;
+    policiesSection.append(policiesHeading, policiesIntro, policiesConsequences, policyEnrollmentHelp, policyNotice, policyEditorContainer);
 
     const advanced = document.createElement('details');
     advanced.className = 'telegram-settings-advanced';
     const advancedSummary = document.createElement('summary');
     advancedSummary.textContent = 'Advanced administration';
     const advancedIntro = document.createElement('p');
-    advancedIntro.textContent = 'Gate-key approval and local Policy saving require this document to own a standalone Desk Runtime. A document without Runtime ownership cannot administer another document’s state.';
+    advancedIntro.textContent = 'Gate-key approval requires this document to own a standalone Desk Runtime. Access Policies are managed in the section above by the active Desk Runtime Owner, including when that owner is embedded in Office.';
     const contextNote = document.createElement('p');
     contextNote.textContent = 'An embedded Desk and a standalone Desk may use different storage partitions and installations. Opening another tab does not establish that it reaches the same installation.';
     const controls = document.createElement('div');
@@ -251,37 +265,6 @@ export const presentation = {mount({document, container, capabilities, route:ini
         } catch (error) {trustResult.textContent = `Gate key could not be approved: ${error instanceof Error ? error.message : String(error)}`;}
     });
 
-    const policyContextLabel = document.createElement('label');
-    policyContextLabel.textContent = 'Consumer Access context JSON';
-    const policyContext = document.createElement('textarea');
-    policyContext.rows = 4;
-    policyContextLabel.append(policyContext);
-    const policyCodesLabel = document.createElement('label');
-    policyCodesLabel.textContent = 'Allowed Operation codes';
-    const policyCodes = document.createElement('input');
-    policyCodes.value = 'get_me';
-    policyCodesLabel.append(policyCodes);
-    const savePolicy = document.createElement('button');
-    savePolicy.type = 'button';
-    savePolicy.textContent = 'Save local Policy';
-    savePolicy.disabled = true;
-    const policyAvailability = document.createElement('p');
-    policyAvailability.id = 'telegram-policy-availability';
-    policyAvailability.setAttribute('role', 'status');
-    policyAvailability.textContent = 'Desk initialization has not completed.';
-    savePolicy.setAttribute('aria-describedby', policyAvailability.id);
-    const policyResult = document.createElement('p');
-    policyResult.setAttribute('role', 'status');
-    savePolicy.addEventListener('click', async() => {
-        try {
-            const context = JSON.parse(policyContext.value);
-            const operationCodes = policyCodes.value.split(',').map(value => value.trim()).filter(Boolean);
-            await capabilities.saveLocalPolicy({context, operationCodes});
-            policyResult.textContent = 'Desk Policy saved.';
-            renderSettings();
-        } catch (error) {policyResult.textContent = `Desk Policy could not be saved: ${error instanceof Error ? error.message : String(error)}`;}
-    });
-
     const resetInstruction = document.createElement('p');
     resetInstruction.textContent = 'Presentation channel reset is available only in an eligible embedded context. After reset, choose Renew in Office; Desk identity, trust and Policies remain unchanged.';
     const renewPresentation = document.createElement('button');
@@ -301,8 +284,7 @@ export const presentation = {mount({document, container, capabilities, route:ini
             : 'The Presentation channel could not be reset in this context.';
         renderSettings();
     });
-    controls.append(gateLabel, trustGate, trustAvailability, trustResult, policyContextLabel, policyCodesLabel,
-        savePolicy, policyAvailability, policyResult, resetInstruction, renewPresentation, resetAvailability, resetResult);
+    controls.append(gateLabel, trustGate, trustAvailability, trustResult, resetInstruction, renewPresentation, resetAvailability, resetResult);
     advanced.append(advancedSummary, advancedIntro, contextNote, controls);
 
     const diagnostics = document.createElement('details');
@@ -322,12 +304,48 @@ export const presentation = {mount({document, container, capabilities, route:ini
         trustGate.disabled = !availability.trust.available;
         trustAvailability.textContent = availability.trust.reason;
         trustAvailability.hidden = availability.trust.available;
-        savePolicy.disabled = !availability.policy.available;
-        policyAvailability.textContent = availability.policy.reason;
-        policyAvailability.hidden = availability.policy.available;
         renewPresentation.disabled = !availability.reset.available;
         resetAvailability.textContent = availability.reset.reason;
         resetAvailability.hidden = availability.reset.available;
+        if (availability.policy.available) {
+            policyNotice.textContent = '';
+            if (!policyEditor) {
+                try {
+                    policyEditor = capabilities.mountPolicyEditor({container:policyEditorContainer, document, operationNotes:{
+                        get_me:'Reads the connected Telegram account identity.',
+                        get_peer:'Can reveal a peer available to this Telegram account.',
+                        find_peers:'Can reveal contacts or public peers available to this Telegram account.',
+                        list_dialogs:'Can expose the connected account’s dialog names and recent text previews.',
+                        list_messages:'Can expose message history available to this Telegram account; it does not mark messages read.',
+                        get_messages:'Can expose requested messages available to this Telegram account.',
+                        search_messages:'Can expose matching messages available to this Telegram account; search coverage is not exhaustive.',
+                        send_text:'Effect: sends a Telegram message to the selected peer.',
+                        edit_message:'Effect: changes the selected Telegram message when the account is allowed to edit it.',
+                        forward_messages:'Effect: forwards selected text-only messages to another peer.',
+                        mark_read:'Effect: marks the selected peer history as read through the chosen message.',
+                    }});
+                    void policyEditor.ready.catch(() => {
+                        policyNotice.textContent = 'Access Policy records could not be read from this Desk Runtime Owner.';
+                    });
+                } catch {
+                    policyNotice.textContent = 'Access Policy administration is unavailable because this document is not the active Desk Runtime Owner.';
+                }
+            } else {
+                void policyEditor.refresh().catch(() => {
+                    policyNotice.textContent = 'Access Policy records could not be refreshed from this Desk Runtime Owner.';
+                });
+            }
+        } else {
+            policyNotice.textContent = model.status === 'another-runtime-owner'
+                ? 'This document is not the active Desk Runtime Owner and cannot inspect or edit its Access Policies. Return to the Office document that owns this Desk.'
+                : model.status === 'initialization-failed'
+                    ? 'Desk initialization failed; Access Policies are unavailable.'
+                    : model.status === 'initializing'
+                        ? 'Access Policies will be available after Desk Runtime initialization completes.'
+                        : 'Access Policies are unavailable in this document because the active Desk Runtime Owner could not be reached.';
+            if (policyEditor) void policyEditor.refresh();
+        }
+        policiesHeading.hidden = Boolean(policyEditor);
         if (model.status !== 'available') {
             const message = model.status === 'initializing' ? 'Telegram is initializing. Local settings and relationships are not available yet.'
                 : model.status === 'another-runtime-owner' ? 'Another document owns the Desk Runtime. This document cannot inspect or administer its state.'
@@ -335,7 +353,6 @@ export const presentation = {mount({document, container, capabilities, route:ini
                         : 'Local settings and relationships are unavailable. Refresh to try again.';
             resourceState.textContent = message;
             connectionsText.textContent = message;
-            policiesText.textContent = message;
             installationDiagnostics.textContent = 'Public installation diagnostics are unavailable.';
             return;
         }
@@ -355,11 +372,6 @@ export const presentation = {mount({document, container, capabilities, route:ini
         const live = document.createElement('p');
         live.textContent = 'Live Office and Gate connectivity is not available in this local summary.';
         connectionsText.replaceChildren(attachments, gates, live);
-        const policyInfo = document.createElement('p');
-        policyInfo.textContent = `Local Policy configuration: ${model.policies.activeEntries} current record${model.policies.activeEntries === 1 ? '' : 's'}, ${model.policies.removedEntries} removed record${model.policies.removedEntries === 1 ? '' : 's'}, and ${model.policies.configuredOperationAssignments} configured Operation assignment${model.policies.configuredOperationAssignments === 1 ? '' : 's'}.`;
-        const policyExplanation = document.createElement('p');
-        policyExplanation.textContent = 'Policies configure local rules for an existing Consumer Access record; they do not create Gate-managed access or prove that an Operation is authorized or has run.';
-        policiesText.replaceChildren(policyInfo, policyExplanation);
         installationDiagnostics.textContent = JSON.stringify({installation:model.installation, source:model.source,
             observedAt:model.observedAt}, null, 2);
     }
