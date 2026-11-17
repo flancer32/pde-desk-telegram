@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {connect} from '../../web/connect.mjs';
-import * as init from '../../web/init.mjs';
-import {createDiagnostic} from '../../web/diagnostics.mjs';
+import {connect} from '../../web/app/connect.mjs';
+import * as init from '../../web/app/init.mjs';
+import {createDiagnostic} from '../../web/app/diagnostics.mjs';
 
 function fixture() {
     const actions = [], diagnostics = [];
@@ -22,7 +22,7 @@ function fixture() {
 }
 
 test('browser declaration stays declarative and setup keeps lock through authorized lifetime/teardown', async () => {
-    assert.deepEqual(init.namespaces, [{prefix: 'Pde_Desk_Telegram_', target: './src/', defaultExt: '.mjs'}]);
+    assert.deepEqual(init.namespaces, [{prefix: 'Pde_Desk_Telegram_', target: './web/resource/', defaultExt: '.mjs'}]);
     assert.equal(init.adapter, 'Pde_Desk_Telegram_Adapter$');
     const f = fixture(); const handle = await connect(f.options);
     assert.deepEqual(f.actions, ['lock', 'authorize', 'identity', 'attach']);

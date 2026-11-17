@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import Adapter from '../../src/Adapter.mjs';
-import Session from '../../src/Session.mjs';
+import Adapter from '../../web/resource/Adapter.mjs';
+import Session from '../../web/resource/Session.mjs';
 import {MtPeerNotFoundError} from '@mtcute/web';
-import {definitions} from '../../web/definition.mjs';
+import {definitions} from '../../web/app/definition.mjs';
 
 const user = (id,name,username=null) => ({type:'user',id,displayName:name,username});
 const chat = (id,name) => ({type:'chat',chatType:'supergroup',id,title:name,username:null});

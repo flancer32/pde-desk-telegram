@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {authorize, errorMessage} from '../../web/authorization.mjs';
-import {countdownSeconds, deliveryDescription, isSupportedDeliveryType, resendAvailability} from '../../web/CodeDelivery.mjs';
+import {authorize, errorMessage} from '../../web/app/authorization.mjs';
+import {countdownSeconds, deliveryDescription, isSupportedDeliveryType, resendAvailability} from '../../web/app/CodeDelivery.mjs';
 
 function view(answers = {}) {
     const steps = [], statuses = [], feedbacks = [], challenges = [];

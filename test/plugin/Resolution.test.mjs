@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {adapters,defaultExposition} from '../../web/application.mjs';
-import {session} from '../../web/resource.mjs';
+import {adapters,defaultExposition} from '../../web/app/application.mjs';
+import {session} from '../../web/app/resource.mjs';
 
 const user=(id,name)=>({type:'user',id,displayName:name,username:null});
 const channel=(id,name)=>({type:'chat',chatType:'supergroup',id,title:name,username:null});

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import Session from '../../src/Session.mjs';
+import Session from '../../web/resource/Session.mjs';
 
 const peer=(id,name)=>({type:'chat',chatType:'group',id,title:name,username:null,inputPeer:{peerId:id}});
 const message=(id,chat)=>({id,chat,sender:null,date:new Date('2026-11-16T00:00:00Z'),text:'text',media:null});

@@ -1,6 +1,6 @@
 // @ts-check
 
-import MtcuteClientPort from './Telegram/MtcuteClientPort.mjs';
+import MtcuteClientPort from './MtcuteClientPort.mjs';
 
 /** @namespace Pde_Desk_Telegram_Session */
 export default class Session {

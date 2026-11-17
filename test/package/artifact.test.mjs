@@ -10,10 +10,10 @@ test('actual artifact exposes only the new package and no private state/legacy i
     const packed = JSON.parse(execFileSync('npm', ['pack', '--dry-run', '--json', '--silent', '--cache', '/tmp/pde-telegram-npm-cache'], {cwd: root, encoding: 'utf8'}));
     const artifact = Array.isArray(packed) ? packed[0] : packed[manifest.name];
     const paths = artifact.files.map(file => file.path);
-    for (const file of ['src/Adapter.mjs', 'src/Session.mjs', 'src/Cli/Plugin.mjs', 'web/init.mjs', 'web/connect.mjs', 'web/preferences.mjs', 'web/setup.mjs', 'web/authorization.mjs', 'web/CodeDelivery.mjs', 'types.d.ts']) assert.ok(paths.includes(file), file);
+    for (const file of ['web/resource/Adapter.mjs', 'web/resource/Session.mjs', 'src/Cli/Plugin.mjs', 'web/app/init.mjs', 'web/app/connect.mjs', 'web/app/preferences.mjs', 'web/app/setup.mjs', 'web/app/authorization.mjs', 'web/app/CodeDelivery.mjs', 'types.d.ts']) assert.ok(paths.includes(file), file);
     assert.equal(manifest.teqfw.pde.desk, 'telegram');
     assert.equal(manifest.teqfw.fw.cli.plugin, 'Pde_Desk_Telegram_Cli_Plugin$');
-    for (const file of ['web/application.mjs','web/resource.mjs','web/definition.mjs','web/Mtcute.mjs','web/QrCode.mjs','web/qrcode-license.txt','web/dijkstrajs-license.txt','web/application.css','web/manifest.webmanifest','web/application-mark.png','web/application-icon-192.png','src/Server/Delivery.mjs','src/Cli/Command/Start.mjs']) assert.ok(paths.includes(file), file);
+    for (const file of ['web/app/application.mjs','web/app/resource.mjs','web/app/definition.mjs','web/vendor/Mtcute.mjs','web/vendor/QrCode.mjs','web/vendor/qrcode-license.txt','web/vendor/dijkstrajs-license.txt','web/assets/application.css','web/manifest.webmanifest','web/assets/application-mark.png','web/assets/application-icon-192.png','web/resource/Models.mjs','web/resource/MtcuteClientPort.mjs','src/Server/Delivery.mjs','src/Cli/Command/Start.mjs']) assert.ok(paths.includes(file), file);
     assert.equal(manifest.scripts.start,'teq telegram:start');
     assert.ok(manifest.scripts['build:web'].includes('scripts/build-web.mjs'));
     assert.ok(!paths.some(file=>file.startsWith('scripts/')),'source build scripts are not required by the package runtime');

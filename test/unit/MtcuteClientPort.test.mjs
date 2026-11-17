@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import MtcuteClientPort from '../../src/Telegram/MtcuteClientPort.mjs';
-import Session from '../../src/Session.mjs';
-import {messageIdFromMtcute,peerIdFromMtcute,peerIdToMtcute,projectMessage} from '../../src/Telegram/Models.mjs';
+import MtcuteClientPort from '../../web/resource/MtcuteClientPort.mjs';
+import Session from '../../web/resource/Session.mjs';
+import {messageIdFromMtcute,peerIdFromMtcute,peerIdToMtcute,projectMessage} from '../../web/resource/Models.mjs';
 
 const user=(id,name,username=null)=>({type:'user',id,displayName:name,username});
 const group=(id,title)=>({type:'chat',chatType:'group',id,title,username:null});

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {adapters,defaultExposition,presentation} from '../../web/application.mjs';
+import {adapters,defaultExposition,presentation} from '../../web/app/application.mjs';
 
 test('standalone Resource composition provides eleven Operations and only get_me as default',()=>{
     assert.equal(adapters.length,1);

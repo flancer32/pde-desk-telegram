@@ -1,3 +1,3 @@
 // @ts-check
-// The browser route is mapped to web/diagnostics.mjs by the delivery layer.
+// The public browser route remains stable while source files live under web/app/.
 export {createDiagnostic, safeErrorSummary} from '../diagnostics.mjs';

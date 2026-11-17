@@ -39,7 +39,7 @@ The high-level send and forward methods construct their random IDs before enteri
 - `npm run build:web` — passed.
 - `git diff --check` — passed.
 - `adsm-ctx validate .` — passed; context schema 0.8, zero errors and warnings.
-- `teqfw-esm-validator src/Telegram/MtcuteClientPort.mjs` — not clean for this module architecture: it reports the existing exported-class prototype methods/static imports, plus generic TeqFW module-top-block requirements. This package uses native ESM classes and static imports; the validator profile is not a project gate.
+- `teqfw-esm-validator web/resource/MtcuteClientPort.mjs` — not clean for this module architecture: it reports the existing exported-class prototype methods/static imports, plus generic TeqFW module-top-block requirements. This package uses native ESM classes and static imports; the validator profile is not a project gate.
 - No `check:topology` or `check:esm` npm scripts are declared by this project.
 
 The checks use synthetic clients and do not establish live Telegram behavior, browser authorization or deployment readiness.

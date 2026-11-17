@@ -22,5 +22,5 @@
     "node_modules/@flancer32/pde-desk-app-web/types.d.ts",
     "node_modules/@flancer32/pde-wire/types.d.ts"
   ],
-  "exclude": ["web/Mtcute.mjs"]
+  "exclude": ["web/vendor/Mtcute.mjs"]
 }

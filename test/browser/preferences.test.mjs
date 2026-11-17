@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {preferences} from '../../web/preferences.mjs';
+import {preferences} from '../../web/app/preferences.mjs';
 
 function factory() {
     let value, restore; let closes = 0;

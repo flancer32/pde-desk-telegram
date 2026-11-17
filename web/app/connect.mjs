@@ -121,7 +121,7 @@ async function browserClient(config, diagnostic) {
     if (!globalThis.crypto?.subtle || !globalThis.indexedDB) throw Object.assign(new Error('Browser APIs unavailable.'), {code: 'browser_api_unavailable'});
     if (!Number.isSafeInteger(config.apiId) || config.apiId <= 0 || !/^[a-f0-9]{32}$/i.test(config.apiHash))
         throw Object.assign(new Error('Application configuration invalid.'), {code: 'invalid_credentials'});
-    const bundle='./Mtcute.mjs';
+    const bundle=import.meta.url.startsWith('file:')?'../vendor/Mtcute.mjs':'./Mtcute.mjs';
     diagnostic?.('mtcute: importing');
     let TelegramClient;
     try {({TelegramClient} = await import(bundle));} catch (error) {

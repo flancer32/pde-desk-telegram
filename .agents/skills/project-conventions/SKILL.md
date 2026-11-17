@@ -26,7 +26,7 @@ Applicable `AGENTS.md` instructions override this file.
 ## Project boundaries
 
 - This repository is the experimental, private MVP Telegram PDE Desk for Personal Digital Embassy. Keep its capability surface narrow, explicit, and suitable for PDE policy enforcement.
-- `src/` contains the native ESM TeqFW implementation, `test/` contains Node.js tests, and `package.json` owns package metadata and project scripts.
+- `src/` contains Node.js startup, DI/configuration and server delivery; `web/` contains browser application and Resource code; `test/` contains Node.js tests, and `package.json` owns package metadata and project scripts.
 - Telegram credentials and reusable Telegram user-session secrets must remain outside Personal Digital Embassy and model-visible context.
 - The Desk executes capabilities only after Runtime has authorized them under the Owner-controlled Delegation/policy. It does not decide why an action should be performed. Recipient resolution must be unambiguous, and a successful request must not be silently duplicated.
 - Before proposing a substantial change, follow `CONTRIBUTING.md`: document its capability, security implications, authority boundary, inputs, side effects, permission requirements, failure modes, and idempotency expectations.

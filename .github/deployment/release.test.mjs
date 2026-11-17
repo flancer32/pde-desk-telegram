@@ -24,8 +24,8 @@ test('release archive contains the Telegram delivery, browser modules and releas
         assert.deepEqual(manifest, {format: 1, application: 'pde-desk-telegram', release});
         assert.equal(await readFile(join(extracted, 'source-revisions.txt'), 'utf8'), 'node_modules/@flancer32/pde-desk-api git:abc\n');
         for (const path of [
-            'src/Server/Delivery.mjs', 'web/application.mjs', 'web/resource.mjs', 'web/definition.mjs', 'web/QrCode.mjs', 'web/qrcode-license.txt', 'web/dijkstrajs-license.txt', 'web/CodeDelivery.mjs',
-            'web/application.css', 'web/manifest.webmanifest', 'web/favicon.ico',
+            'src/Server/Delivery.mjs', 'web/app/application.mjs', 'web/app/resource.mjs', 'web/app/definition.mjs', 'web/vendor/QrCode.mjs', 'web/vendor/qrcode-license.txt', 'web/vendor/dijkstrajs-license.txt', 'web/app/CodeDelivery.mjs',
+            'web/assets/application.css', 'web/manifest.webmanifest', 'web/favicon.ico', 'web/resource/Models.mjs', 'web/resource/MtcuteClientPort.mjs',
             'node_modules/@mtcute/web/package.json',
             'node_modules/@mtcute/web/index.js', 'node_modules/@mtcute/wasm/mtcute.wasm',
             'node_modules/@mtcute/wasm/mtcute-simd.wasm',
