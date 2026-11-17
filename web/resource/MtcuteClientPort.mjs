@@ -199,7 +199,11 @@ export default class MtcuteClientPort {
             const found = await this.#client.getMessages(peerIdToMtcute(sourcePeerId),messageIds.map(Number));
             const byId = new Map((Array.isArray(found) ? found : []).filter(Boolean).map(value => [String(value.id),value]));
             const sources = messageIds.map(id => byId.get(id));
-            if (sources.some(value => !value || projectMessage(value).peerId !== sourcePeerId || projectMessage(value).hasNonText))
+            if (sources.some(value => {
+                if (!value) return true;
+                const message = projectMessage(value);
+                return message.peerId !== sourcePeerId || message.hasNonText || typeof message.text !== 'string' || message.text.length === 0;
+            }))
                 throw new TypeError('Every source must be an inspectable text-only message.');
             return {source,target};
         });

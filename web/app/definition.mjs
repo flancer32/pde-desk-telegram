@@ -31,7 +31,7 @@ const definitionsCommon = {
 const output = (properties, required=Object.keys(properties), defs={}) => schema({type:'object',properties,required,additionalProperties:false,$defs:{...definitionsCommon,...defs}});
 const empty = schema({type:'object',properties:{},additionalProperties:false});
 const query = {type:'string',minLength:1,maxLength:100,pattern:'^(?=\\s*\\S)(?!.*[\\x00-\\x1F\\x7F-\\x9F])[\\s\\S]*$'};
-const text = {type:'string',minLength:1,maxLength:4096,pattern:'^(?!.*[\\x00-\\x1F\\x7F-\\x9F])[\\s\\S]*$'};
+const text = {type:'string',minLength:1,maxLength:4096,pattern:'^(?!.*[\\x00-\\x08\\x0B\\x0C\\x0E-\\x1F\\x7F-\\x9F])(?!.*(?:[\\uD800-\\uDBFF](?![\\uDC00-\\uDFFF])|(?:^|[^\\uD800-\\uDBFF])[\\uDC00-\\uDFFF]))[\\s\\S]*$'};
 const messageIds = {type:'array',minItems:1,maxItems:10,uniqueItems:true,items:{$ref:'#/$defs/messageId'}};
 
 export const definitions = Object.freeze({

@@ -58,7 +58,7 @@ function validate(code,args) {
     const limit = value => value === undefined || (Number.isSafeInteger(value) && value >= 1 && value <= 50);
     const cursor = value => value === undefined || (typeof value === 'string' && value.length >= 1 && value.length <= 256);
     const text = (value,min,max) => typeof value === 'string' && value.isWellFormed() && !/\p{Cc}/u.test(value) && [...value].length <= max && [...value.trim()].length >= min;
-    const validText = value => typeof value === 'string' && value.isWellFormed() && !/\p{Cc}/u.test(value) && [...value].length >= 1 && [...value].length <= 4096;
+    const validText = value => typeof value === 'string' && value.isWellFormed() && !/[\p{Cc}]/u.test(value.replace(/[\n\r\t]/gu,'')) && [...value].length >= 1 && [...value].length <= 4096;
     switch (code) {
         case 'get_me': return exact([]);
         case 'get_peer': return exact(['peerId']) && peer(args.peerId);

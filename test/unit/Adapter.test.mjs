@@ -59,6 +59,9 @@ test('Resource Adapter exposes all eleven Operations with JSON Schema 2020-12 De
     assert.equal(definitions.list_dialogs.document.inputSchema.properties.unreadOnly.default,false);
     assert.equal(definitions.send_text.document.inputSchema.properties.text.minLength,1);
     assert.equal(definitions.send_text.document.inputSchema.properties.text.maxLength,4096);
+    const messageTextPattern=new RegExp(definitions.send_text.document.inputSchema.properties.text.pattern);
+    for(const value of ['line one\nline two','line one\r\nline two','column one\tcolumn two','Unicode: Привет 😀']) assert.match(value,messageTextPattern);
+    for(const value of ['bad\u0000control','bad\u000bcontrol','bad\u007fcontrol','bad\ud800']) assert.doesNotMatch(value,messageTextPattern);
     assert.equal(definitions.forward_messages.document.inputSchema.properties.messageIds.minItems,1);
     assert.equal(definitions.forward_messages.document.inputSchema.properties.messageIds.maxItems,10);
     assert.equal(definitions.forward_messages.document.inputSchema.properties.messageIds.uniqueItems,true);
@@ -182,13 +185,33 @@ test('text effects return matching acknowledgments and mark-read completion',asy
     }
 });
 
+test('send and edit accept ordinary multiline text and reject unsupported controls before dispatch',async()=>{
+    const session=new Session(); const telegram=provider(); let dispatches=0;
+    for(const name of ['sendText','editMessage']) {
+        const original=telegram[name]; telegram[name]=(...args)=>{dispatches++;return original(...args);};
+    }
+    session.attach(telegram); const adapter=new Adapter({session,definitions});
+    const operations=Object.fromEntries(adapter.operations.map(item=>[item.code,item]));
+    for(const text of ['line one\nline two','line one\r\nline two','column one\tcolumn two','Unicode: Привет 😀']) {
+        assert.equal((await operations.send_text.execute({peerId:'channel:12',text})).outcome,'execution-success');
+        assert.equal((await operations.edit_message.execute({peerId:'channel:12',messageId:'8',text})).outcome,'execution-success');
+    }
+    const beforeInvalid=dispatches;
+    for(const text of ['', 'bad\u0000control', 'bad\u000bcontrol', 'bad\ud800']) {
+        assert.equal((await operations.send_text.execute({peerId:'channel:12',text})).outcome,'not-executed');
+        assert.equal((await operations.edit_message.execute({peerId:'channel:12',messageId:'8',text})).outcome,'not-executed');
+    }
+    assert.equal(dispatches,beforeInvalid);
+});
+
 test('forwarding preflight rejects missing and non-text sources before dispatch',async()=>{
     const session=new Session(); const telegram=provider(); let dispatches=0;
-    telegram.getMessages=async(_peer,ids)=>ids.map(id=>id===8?Object.assign(message(8,chat(-1000000000012,'Room'),'text'),{media:{photo:true}}):null);
+    telegram.getMessages=async(_peer,ids)=>ids.map(id=>id===8?Object.assign(message(8,chat(-1000000000012,'Room'),'text'),{media:{photo:true}})
+        :id===9?message(9,chat(-1000000000012,'Room'),null):id===10?message(10,chat(-1000000000012,'Room'), ''):null);
     telegram.forwardMessagesById=async()=>{dispatches++;return [];};
     session.attach(telegram); const adapter=new Adapter({session,definitions});
     const forward=adapter.operations.find(operation=>operation.code==='forward_messages');
-    for(const messageIds of [['8'],['10']]) {
+    for(const messageIds of [['8'],['9'],['10'],['11'],['9','8']]) {
         const result=await forward.execute({sourcePeerId:'channel:12',messageIds,targetPeerId:'channel:13'});
         assert.equal(result.outcome,'not-executed',JSON.stringify(result)); assert.equal(result.evidence.effects,'none');
     }

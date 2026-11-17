@@ -130,10 +130,16 @@ async function browserClient(config, diagnostic) {
     }
     diagnostic?.('mtcute: imported');
     try {
-        return /** @type {import('@mtcute/web').TelegramClient} */ (/** @type {unknown} */ (new TelegramClient({apiId: config.apiId, apiHash: config.apiHash,
-            storage: 'pde-telegram-desk', disableUpdates: true, logLevel: 0})));
+        return /** @type {import('@mtcute/web').TelegramClient} */ (/** @type {unknown} */ (createMtcuteClient(TelegramClient, config)));
     } catch (error) {
         diagnostic?.('client: construction_failed', {category: 'client_construction_failed', errorClass: safeErrorSummary(error).errorClass}, 'error');
         throw Object.assign(new Error('Telegram browser client could not be constructed.'), {code: 'client_construction_failed'});
     }
+}
+
+/** @param {new (params: object) => {withParams(params: {maxRetryCount:number,floodSleepThreshold:number}):unknown}} TelegramClient @param {{apiId:number,apiHash:string}} config */
+export function createMtcuteClient(TelegramClient, config) {
+    return new TelegramClient({apiId: config.apiId, apiHash: config.apiHash,
+        storage: 'pde-telegram-desk', disableUpdates: true, logLevel: 0})
+        .withParams({maxRetryCount:2, floodSleepThreshold:0});
 }

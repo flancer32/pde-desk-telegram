@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {connect} from '../../web/app/connect.mjs';
+import {connect,createMtcuteClient} from '../../web/app/connect.mjs';
 import * as init from '../../web/app/init.mjs';
 import {createDiagnostic} from '../../web/app/diagnostics.mjs';
 
@@ -20,6 +20,17 @@ function fixture() {
         diagnostic: (stage, details, level) => diagnostics.push({stage, details, level})});
     return {actions, diagnostics, session, client, options, owned: () => owned};
 }
+
+test('browser mtcute client uses bounded internal retries and surfaces flood waits immediately',()=>{
+    let configured;
+    class TelegramClientMock {
+        constructor(params) {this.params=params;}
+        withParams(params) {configured=params;return this;}
+    }
+    const client=createMtcuteClient(/** @type {any} */ (TelegramClientMock),{apiId:1,apiHash:'a'.repeat(32)});
+    assert.deepEqual(configured,{maxRetryCount:2,floodSleepThreshold:0});
+    assert.deepEqual(/** @type {any} */ (client).params,{apiId:1,apiHash:'a'.repeat(32),storage:'pde-telegram-desk',disableUpdates:true,logLevel:0});
+});
 
 test('browser declaration stays declarative and setup keeps lock through authorized lifetime/teardown', async () => {
     assert.deepEqual(init.namespaces, [{prefix: 'Pde_Desk_Telegram_', target: './web/resource/', defaultExt: '.mjs'}]);
