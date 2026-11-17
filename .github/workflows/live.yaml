@@ -118,6 +118,8 @@ jobs:
           release="$app/releases/$release_id"
           mkdir "$release"
           tar -xzf "$archive" -C "$release" --no-same-owner --no-same-permissions
+          install -m 600 "$release/.env.example" "$release/.env"
+          sed -i 's/^TEQFW_WEB__PORT=.*/TEQFW_WEB__PORT=4062/' "$release/.env"
           ln -s "releases/$release_id" "$app/current.next"
           mv -Tf "$app/current.next" "$app/current"
           sudo -n /usr/bin/systemctl restart pde-desk-telegram.service

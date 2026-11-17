@@ -25,6 +25,7 @@
     "tmpl/",
     "bootstrap/",
     "skills/pde-desk-telegram/",
+    ".env.example",
     "README.md",
     "CHANGELOG.md",
     "types.d.ts"

@@ -21,6 +21,7 @@ export default class Plugin {
      * @param {typeof import('node:module').findPackageJSON} deps.findPackageJSON
      * @param {typeof import('node:fs/promises').readFile} deps.readFile
      * @param {typeof import('node:crypto').createHash} deps.createHash
+     * @param {TeqFw_Cfg_Reader} deps.reader
      */
     constructor({
         cli,
@@ -35,6 +36,7 @@ export default class Plugin {
         findPackageJSON,
         readFile,
         createHash,
+        reader,
     }) {
         /** @returns {Promise<void>} */
         this.onStartup = async() => {
@@ -71,7 +73,8 @@ export default class Plugin {
             ];
             await staticHandler.init({sources});
 
-            const trustedOfficeOrigins = JSON.parse(process.env.TRUSTED_OFFICE_ORIGINS ?? '[]');
+            const trustedOriginsRaw = reader.get('PDE_DESK_TELEGRAM').TRUSTED_OFFICE_ORIGINS ?? '[]';
+            const trustedOfficeOrigins = typeof trustedOriginsRaw === 'string' ? JSON.parse(trustedOriginsRaw) : trustedOriginsRaw;
             if (!Array.isArray(trustedOfficeOrigins) || trustedOfficeOrigins.length > 16 ||
                 new Set(trustedOfficeOrigins).size !== trustedOfficeOrigins.length ||
                 trustedOfficeOrigins.some(value => {
@@ -156,4 +159,5 @@ export const __deps__ = Object.freeze({default:Object.freeze({
     findPackageJSON: 'node:module__findPackageJSON',
     readFile: 'node:fs/promises__readFile',
     createHash: 'node:crypto__createHash',
+    reader: 'TeqFw_Cfg_Reader$',
 })});

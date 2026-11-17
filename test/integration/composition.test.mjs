@@ -12,7 +12,10 @@ test('Desk CLI plugin configures the TeqFW Web pipeline for web:start', async t 
     const rows = await new NamespaceRegistry({fs, path, appRoot}).build();
     assert.equal(rows.filter(row => row.prefix === 'TeqFw_Di_').length, 1);
     const namespaces = rows.map(row => ({prefix: row.prefix, target: pathToFileURL(row.dirAbs + path.sep).href, defaultExt: row.ext}));
-    const container = new Container({namespaces, preprocessors: ['Pde_Desk_Telegram_Di_Preprocessor$', 'Fl32_Cms_Back_Di_Preprocessor$']});
+    const container = new Container({namespaces, preprocessors: ['Fl32_Cms_Back_Di_Preprocessor$']});
+    const dotenv = await container.get('TeqFw_Cfg_Source_DotenvFile$');
+    const loader = await container.get('TeqFw_Cfg_Loader$');
+    await loader.load([dotenv.create({path: path.join(appRoot, '.env.example'), id: 'desk-env-example'})]);
     const cli = await container.get('TeqFw_Cli_Config$');
     cli.init({applicationRoot: appRoot, cwd: appRoot, argv: [], dotenvPath: undefined, dotenvExplicit: false});
 
