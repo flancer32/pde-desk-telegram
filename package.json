@@ -53,15 +53,8 @@
         "container": {
           "configurator": "./bootstrap/di-config.mjs"
         },
-        "commands": [
-          {
-            "id": "telegram:start",
-            "summary": "Start Telegram Desk delivery.",
-            "component": "Pde_Desk_Telegram_Cli_Command_Start$"
-          }
-        ],
         "command": {
-          "default": "telegram:start"
+          "default": "web:start"
         }
       }
     },
@@ -70,7 +63,7 @@
     }
   },
   "scripts": {
-    "start": "teq telegram:start",
+    "start": "teq web:start",
     "build:web": "node scripts/build-web.mjs",
     "prepack": "npm run build:web",
     "test:unit": "node --test test/unit/*.test.mjs test/unit/Server/*.test.mjs",

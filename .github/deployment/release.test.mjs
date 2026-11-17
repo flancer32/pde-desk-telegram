@@ -24,7 +24,7 @@ test('release archive contains the Telegram delivery, browser modules and releas
         assert.deepEqual(manifest, {format: 1, application: 'pde-desk-telegram', release});
         assert.equal(await readFile(join(extracted, 'source-revisions.txt'), 'utf8'), 'node_modules/@flancer32/pde-desk-api git:abc\n');
         for (const path of [
-            'src/Server/Delivery.mjs', 'web/app/application.mjs', 'web/app/resource.mjs', 'web/app/definition.mjs', 'web/vendor/QrCode.mjs', 'web/vendor/qrcode-license.txt', 'web/vendor/dijkstrajs-license.txt', 'web/app/CodeDelivery.mjs',
+            'src/Cli/Plugin.mjs', 'web/app/application.mjs', 'web/app/resource.mjs', 'web/app/definition.mjs', 'web/vendor/QrCode.mjs', 'web/vendor/qrcode-license.txt', 'web/vendor/dijkstrajs-license.txt', 'web/app/CodeDelivery.mjs',
             'web/assets/application.css', 'web/manifest.webmanifest', 'web/favicon.ico', 'web/resource/Models.mjs', 'web/resource/MtcuteClientPort.mjs',
             'node_modules/@mtcute/web/package.json',
             'node_modules/@mtcute/web/index.js', 'node_modules/@mtcute/wasm/mtcute.wasm',
@@ -35,9 +35,9 @@ test('release archive contains the Telegram delivery, browser modules and releas
         await new Promise(resolve => probe.listen(0, '127.0.0.1', resolve));
         const port = probe.address().port;
         await new Promise(resolve => probe.close(resolve));
-        const child = spawn(process.execPath, ['node_modules/@teqfw/cli/bin/teq.mjs', 'telegram:start'], {
+        const child = spawn(process.execPath, ['node_modules/@teqfw/cli/bin/teq.mjs', 'web:start'], {
             cwd: extracted,
-            env: {...process.env, DELIVERY_HOST: '127.0.0.1', DELIVERY_PORT: String(port), DELIVERY_ORIGIN: 'https://telegram.the.desk.pde.network'},
+            env: {...process.env, TEQFW_WEB__HOST: '127.0.0.1', TEQFW_WEB__PORT: String(port)},
             stdio: ['ignore', 'pipe', 'pipe'],
         });
         let logs = '';
