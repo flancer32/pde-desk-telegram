@@ -1,32 +1,33 @@
-# Issue #17 — LIVE Deployment Preflight
+# Issue #17 — LIVE Deployment and Read-only Smoke
 
 - Date: 2026-11-17
-- Outcome: blocked before deployment; issue remains open.
-- Target: `https://telegram.the.desk.pde.network/`
-- Deployment candidate: `2b17819804b4cfdf6fa704198091b33cd172424d`
+- Outcome: deployed successfully; guest browser smoke passed.
+- Public origin: `https://telegram.the.desk.pde.network/`
+- Commit: `072518ec97b46acd7e99c27988b9209628016fcd`
+- Release: `072518ec97b46acd7e99c27988b9209628016fcd-44065609218-1`
+- Deployment run: [44065609218](https://github.com/flancer32/pde-desk-telegram/actions/runs/44065609218)
+- Read-only preflight: [44065399758](https://github.com/flancer32/pde-desk-telegram/actions/runs/44065399758)
 
-## Preflight evidence
+## Configuration and recovery
 
-- `main` contains the #16 browser composition changes. The current candidate adds only the deployment preflight/configuration preservation fix and diagnostic mode.
-- Required GitHub secret names (`PDE_PACKAGES_READ_TOKEN`, `SSH_KEY`) and deployment variables (`HOST`, `SSH_HOST_FINGERPRINT`) are present. Secret values were not read or printed.
-- The live SSH host ED25519 fingerprint matched the configured value: `SHA256:9DK/gaY+SLe2F0Q6NeB9Q359co7KJWBB7gYMQdX6FTg`.
-- The public origin returned HTTP 200 for `/pde/about` and `/.well-known/pde-release`. Its active release is `4c1f9eb78bbadc14b798302c80c6798c426bf2a2-43605056804-1`. The response identifies Apache as the public HTTPS server and the active CSP contains `frame-ancestors https://garage.gate.pde.network`.
-- The active HTML still has the older import map, without the `@mtcute/web` mapping from #16. The candidate browser bundle and WASM paths are not present in that older release.
-- The latest previous LIVE run `43605056804` succeeded for SHA `4c1f9eb78bbadc14b798302c80c6798c426bf2a2`; the prior successful run was `43590566171` for SHA `10cb644b04b246b6a49d0e4673ae967e56a2780e`.
-- The current workflow's remote read-only preflight failed with: `The active release has no regular .env file to preserve.` It therefore could not establish the source of the effective runtime configuration or safely carry it forward.
+The LIVE workflow connected to `telegram.the.desk.pde.network` using the repository `HOST` variable. The dedicated service is `pde-desk-telegram.service`, listening on `127.0.0.2:4062`, with releases under `/home/pde-desk/app/telegram`. Preflight confirmed that systemd uses `/home/pde-desk/private/telegram/app.env`; values were not printed. The release `.env` is generated from `.env.example`, mapping the existing host, port and trusted Office settings to TeqFW configuration keys.
 
-## Runs and host state
+Preflight confirmed the previous `current` target was the existing release `f07be4536020a675a7154ed3947780c8df66811a-44063465294-1` and that it was available as a rollback target. The workflow does not perform automatic rollback; an operator can restore that target and restart the dedicated service if needed.
 
-- Initial authorized deployment attempt: [workflow run 44059485109](https://github.com/flancer32/pde-desk-telegram/actions/runs/44059485109). Build, web smoke checks and release assembly succeeded. The publish step stopped during read-only preflight, before staging or switching `current`.
-- Diagnostic preflight-only run: [workflow run 44060206910](https://github.com/flancer32/pde-desk-telegram/actions/runs/44060206910). It confirmed the missing active release `.env` and exited before staging, deployment or restart.
-- A post-run public check still reports the same active release ID. No host release, service, browser storage, Telegram account, trust, grants or Policies were changed.
+## Deployment and smoke evidence
 
-## Blocker and recovery state
+The deployment workflow completed successfully. The public `/.well-known/pde-release` endpoint reports the deployed release above. `/pde/about` returned HTTP 200. The HTML import map points `@mtcute/web` to `/own/vendor/Mtcute.mjs` and `@mtcute/wasm` to `/vendor/mtcute/index.js`; the CSP retains `frame-ancestors https://garage.gate.pde.network`.
 
-The active application is configured with a trusted Office origin, but the active release has no regular `.env` file. The existing source may be a systemd `EnvironmentFile`, system-level environment, or another host-managed configuration. Its exact source was not inspected because it may contain secrets. Copying `.env.example` would discard effective settings; copying or constructing configuration from an unknown source would be unsafe.
+All checked browser resources returned HTTP 200 with expected types: `/pde/desk/desk-entry.mjs`, `/pde/desk/desk.css`, `/own/application.mjs`, `/own/vendor/Mtcute.mjs`, `/vendor/mtcute/index.js`, `/vendor/mtcute/mtcute.wasm` and `/vendor/mtcute/mtcute-simd.wasm`.
 
-No rollback is needed: `current` remains on release `4c1f9eb78bbadc14b798302c80c6798c426bf2a2-43605056804-1`, and the public endpoint still reports it. The candidate deployment was not activated. The next step is to identify the authoritative host configuration source and decide how new releases should consume it while preserving private values. No deployment retry is appropriate until then.
+Chromium loaded `/pde/about` in a new temporary profile with the Desk application mounted and no module/network errors. The profile had no saved Desk or Telegram state. No Telegram authorization or authenticated operation was attempted.
 
-## Limits
+Read-only GET checks followed each site's normal redirect and returned HTTP 200: Echo (`echo.the.desk.pde.network/pde/about`), Echo2 (`echo2.the.desk.pde.network/pde/about`) and Gate/Office (`garage.gate.pde.network/office/`). No configuration, service or data on those installations was changed.
 
-No live deployment or post-deployment smoke test occurred. The guest browser application on the candidate release, dependency bundle/WASM delivery, and non-disruption reachability of Echo/Echo2, Office and Gate remain unverified. No Telegram authorization or Telegram operation was attempted.
+## Fix and local checks
+
+The first post-deployment browser smoke exposed missing Desk browser JavaScript and CSS. Commit `072518e` registers the dependency-provided Desk asset inventory as TeqFW Web static sources and adds focused composition coverage for the entry module and stylesheet. It also removes an unused deployment check for `DELIVERY_ORIGIN`. `npm run typecheck`, `npm run test:composition`, and `node --test .github/deployment/release.test.mjs` passed; the LIVE workflow build and release checks also passed.
+
+## Limits and handoff
+
+This verifies deployment, public asset delivery and an unconnected guest view. It does not verify Telegram login, real Telegram operations, Office attachment or PDE invocation. The Person can open the deployed Desk in the intended browser profile and decide separately whether to configure Telegram and authorize a real account session. Existing browser profiles and their storage were not accessed or modified.
