@@ -96,20 +96,44 @@ jobs:
           opts=(-i "$sshdir/key" -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$sshdir/known_hosts" -o GlobalKnownHostsFile=/dev/null -o ConnectTimeout=10)
           target="pde-desk@$HOST"
           remote="/home/pde-desk/tmp/deploy/telegram-$RELEASE_ID"
-          ssh "${opts[@]}" "$target" "bash -s -- '$RELEASE_ID'" <<'REMOTE'
+          ssh "${opts[@]}" "$target" "bash -s -- '$RELEASE_ID'" <<'PREFLIGHT'
+          set -euo pipefail
+          [[ $(id -un) == pde-desk && $1 =~ ^[a-f0-9]{40}-[1-9][0-9]*-[1-9][0-9]*$ ]]
+          service=pde-desk-telegram.service
+          app=/home/pde-desk/app/telegram
+          for path in /home /home/pde-desk /home/pde-desk/tmp /home/pde-desk/tmp/deploy /home/pde-desk/app "$app" "$app/releases"; do [[ -d $path && ! -L $path ]]; done
+          [[ $(stat -c %U:%G:%a /home/pde-desk/tmp/deploy) == pde-desk:pde-desk:700 ]]
+          [[ -L "$app/current" ]]
+          previous_release=$(readlink "$app/current")
+          [[ $previous_release =~ ^releases/[a-f0-9]{40}-[1-9][0-9]*-[1-9][0-9]*$ ]]
+          [[ -d "$app/$previous_release" ]]
+          config="$app/current/.env"
+          [[ -f $config && ! -L $config ]]
+          config_value() { awk -v key="$1" 'index($0, key "=") == 1 {print substr($0, length(key) + 2); found=1; exit} END {if (!found) exit 1}' "$config"; }
+          web_host=$(config_value TEQFW_WEB__HOST)
+          port=$(config_value TEQFW_WEB__PORT)
+          engine=$(config_value TEQFW_TMPL__ENGINE)
+          trusted_origins=$(config_value PDE_DESK_TELEGRAM__TRUSTED_OFFICE_ORIGINS)
+          [[ $web_host == 127.0.0.2 && $port == 4062 && $engine == nunjucks && $trusted_origins == '["https://garage.gate.pde.network"]' ]] || { echo 'Active application configuration does not match the verified Telegram Desk deployment.' >&2; exit 1; }
+          systemctl is-active --quiet "$service"
+          current_release=${previous_release#releases/}
+          response=$(curl -fsS --noproxy '*' --max-time 2 "http://127.0.0.2:$port/.well-known/pde-release")
+          [[ $response == "{\"application\":\"pde-desk-telegram\",\"release\":\"$current_release\"}" ]]
+          echo "Preflight passed for current Telegram release $current_release"
+          PREFLIGHT
+          ssh "${opts[@]}" "$target" "bash -s -- '$RELEASE_ID'" <<'STAGE'
           set -euo pipefail
           umask 077
           [[ $(id -un) == pde-desk && $1 =~ ^[a-f0-9]{40}-[1-9][0-9]*-[1-9][0-9]*$ ]]
-          for path in /home /home/pde-desk /home/pde-desk/tmp /home/pde-desk/tmp/deploy; do [[ -d $path && ! -L $path ]]; done
-          [[ $(stat -c %U:%G:%a /home/pde-desk/tmp/deploy) == pde-desk:pde-desk:700 ]]
           mkdir -m 700 "/home/pde-desk/tmp/deploy/telegram-$1"
-          REMOTE
+          STAGE
           scp "${opts[@]}" incoming/telegram.tar.gz "$target:$remote/telegram.tar.gz"
           # Fixed installation root is isolated from Echo and Echo2.
           ssh "${opts[@]}" "$target" "bash -s -- '$remote/telegram.tar.gz' '$RELEASE_ID'" <<'DEPLOY'
           set -euo pipefail
           umask 077
           archive=$1 release_id=$2
+          service=pde-desk-telegram.service
           [[ $(id -un) == pde-desk && $release_id =~ ^[a-f0-9]{40}-[1-9][0-9]*-[1-9][0-9]*$ ]]
           app=/home/pde-desk/app/telegram
           [[ -d /home/pde-desk/app && ! -L /home/pde-desk/app ]]
@@ -118,13 +142,14 @@ jobs:
           release="$app/releases/$release_id"
           mkdir "$release"
           tar -xzf "$archive" -C "$release" --no-same-owner --no-same-permissions
-          install -m 600 "$release/.env.example" "$release/.env"
-          sed -i 's/^TEQFW_WEB__PORT=.*/TEQFW_WEB__PORT=4062/' "$release/.env"
+          install -m 600 "$app/current/.env" "$release/.env"
+          port=$(awk -F= '$1 == "TEQFW_WEB__PORT" {print $2; exit}' "$release/.env")
+          [[ $port == 4062 ]]
           ln -s "releases/$release_id" "$app/current.next"
           mv -Tf "$app/current.next" "$app/current"
-          sudo -n /usr/bin/systemctl restart pde-desk-telegram.service
+          sudo -n /usr/bin/systemctl restart "$service"
           for ((attempt=0; attempt<30; attempt++)); do
-            response=$(curl -fsS --noproxy '*' --max-time 2 "http://127.0.0.2:4062/.well-known/pde-release" 2>/dev/null) || response=''
+            response=$(curl -fsS --noproxy '*' --max-time 2 "http://127.0.0.2:$port/.well-known/pde-release" 2>/dev/null) || response=''
             if [[ $response == "{\"application\":\"pde-desk-telegram\",\"release\":\"$release_id\"}" ]]; then printf 'Telegram release %s is running\n' "$release_id"; exit 0; fi
             sleep 1
           done
