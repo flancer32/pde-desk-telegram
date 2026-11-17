@@ -1,6 +1,6 @@
 // @ts-check
 export default class PublicationPolicy {
     getMode = () => 'families';
-    getStaticPrefixes = () => [];
+    getStaticPrefixes = () => ['/assets/','/own/','/vendor/mtcute/'];
     getPresentationName = () => 'publication.html';
 }

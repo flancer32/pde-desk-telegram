@@ -187,7 +187,7 @@ export async function createSetup({root, container, open = connect}) {
             qrExpiry = expires.getTime(); qrValidity.hidden = false; updateQrValidity();
             qrCanvas.hidden = true; clearQrCanvas();
             const drawing = qrDraw.then(async () => {
-                const bundle=import.meta.url.startsWith('file:')?'../vendor/QrCode.mjs':'./QrCode.mjs';
+                const bundle=import.meta.url.startsWith('file:')?'../vendor/QrCode.mjs':'/own/vendor/QrCode.mjs';
                 const {renderQrCode} = await import(bundle);
                 if (revision !== qrRendered) return;
                 await renderQrCode(qrCanvas, url);

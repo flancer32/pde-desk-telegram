@@ -54,11 +54,12 @@ test('release archive contains the Telegram delivery, browser modules and releas
             }
             assert.equal(response?.status, 200, `packaged app did not start: ${logs}`);
             assert.deepEqual(await response.json(), {application: 'pde-desk-telegram', release});
-            for (const route of ['/own/resource/diagnostics.mjs', '/own/resource/CodeDelivery.mjs']) {
+            for (const route of ['/own/app/diagnostics.mjs', '/own/app/CodeDelivery.mjs', '/vendor/mtcute/index.js']) {
                 const asset = await fetch(`http://127.0.0.1:${port}${route}`);
                 assert.equal(asset.status, 200, route);
                 assert.match(asset.headers.get('content-type') ?? '', /javascript/);
             }
+            assert.equal((await fetch(`http://127.0.0.1:${port}/vendor/mtcute/mtcute.wasm`)).status, 200);
         } finally {
             child.kill('SIGTERM');
             await Promise.race([new Promise(resolve => child.once('exit', resolve)), new Promise(resolve => setTimeout(resolve, 2_000))]);

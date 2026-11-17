@@ -1,21 +1,22 @@
-import {readFile} from 'node:fs/promises';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {mkdtemp,writeFile,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
-import {pathToFileURL} from 'node:url';
+import {pathToFileURL,fileURLToPath} from 'node:url';
 import Delivery from '../../../src/Server/Delivery.mjs';
-const readFixture = (url, ...args) => ['/web/favicon.ico','/node_modules/@mtcute/wasm/mtcute.wasm','/node_modules/@mtcute/wasm/mtcute-simd.wasm'].some(path=>url.pathname.endsWith(path)) ? Promise.resolve(Buffer.from('asset')) : readFile(url,...args);
-test('Delivery supplies only concrete Resource assets to the public Desk Web host',async()=>{
+test('Delivery registers filesystem sources for browser and installed dependency resources',async()=>{
     let received;
-    const service=Delivery({readFile:readFixture,development:{},web:{startProduction:async o=>{received=o;return {close(){}};}},
-        assetsModule:{deliveryAssets:async a=>a},render:{perform:async()=>({resultCode:'SUCCESS',content:'<html></html>'})},tmplConfig:{getDefaultLocale:()=>undefined}});
+    const sources=[];
+    const service=Delivery({readFile:async()=>JSON.stringify({application:'pde-desk-telegram',release:'unpackaged'}),fileURLToPath,
+        sourceFactory:{create:value=>value},staticHandler:{init:async value=>sources.push(...value.sources)},development:{},
+        web:{startProduction:async o=>{received=o;return {close(){}};}},
+        render:{perform:async()=>({resultCode:'SUCCESS',content:'<html></html>'})},tmplConfig:{getDefaultLocale:()=>undefined}});
     await service.startDelivery({root:new URL('file:///app/'),environment:{DELIVERY_ORIGIN:'https://desk.test',DELIVERY_PORT:'4321'}});
     const first=/** @type {any} */ (received);
-    assert.ok(first.assets.has('/own/application.mjs')); assert.equal(first.publicOrigin,'https://desk.test'); assert.equal(first.port,4321);
-    assert.ok(first.assets.has('/own/resource/diagnostics.mjs'));
-    assert.ok(first.assets.has('/own/resource/CodeDelivery.mjs'));
+    assert.equal(first.assets,undefined); assert.equal(first.publicOrigin,'https://desk.test'); assert.equal(first.port,4321);
+    assert.deepEqual(sources.map(({prefix})=>prefix),['/own/','/vendor/mtcute/']);
+    assert.deepEqual(sources[1].allow,{'.':['index.js','mtcute.wasm','mtcute-simd.wasm']});
     assert.deepEqual(first.document,Buffer.from('<html></html>'));
 });
 test('Delivery uses the packaged release identity',async t=>{
@@ -24,8 +25,10 @@ test('Delivery uses the packaged release identity',async t=>{
     const release='a'.repeat(40)+'-1-1';
     await writeFile(join(directory,'release.json'),JSON.stringify({application:'pde-desk-telegram',release}));
     let received;
-    const service=Delivery({readFile:readFixture,development:{},web:{startProduction:async options=>{received=options;return {close(){}};}},
-        assetsModule:{deliveryAssets:async assets=>assets},render:{perform:async()=>({resultCode:'SUCCESS',content:'<html></html>'})},tmplConfig:{getDefaultLocale:()=>undefined}});
+    const service=Delivery({readFile:async()=>JSON.stringify({application:'pde-desk-telegram',release}),fileURLToPath,
+        sourceFactory:{create:value=>value},staticHandler:{init:async()=>{}},development:{},
+        web:{startProduction:async options=>{received=options;return {close(){}};}},
+        render:{perform:async()=>({resultCode:'SUCCESS',content:'<html></html>'})},tmplConfig:{getDefaultLocale:()=>undefined}});
     await service.startDelivery({root:pathToFileURL(directory+'/'),environment:{DELIVERY_ORIGIN:'https://desk.test'}});
     const second=/** @type {any} */ (received);
     assert.equal(second.release,release);

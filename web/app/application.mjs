@@ -12,20 +12,20 @@ export const presentation = {mount({document, container, capabilities, route:ini
 
     const stylesheet = document.createElement('link');
     stylesheet.rel = 'stylesheet';
-    stylesheet.href = '/own/application.css';
+    stylesheet.href = '/own/assets/application.css';
     document.head.append(stylesheet);
 
     const icon = document.createElement('link');
     icon.rel = 'icon';
     icon.type = 'image/png';
-    icon.href = '/own/application-mark.png';
+    icon.href = '/own/assets/application-mark.png';
     document.head.append(icon);
 
     const header = document.createElement('header');
     header.className = 'telegram-header';
     const mark = document.createElement('img');
     mark.className = 'telegram-mark';
-    mark.src = '/own/application-mark.png';
+    mark.src = '/own/assets/application-mark.png';
     mark.alt = '';
     const title = document.createElement('h1');
     title.textContent = 'Telegram Desk';

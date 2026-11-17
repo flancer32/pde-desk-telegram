@@ -29,10 +29,12 @@ async function verifyDelivery(environment) {
     const service=Delivery({
         web:await container.get('Pde_Desk_Web_ProductionHost$'),
         development:await container.get('Pde_Desk_Web_DevelopmentHost$'),
-        assetsModule:await container.get('Pde_Desk_Web_Assets$'),
         readFile:fs.readFile,
         render,
         tmplConfig:await container.get('Fl32_Tmpl_Back_Config$'),
+        staticHandler:await container.get('TeqFw_Web_Back_Handler_Static$'),
+        sourceFactory:await container.get('TeqFw_Web_Back_Dto_Source__Factory$'),
+        fileURLToPath,
     });
     const host=await service.startDelivery({root,environment});
     try {
@@ -45,7 +47,7 @@ async function verifyDelivery(environment) {
         assert.match(rendered,/<title>Telegram Desk<\/title>/,'the Telegram adaptation is rendered');
         assert.equal((rendered.match(/<link rel="manifest" href="\/own\/manifest\.webmanifest">/g) ?? []).length,1,
             'the shared Desk Web document supplies one application-owned PWA manifest link');
-        assert.match(rendered,/<script type="importmap">\{"imports":\{"@mtcute\/wasm":"\/own\/resource\/Wasm\.mjs"\}\}<\/script>/,
+        assert.match(rendered,/<script type="importmap">\{"imports":\{"@mtcute\/wasm":"\/vendor\/mtcute\/index\.js"\}\}<\/script>/,
             'Telegram supplies its WASM mapping');
         assert.doesNotMatch(rendered,/href="\/manifest\.webmanifest"|"@teqfw\/di":"\/di\/esm\.js"|"@mtcute\/wasm":"\/resource\/Wasm\.mjs"/,
             'the rendered document has no legacy root-level resource paths');
@@ -98,16 +100,18 @@ async function verifyDelivery(environment) {
         assert.equal(lifecycleModule.status,200,'shared Desk document lifecycle module');
         assert.equal(lifecycleModule.headers.get('content-type'),'text/javascript; charset=utf-8');
         assert.equal((await fetch(host.origin+'/pde/desk/desk.css')).headers.get('content-type'),'text/css; charset=utf-8');
-        assert.equal((await fetch(host.origin+'/own/application.css')).headers.get('content-type'),'text/css; charset=utf-8');
+        const applicationCss=await fetch(host.origin+'/own/assets/application.css');
+        assert.equal(applicationCss.status,200,'application stylesheet is served from its web source');
+        assert.equal(applicationCss.headers.get('content-type'),'text/css; charset=utf-8');
         const telegramApplication=await fetch(host.origin+'/own/application.mjs');
         assert.equal(telegramApplication.status,200,'Telegram Resource entry module');
-        assert.match(await telegramApplication.text(),/from ['"]\.\/resource\/diagnostics\.mjs['"]/,
-            'Telegram diagnostics resolve under the published Resource module prefix');
+        const applicationSource=await fetch(host.origin+'/own/app/application.mjs');
+        assert.equal(applicationSource.status,200,'application source follows its web directory path');
         assert.equal((await fetch(host.origin+'/own/diagnostics.mjs')).status,404,
             'the browser no longer requests the unpublished root diagnostics path');
-        assert.equal((await fetch(host.origin+'/own/application-mark.png')).headers.get('content-type'),'image/png');
+        assert.equal((await fetch(host.origin+'/own/assets/application-mark.png')).headers.get('content-type'),'image/png');
         const manifestResponse=await fetch(host.origin+'/own/manifest.webmanifest');
-        assert.equal(manifestResponse.headers.get('content-type'),'application/manifest+json; charset=utf-8');
+        assert.equal(manifestResponse.headers.get('content-type'),'application/manifest+json');
         const manifest=await manifestResponse.json();
         assert.equal(manifest.id,'/');
         assert.equal(manifest.start_url,'/pde/about');
@@ -128,17 +132,18 @@ async function verifyDelivery(environment) {
             assert.equal(bytes.readUInt32BE(20),Number(size.split('x')[1]),`${icon.src} height`);
         }
         assert.equal((await fetch(host.origin+manifest.start_url)).status,200,'manifest start URL resolves directly');
-        for (const route of ['/own/application.mjs','/own/resource.mjs','/own/definition.mjs','/own/resource/Adapter.mjs','/own/resource/Session.mjs',
-            '/own/resource/Models.mjs','/own/resource/MtcuteClientPort.mjs',
-            '/own/resource/Setup.mjs','/own/resource/connect.mjs','/own/resource/preferences.mjs','/own/resource/authorization.mjs','/own/resource/QrCode.mjs','/own/resource/CodeDelivery.mjs','/own/resource/diagnostics.mjs','/own/resource/Mtcute.mjs','/own/resource/Wasm.mjs'])
+        for (const route of ['/own/application.mjs','/own/resource.mjs','/own/definition.mjs','/own/app/application.mjs','/own/app/resource.mjs',
+            '/own/resource/Adapter.mjs','/own/resource/Session.mjs','/own/resource/Models.mjs','/own/resource/MtcuteClientPort.mjs',
+            '/own/app/setup.mjs','/own/app/connect.mjs','/own/app/preferences.mjs','/own/app/authorization.mjs','/own/vendor/QrCode.mjs',
+            '/own/app/CodeDelivery.mjs','/own/app/diagnostics.mjs','/own/vendor/Mtcute.mjs','/vendor/mtcute/index.js'])
             assert.equal((await fetch(host.origin+route)).status,200,route);
-        const wasmModule=await fetch(host.origin+'/own/resource/Wasm.mjs');
-        assert.equal(wasmModule.headers.get('content-type'),'text/javascript; charset=utf-8');
-        assert.match(await wasmModule.text(),/mtcute\.wasm/,'the delivered WASM loader references the app-owned binary');
-        const wasm=await fetch(host.origin+'/own/resource/mtcute.wasm');
+        const wasmModule=await fetch(host.origin+'/vendor/mtcute/index.js');
+        assert.equal(wasmModule.headers.get('content-type'),'application/javascript');
+        assert.match(await wasmModule.text(),/mtcute\.wasm/,'the loader resolves sibling binaries from node_modules');
+        const wasm=await fetch(host.origin+'/vendor/mtcute/mtcute.wasm');
         assert.equal(wasm.headers.get('content-type'),'application/wasm');
         assert.equal(Buffer.from(await wasm.arrayBuffer()).toString('hex',0,4),'0061736d');
-        for (const route of ['/di/esm.js','/resource/Wasm.mjs'])
+        for (const route of ['/di/esm.js','/resource/Wasm.mjs','/vendor/mtcute/package.json'])
             assert.equal((await fetch(host.origin+route)).status,404,`${route} is no longer required`);
         assert.equal((await fetch(host.origin+'/package.json')).status,404);
         assert.equal((await fetch(host.origin+'/not-approved')).status,404);
