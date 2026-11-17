@@ -40,7 +40,9 @@ test('Desk CLI plugin configures the TeqFW Web pipeline for web:start', async t 
 
     const page = await fetch(`${origin}/pde/about`);
     assert.equal(page.status, 200);
-    assert.equal(await page.text(), rendered.content);
+    const markup = await page.text();
+    assert.equal(markup, rendered.content);
+    assert.match(markup, /"@mtcute\/web":"\/own\/vendor\/Mtcute\.mjs"/);
     assert.match(page.headers.get('content-security-policy'), /script-src.*sha256-/);
     assert.match(page.headers.get('content-security-policy'), /connect-src 'self' wss:\/\/pluto\.web\.telegram\.org/);
 
@@ -53,6 +55,9 @@ test('Desk CLI plugin configures the TeqFW Web pipeline for web:start', async t 
     const wasm = await fetch(`${origin}/vendor/mtcute/mtcute.wasm`);
     assert.equal(wasm.status, 200);
     assert.equal(Buffer.from(await wasm.arrayBuffer()).toString('hex', 0, 4), '0061736d');
+    const mtcute = await fetch(`${origin}/own/vendor/Mtcute.mjs`);
+    assert.equal(mtcute.status, 200);
+    assert.match(await mtcute.text(), /MtPeerNotFoundError/);
 
     const release = await fetch(`${origin}/.well-known/pde-release`);
     assert.deepEqual(await release.json(), {application: 'pde-desk-telegram', release: 'unpackaged'});

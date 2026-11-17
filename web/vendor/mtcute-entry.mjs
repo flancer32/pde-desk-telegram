@@ -1,1 +1,1 @@
-export {TelegramClient} from '@mtcute/web';
+export {MtPeerNotFoundError,TelegramClient} from '@mtcute/web';

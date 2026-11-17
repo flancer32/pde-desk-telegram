@@ -204,6 +204,33 @@ test('send and edit accept ordinary multiline text and reject unsupported contro
     assert.equal(dispatches,beforeInvalid);
 });
 
+test('published text schemas and Adapter reject controls and malformed surrogates after line breaks',async()=>{
+    const session=new Session(); session.attach(provider()); const adapter=new Adapter({session,definitions});
+    const operations=Object.fromEntries(adapter.operations.map(operation=>[operation.code,operation]));
+    const sendSchema=definitions.send_text.document.inputSchema;
+    const editSchema=definitions.edit_message.document.inputSchema;
+    const textSchema=sendSchema.properties.text;
+    assert.equal(sendSchema.additionalProperties,false); assert.equal(editSchema.additionalProperties,false);
+    assert.equal(textSchema.minLength,1); assert.equal(textSchema.maxLength,4096);
+    assert.deepEqual(editSchema.properties.text,textSchema);
+    const textPattern=new RegExp(textSchema.pattern);
+    for(const text of ['line one\nline two','line one\r\nline two','Unicode 😀']) {
+        assert.equal(textPattern.test(text),true);
+        assert.equal((await operations.send_text.execute({peerId:'channel:12',text})).outcome,'execution-success');
+        assert.equal((await operations.edit_message.execute({peerId:'channel:12',messageId:'8',text})).outcome,'execution-success');
+    }
+    for(const text of ['line one\n\u0000bad','line one\r\n\u0085bad','line one\n\ud800','line one\r\n\udc00']) {
+        assert.equal(textPattern.test(text),false,JSON.stringify(text));
+        assert.equal((await operations.send_text.execute({peerId:'channel:12',text})).outcome,'not-executed',JSON.stringify(text));
+        assert.equal((await operations.edit_message.execute({peerId:'channel:12',messageId:'8',text})).outcome,'not-executed',JSON.stringify(text));
+    }
+    for(const text of ['', 'x'.repeat(4097)]) {
+        assert.equal((await operations.send_text.execute({peerId:'channel:12',text})).outcome,'not-executed');
+        assert.equal((await operations.edit_message.execute({peerId:'channel:12',messageId:'8',text})).outcome,'not-executed');
+    }
+    assert.equal((await operations.send_text.execute({peerId:'channel:12',text:'ok',unexpected:true})).outcome,'not-executed');
+});
+
 test('forwarding preflight rejects missing and non-text sources before dispatch',async()=>{
     const session=new Session(); const telegram=provider(); let dispatches=0;
     telegram.getMessages=async(_peer,ids)=>ids.map(id=>id===8?Object.assign(message(8,chat(-1000000000012,'Room'),'text'),{media:{photo:true}})

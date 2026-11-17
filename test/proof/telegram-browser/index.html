@@ -1,0 +1,10 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Telegram Browser Resource proof</title>
+<script type="importmap">{"imports":{"@mtcute/web":"/own/vendor/Mtcute.mjs","@mtcute/wasm":"/vendor/mtcute/index.js"}}</script>
+<pre id="result">WAITING</pre>
+<script>
+window.addEventListener('error',event => { document.querySelector('#result').textContent = `FAIL browser error: ${event.message}`; });
+window.addEventListener('unhandledrejection',event => { document.querySelector('#result').textContent = `FAIL browser rejection: ${event.reason instanceof Error ? event.reason.message : 'module rejected'}`; });
+</script>
+<script type="module" src="./browser.mjs"></script>
