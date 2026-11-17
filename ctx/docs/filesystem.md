@@ -11,7 +11,7 @@ The working tree implements the standalone PDE v3 Browser Desk migrated from the
 - `ctx/docs/verification/`: cross-cutting specification boundary; no product verification coverage is implied by its existence.
 - `ctx/agent/archive/`, `ctx/agent/proposals/`: historical evidence and unapproved review artifacts, outside declarative authority.
 - `src/`: Node.js application startup, DI/configuration and server-side delivery.
-- `web/`: browser-only application and Resource code. Keep conventional public entry files such as the manifest and favicon at its root; organize application modules, Resource code, assets and built vendor bundles in subdirectories.
+- `web/`: browser-only application and Resource code. Keep conventional public entry files such as the manifest and favicon at its root; organize application modules, Resource code, assets and built vendor bundles in subdirectories. See [browser resources and delivery](code/overview.md#browser-resources-and-delivery) for layout and mapping conventions.
 - `tmpl/`: TeqCMS/TeqTmpl sources and package-template adaptations; keep rendered HTML templates separate from static browser assets.
 - `test/`: focused deterministic checks; inspect actual tests for current v3 coverage.
 - `skills/pde-desk-telegram/`: published consumer instructions.
