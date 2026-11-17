@@ -10,7 +10,6 @@ export default class Plugin {
     /**
      * @param {object} deps
      * @param {TeqFw_Cli_Config} deps.cli
-     * @param {any} deps.publication
      * @param {TeqFw_Web_Back_PipelineEngine} deps.pipeline
      * @param {TeqFw_Web_Back_Handler_Static} deps.staticHandler
      * @param {TeqFw_Web_Back_Dto_Source__Factory} deps.sourceFactory
@@ -25,7 +24,6 @@ export default class Plugin {
      */
     constructor({
         cli,
-        publication,
         pipeline,
         staticHandler,
         sourceFactory,
@@ -40,8 +38,6 @@ export default class Plugin {
     }) {
         /** @returns {Promise<void>} */
         this.onStartup = async() => {
-            if (publication.getMode() !== 'families') throw new Error('Telegram CMS publication must remain disabled');
-
             const root = pathToFileURL(path.resolve(cli.applicationRoot) + path.sep);
             const locale = tmplConfig.getDefaultLocale();
             const result = await render.perform({
@@ -149,7 +145,6 @@ export default class Plugin {
 }
 export const __deps__ = Object.freeze({default:Object.freeze({
     cli: 'TeqFw_Cli_Config$',
-    publication: 'Fl32_Cms_Back_Publication_Policy$',
     pipeline: 'TeqFw_Web_Back_PipelineEngine$',
     staticHandler: 'TeqFw_Web_Back_Handler_Static$',
     sourceFactory: 'TeqFw_Web_Back_Dto_Source__Factory$',
