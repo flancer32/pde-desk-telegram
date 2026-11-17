@@ -103,9 +103,9 @@ jobs:
           opts=(-i "$sshdir/key" -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$sshdir/known_hosts" -o GlobalKnownHostsFile=/dev/null -o ConnectTimeout=10)
           target="pde-desk@$HOST"
           remote="/home/pde-desk/tmp/deploy/telegram-$RELEASE_ID"
-          ssh "${opts[@]}" "$target" "bash -s -- '$RELEASE_ID'" <<'PREFLIGHT'
+          ssh "${opts[@]}" "$target" "bash -s -- '$RELEASE_ID' '$PREFLIGHT_ONLY'" <<'PREFLIGHT'
           set -euo pipefail
-          [[ $(id -un) == pde-desk && $1 =~ ^[a-f0-9]{40}-[1-9][0-9]*-[1-9][0-9]*$ ]]
+          [[ $(id -un) == pde-desk && $1 =~ ^[a-f0-9]{40}-[1-9][0-9]*-[1-9][0-9]*$ && $2 =~ ^(true|false)$ ]]
           service=pde-desk-telegram.service
           app=/home/pde-desk/app/telegram
           preflight_fail() { echo "Preflight failed: $1" >&2; exit 1; }
@@ -119,7 +119,7 @@ jobs:
           environment_files=$(systemctl show --property=EnvironmentFiles --value "$service" 2>/dev/null) || preflight_fail 'Could not inspect the configured systemd EnvironmentFile path.'
           [[ $environment_files == "$config (ignore_errors=no)" ]] || preflight_fail 'The Telegram service is not using the verified private application EnvironmentFile.'
           [[ -f $config && ! -L $config ]] || preflight_fail 'The verified private application EnvironmentFile is missing or not a regular file.'
-          if [[ "$PREFLIGHT_ONLY" == true ]]; then
+          if [[ "$2" == true ]]; then
             config_keys=$(awk -F= '/^[A-Za-z_][A-Za-z0-9_]*=/ {print $1}' "$config" | sort -u | paste -sd ',' -)
             echo "Private EnvironmentFile keys: ${config_keys:-none}"
           fi
