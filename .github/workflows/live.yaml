@@ -129,7 +129,7 @@ jobs:
           trusted_origins=$(config_value TRUSTED_OFFICE_ORIGINS)
           [[ $web_host == 127.0.0.2 ]] || preflight_fail 'The active EnvironmentFile host is not the prepared loopback listener.'
           [[ $port == 4062 ]] || preflight_fail 'The active EnvironmentFile port does not match the prepared Telegram listener.'
-          [[ $trusted_origins == '["https://garage.gate.pde.network"]' ]] || preflight_fail 'The active trusted Office origin does not match the currently served CSP.'
+          [[ $trusted_origins == '["https://garage.gate.pde.network","https://star.gate.pde.network"]' ]] || preflight_fail 'The active trusted Office origins do not match the approved exact HTTPS allowlist.'
           systemctl is-active --quiet "$service" || preflight_fail 'The isolated Telegram Desk systemd service is not active.'
           current_release=${previous_release#releases/}
           response=$(curl -fsS --noproxy '*' --max-time 2 "http://127.0.0.2:$port/.well-known/pde-release") || preflight_fail 'The local Telegram release endpoint is unavailable.'
@@ -166,7 +166,7 @@ jobs:
           web_host=$(config_value DELIVERY_HOST)
           port=$(config_value DELIVERY_PORT)
           trusted_origins=$(config_value TRUSTED_OFFICE_ORIGINS)
-          [[ $web_host == 127.0.0.2 && $port == 4062 && $trusted_origins == '["https://garage.gate.pde.network"]' ]]
+          [[ $web_host == 127.0.0.2 && $port == 4062 && $trusted_origins == '["https://garage.gate.pde.network","https://star.gate.pde.network"]' ]]
           install -m 600 "$release/.env.example" "$release/.env"
           sed -i "s|^TEQFW_WEB__HOST=.*|TEQFW_WEB__HOST=$web_host|" "$release/.env"
           sed -i "s|^TEQFW_WEB__PORT=.*|TEQFW_WEB__PORT=$port|" "$release/.env"

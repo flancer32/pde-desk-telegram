@@ -56,8 +56,7 @@ export async function authorize(client, config, ui, signal, diagnostic = () => {
                 ui.qrStarted?.();
                 ui.status('Prepare to scan this QR code with Telegram on your phone.');
                 let rendering = Promise.resolve();
-                const phase = {value: 'qr_token_exchange'};
-                const restoreCalls = instrumentQrCalls(client, phase, diagnostic);
+                let phase = 'qr_token_exchange';
                 try {
                     user = await client.signInQr({
                         onUrlUpdated(url, expires) {
@@ -68,17 +67,17 @@ export async function authorize(client, config, ui, signal, diagnostic = () => {
                             });
                         },
                         onQrScanned: () => {
-                            phase.value = 'qr_session_finalization';
+                            phase = 'qr_session_finalization';
                             diagnostic('auth: qr_scanned', {phase: 'qr_session_finalization'});
                             ui.qrScanned?.();
                         },
                         password: async () => {
-                            phase.value = 'qr_password_challenge';
-                            diagnostic('auth: qr_password_requested', {phase: phase.value});
+                            phase = 'qr_password_challenge';
+                            diagnostic('auth: qr_password_requested', {phase});
                             ui.qrPassword?.();
                             const password = await ask(ui, 'password', undefined, attempt.signal);
                             diagnostic('auth: qr_password_submitted', {phase: 'qr_password_verification'});
-                            phase.value = 'qr_password_verification';
+                            phase = 'qr_password_verification';
                             return password;
                         },
                         invalidPasswordCallback: () => {
@@ -92,12 +91,10 @@ export async function authorize(client, config, ui, signal, diagnostic = () => {
                 } catch (error) {
                     if (errorCode(attempt.signal.reason) !== 'AUTH_METHOD_SWITCHED' && !attempt.signal.aborted) {
                         const summary = safeErrorSummary(error);
-                        diagnostic('auth: qr_failed', {phase: phase.value, category: summary.code, errorClass: summary.errorClass}, 'error');
-                        ui.feedback(qrFailureMessage(error, phase.value));
+                        diagnostic('auth: qr_failed', {phase, category: summary.code, errorClass: summary.errorClass}, 'error');
+                        ui.feedback(qrFailureMessage(error, phase));
                     }
                     throw error;
-                } finally {
-                    restoreCalls();
                 }
             } else {
                 ({user, needsPassword} = await authorizeByPhone(client, config, ui, attempt.signal));
@@ -137,65 +134,16 @@ export async function authorize(client, config, ui, signal, diagnostic = () => {
     diagnostic('auth: authorized', {phase: method === 'qr' ? 'qr_session_finalization' : 'phone_session_finalization'});
 }
 
-/** @param {import('@mtcute/web').TelegramClient} client @param {{value: string}} phase @param {(stage: string, details?: Record<string, string | number | boolean | undefined>, level?: 'info'|'warn'|'error') => void} diagnostic */
-function instrumentQrCalls(client, phase, diagnostic) {
-    const publicClient = /** @type {any} */ (client);
-    const target = publicClient._client ?? publicClient;
-    const originalCall = target.call;
-    const originalSrp = target.computeSrpParams;
-    const callWasOwn = Object.hasOwn(target, 'call');
-    const srpWasOwn = Object.hasOwn(target, 'computeSrpParams');
-    const call = async function(query, ...args) {
-        const method = query?._;
-        const phases = {
-            'auth.exportLoginToken': 'qr_token_exchange',
-            'auth.importLoginToken': 'qr_token_exchange',
-            'account.getPassword': 'qr_password_challenge',
-            'auth.checkPassword': 'qr_password_verification',
-            'users.getUsers': 'session_finalization',
-        };
-        const current = phases[method];
-        if (current) phase.value = current;
-        try {return await originalCall.call(this, query, ...args);}
-        catch (error) {
-            if (current) {
-                const summary = safeErrorSummary(error);
-                diagnostic('auth: qr_phase_failed', {phase: current, category: summary.code, errorClass: summary.errorClass}, 'error');
-            }
-            throw error;
-        }
-    };
-    const srp = async function(...args) {
-        phase.value = 'qr_password_verification';
-        try {return await originalSrp.apply(this, args);}
-        catch (error) {
-            const summary = safeErrorSummary(error);
-            diagnostic('auth: qr_phase_failed', {phase: 'qr_password_verification', category: summary.code, errorClass: summary.errorClass}, 'error');
-            throw error;
-        }
-    };
-    target.call = call;
-    if (typeof originalSrp === 'function') target.computeSrpParams = srp;
-    return () => {
-        if (target.call === call) {
-            if (callWasOwn) target.call = originalCall;
-            else delete target.call;
-        }
-        if (target.computeSrpParams === srp) {
-            if (srpWasOwn) target.computeSrpParams = originalSrp;
-            else delete target.computeSrpParams;
-        }
-    };
-}
-
 /** @param {unknown} error @param {string} phase */
 function qrFailureMessage(error, phase) {
     const message = errorMessage(error);
+    const wait = floodWait(error);
+    if (wait !== null) return `Telegram rate limit reached. Wait ${wait} seconds before retrying QR login, or switch to phone login.`;
     if (!message.startsWith('Authorization or connection failed.')) return message;
     if (phase === 'qr_password_challenge') return 'Telegram could not load the two-step verification challenge. Try QR login again or switch to phone login.';
     if (phase === 'qr_password_verification') return 'Telegram could not verify the two-step verification password. Check the cloud password and enter it again.';
     if (phase === 'session_finalization' || phase === 'qr_session_finalization') return 'Telegram could not finalize the scanned QR authorization. Retry the connection and review its diagnostic phase.';
-    return 'Telegram QR authorization failed. Keep this page open and scan the current QR code, or switch to phone login.';
+    return 'Telegram QR authorization failed. Retry QR login or switch to phone login.';
 }
 
 /** @param {import('@mtcute/web').TelegramClient} client @param {{phone: string}} config @param {Parameters<typeof authorize>[2]} ui @param {AbortSignal} signal */
@@ -360,7 +308,7 @@ export function errorMessage(error) {
         EMAIL_SETUP_REQUIRED: 'Telegram email login setup is unsupported.',
         UNSUPPORTED_CODE_DELIVERY: 'Telegram selected a code delivery method this setup does not support. No code entry was requested.',
         AUTH_METHOD_SWITCHED: 'Login method changed.',
-        QR_RENDER_FAILED: 'The Telegram QR code could not be rendered in this browser.',
+        QR_RENDER_FAILED: 'The Telegram QR code could not be rendered in this browser. Retry QR login or switch to phone login.',
         PHONE_NUMBER_INVALID: 'Telegram rejected the phone number.',
         PHONE_NUMBER_BANNED: 'Telegram has banned this phone number.',
         API_ID_INVALID: 'Telegram rejected the application credentials.',
@@ -376,8 +324,8 @@ export function errorMessage(error) {
     if (typeof code === 'string' && Object.hasOwn(messages, code)) return messages[/** @type {keyof typeof messages} */ (code)];
     const wait = floodWait(error);
     if (wait !== null) return `Telegram rate limit reached. Wait ${wait} seconds before requesting another code.`;
-    if (code === 'AUTH_TOKEN_EXPIRED') return 'The Telegram QR authorization challenge expired. Keep this page open and scan the refreshed QR code.';
-    if (code === 'AUTH_TOKEN_INVALID') return 'Telegram rejected the QR authorization challenge. Start a new QR login and scan its current code.';
+    if (code === 'AUTH_TOKEN_EXPIRED') return 'The Telegram QR authorization challenge expired. Retry QR login or switch to phone login.';
+    if (code === 'AUTH_TOKEN_INVALID') return 'Telegram rejected QR login. Retry QR login or switch to phone login.';
     if (code?.startsWith('FLOOD_WAIT_')) return `Telegram rate limit reached. Wait ${wait ?? 'the indicated time'} before trying again.`;
     return 'Authorization or connection failed. Telegram may require an unsupported account challenge. Check connectivity and try again.';
 }

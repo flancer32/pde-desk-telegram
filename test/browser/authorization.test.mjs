@@ -55,6 +55,47 @@ test('QR login is the default, renders refreshed URLs locally, reports scanning,
     assert.deepEqual(ui.steps, []); assert.equal(ui.user, user);
 });
 
+test('QR login uses the SDK private call path without intercepting it', async () => {
+    const ui = view(), diagnostics = [], user = {id: 45};
+    let calls = 0, originalCall;
+    const internal = {
+        async call(query) {calls++; assert.equal(query._, 'auth.exportLoginToken'); return {token: 'private-token'};},
+    };
+    originalCall = internal.call;
+    const client = /** @type {any} */ ({
+        _client: internal,
+        async getMe() {throw {text: 'AUTH_KEY_UNREGISTERED'};},
+        async signInQr(options) {
+            const result = await this._client.call({_: 'auth.exportLoginToken'});
+            options.onUrlUpdated(`tg://login?token=${result.token}`, new Date(3000));
+            return user;
+        },
+    });
+    ui.qrCode = url => {assert.equal(url, 'tg://login?token=private-token');};
+    await authorize(client, {phone: ''}, ui, undefined, (stage, details) => diagnostics.push({stage, details}));
+    assert.equal(internal.call, originalCall);
+    assert.equal(calls, 1);
+    assert.equal(ui.user, user);
+    assert.ok(diagnostics.some(record => record.stage === 'auth: qr_token_issued'));
+    assert.ok(!diagnostics.some(record => record.stage === 'auth: qr_phase_failed'));
+});
+
+test('QR failures emit bounded diagnostics and offer a retry after QR cleanup', async () => {
+    const ui = view(), diagnostics = [];
+    const failure = Object.assign(new RangeError('private transport details and login token'), {text: 'PRIVATE_ERROR'});
+    const client = /** @type {any} */ ({
+        async getMe() {throw {text: 'AUTH_KEY_UNREGISTERED'};},
+        async signInQr() {throw failure;},
+    });
+    await assert.rejects(authorize(client, {phone: ''}, ui, undefined, (stage, details) => diagnostics.push({stage, details})));
+    const failed = diagnostics.find(record => record.stage === 'auth: qr_failed');
+    assert.deepEqual(failed?.details, {phase: 'qr_token_exchange', category: 'unknown', errorClass: 'RangeError'});
+    assert.match(ui.feedbacks.at(-1), /Retry QR login or switch to phone login/);
+    assert.doesNotMatch(ui.feedbacks.at(-1), /scan|current QR/i);
+    assert.equal(JSON.stringify(diagnostics).includes('private transport details'), false);
+    assert.equal(JSON.stringify(diagnostics).includes('login token'), false);
+});
+
 test('QR login retries 2FA through the same mtcute QR flow', async () => {
     const ui = view({password: [' wrong ', 'correct ']});
     const user = {id: 43};
@@ -88,8 +129,7 @@ test('QR login retries 2FA through the same mtcute QR flow', async () => {
     assert.equal(checks, 2); assert.equal(ui.user, user);
     for (const stage of ['auth: qr_started', 'auth: qr_password_requested', 'auth: qr_password_submitted', 'auth: qr_password_rejected', 'auth: qr_completed', 'auth: authorized'])
         assert.ok(diagnostics.some(record => record.stage === stage), stage);
-    assert.ok(diagnostics.some(({stage, details}) => stage === 'auth: qr_phase_failed'
-        && details.phase === 'qr_password_verification' && details.category === 'telegram_password_invalid'));
+    assert.ok(!diagnostics.some(({stage}) => stage === 'auth: qr_phase_failed'));
     const output = JSON.stringify({diagnostics, steps: ui.steps, feedbacks: ui.feedbacks});
     for (const secret of [' wrong ', 'correct ', 'tg://login', 'token=']) assert.equal(output.includes(secret), false);
     assert.match(ui.feedbacks[0], /enter it again/);
@@ -109,6 +149,8 @@ test('QR token failures and rate limits remain distinct from password rejection'
         await assert.rejects(authorize(client, {phone: ''}, ui), error => message.test(errorMessage(error)));
         assert.ok(ui.feedbacks.some(text => message.test(text)));
         assert.ok(!ui.feedbacks.some(text => /password/i.test(text)));
+        assert.ok(!ui.feedbacks.some(text => /scan .*QR|scan the current/i.test(text)));
+        assert.ok(ui.feedbacks.some(text => /retry(?:ing)? QR login.*switch to phone login/i.test(text)));
     }
 });
 
