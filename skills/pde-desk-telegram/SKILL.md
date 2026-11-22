@@ -4,7 +4,7 @@ description: Understand and integrate the standalone PDE v3 Telegram Browser Des
 ---
 # Telegram Browser Desk
 
-This package implements a standalone PDE v3 Browser Desk. Historical versions are available on `v0.x`, `v1` and `v2`; do not integrate their SDK v1/PRT authority model into v3. Controlled tests exercise the application and Resource; real Telegram authentication, message delivery and live deployment remain unverified.
+This package implements a standalone PDE v3 Browser Desk. Historical versions are available on `v0.x`, `v1` and `v2`; do not integrate their SDK v1/PRT authority model into v3. Controlled tests exercise the application and Resource. Real Telegram authentication and message delivery remain unverified; LIVE deployment of commit `34b62a11596d2f8033b4cd1ea736562618fc4278` is verified in the [issue #19 report](../../ctx/assets/reports/issue-19-mobile-qr-login.md).
 
 The application uses `@mtcute/web` in the browser and the public `@flancer32/pde-desk-api` Resource Adapter interface. Desk Web/Core own installation and identity, Office attachment, Gate trust, Consumer Access enrollment, Default Exposition, Policies, verification, routing and replay protection. Telegram Resource owns local client/session and credentials, configuration, Definitions, execution and Resource UI. Telegram setup is independent of Office attachment, Gate Trust and Consumer Access; none implicitly grants another.
 
