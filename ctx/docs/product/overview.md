@@ -3,7 +3,7 @@
 - Path: `ctx/docs/product/overview.md`
 - Changed: `20261117`
 
-The accepted target is an independently installable PDE v3 Browser Desk for a Person's Telegram account. It starts and remains administrable without Telegram configuration, Telegram authorization, Office attachment or Gate connectivity. Telegram setup and authentication are independent of Office attachment, Gate Trust and Consumer Access enrollment.
+The accepted target is an independently installable PDE v3 Browser Desk for a Person's Telegram account. It starts and remains administrable without Telegram configuration, Telegram authorization, Office attachment or Gate connectivity. Telegram setup and authentication are independent of Office attachment, Gate Trust and Consumer enrollment.
 
 The Resource offers seven read Operations: `get_me`, `get_peer`, `find_peers`, `list_dialogs`, `list_messages`, `get_messages` and `search_messages`; and four state-changing text Operations: `send_text`, `edit_message`, `forward_messages` and `mark_read`. Account-wide discovery and access to peers available to the connected account must be clear to the Person. Authorization is by Operation Code; there is no chat, contact or message-level Consumer filtering. Default Exposition remains only `get_me`; every other Operation requires deliberate Core Operation Policy configuration. Telegram's own restrictions still apply. Results are text projections that flag non-text content without returning it. Search coverage is provider-dependent and not exhaustive; reads do not mark messages as read. Forwarding accepts only source messages inspected as text-only before one provider invocation.
 
