@@ -3,6 +3,8 @@
 - Path: `ctx/docs/architecture/overview.md`
 - Changed: `20261125`
 
+Apply the canonical [owner-controlled threat governance](https://github.com/flancer32/pde-skill/blob/main/skills/pde-skill/references/threat-governance.md).
+
 The implementation is a standalone PDE v3 Browser Desk composed with Desk Web and the public `pde-desk-api` Resource Adapter contract. Desk Web/Core own installation and persistent Desk identity, Runtime lifecycle, Office attachment and reconnection, Wire, Gate trust, Consumer enrollment, Default Exposition, Policies, verification and routing. The Telegram Resource owns mtcute client and session lifecycle, local credentials/configuration, authentication and recovery, Operations, Definitions, validation, results, Resource UI and any justified Resource-specific concurrency or uncertain-effect handling.
 
 Telegram authentication, Office attachment, Gate Trust and Consumer authority are independent. Desk Core synchronizes Policy exposure and Consumer deletion cleanup under Wire v4; Gate Permission removal preserves the existing Desk Policy. Policies authorize Operation Codes; no Telegram-specific parameter restriction is added to shared infrastructure. Authorized history and send Operations can access any chat available to the Telegram account. Default Exposition is `get_me`. Resource credentials stay in the effective browser storage context, not Office, Gate or Consumer; this storage is not a credential vault against trusted scripts.
