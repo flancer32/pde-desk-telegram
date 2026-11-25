@@ -49,24 +49,24 @@ try {
     if (!ownerDocument) throw Error('Synthetic Office iframe document is unavailable');
     ownerDocument.body.innerHTML = '<main id="desk-app"></main>';
     const records = [
-        {context:{deskId:'desk:synthetic',gate:'gate:synthetic',account:'account:synthetic',consumerAccess:'consumer:first',office:'office:synthetic',desk:'desk:synthetic'},
+        {context:{deskId:'desk:synthetic',gate:'gate:synthetic',account:'account:synthetic',consumer:'consumer:first',office:'office:synthetic',desk:'telegram'},
             officeLabel:'Synthetic Office',enrollmentStatus:'enrolled',gateOAuthStatus:'unknown',policy:['get_me']},
-        {context:{deskId:'desk:synthetic',gate:'gate:synthetic',account:'account:synthetic',consumerAccess:'consumer:second',office:'office:synthetic',desk:'desk:synthetic'},
+        {context:{deskId:'desk:synthetic',gate:'gate:synthetic',account:'account:synthetic',consumer:'consumer:second',office:'office:synthetic',desk:'telegram'},
             officeLabel:'Synthetic Office',enrollmentStatus:'enrolled',gateOAuthStatus:'unknown',policy:['get_me']},
     ];
     const desk = {
         deskId:'desk:synthetic',publicJwk:null,
         snapshot:() => ({attachments:[{office:'office:synthetic',desk:'desk:synthetic',label:'Synthetic Office'}],gates:[],
-            accesses:records.map(record => ({...record,removed:false}))}),
-        listAccessPolicies:() => records.map(record => ({...record,context:{...record.context},policy:[...record.policy]})),
-        async updateAccessPolicy(context,expected,codes) {
-            const selected = records.find(record => record.context.consumerAccess === context.consumerAccess);
+            consumers:records.map(record => ({...record,removed:false}))}),
+        listConsumerPolicies:() => records.map(record => ({...record,context:{...record.context},policy:[...record.policy]})),
+        async updateConsumerPolicy(context,expected,codes) {
+            const selected = records.find(record => record.context.consumer === context.consumer);
             if (!selected || JSON.stringify(selected.policy) !== JSON.stringify(expected)) throw Error('Synthetic stale Policy');
             selected.policy = [...codes];
-            return [...selected.policy];
+            return 'synthetic-signed-policy-snapshot';
         },
     };
-    const ownerApplication = {desk};
+    const ownerApplication = {desk,sendPolicySnapshot:async()=>{}};
     const lifecycle = {status:'available'};
     const capabilities = createDeskCapabilities({getLifecycle:() => lifecycle,getApplication:() => ownerApplication,
         getAdapters:() => adapters,getPresentationWindow:() => null,trustedOfficeOrigins:[],windowObject:iframe.contentWindow,
