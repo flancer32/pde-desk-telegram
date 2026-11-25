@@ -1,7 +1,7 @@
 # PDE v3 Resource Integration
 
 - Path: `ctx/docs/architecture/migration/v3-baseline.md`
-- Changed: `20261116`
+- Changed: `20261125`
 
 The [product scope](../../product/overview.md), [architecture](../overview.md), and [Resource contract](v3-resource-contract.md) define the current target. This integration route is required reading for migration work. The [historical migration audit](../../../agent/archive/architecture/migration/v3-baseline.md) records prior source and implementation evidence; it is not authority for the current target.
 
@@ -9,6 +9,6 @@ The [product scope](../../product/overview.md), [architecture](../overview.md), 
 
 Definitions use `urn:pde:definition:json-schema:1`, JSON Schema 2020-12, `description`, `inputSchema`, optional `outputSchema`, title, annotations and timeout. Executors validate inputs and return `execution-success`, `execution-error`, `not-executed` or `unknown-outcome` with explicit evidence. `not-executed` requires Desk origin and `effects: none`; unknown outcome cannot claim none. Exceptions do not establish nonexecution.
 
-Compose the standalone application through Desk Web and the public Resource Adapter. Shared infrastructure owns Desk identity, attachment, trust, Consumer enrollment, Policies, Wire, routing and replay protection. Telegram Resource owns client/session lifecycle, local setup, Operation definitions, validation and results. The current read-only catalog is `get_me`, `get_peer`, `find_peers`, `list_dialogs`, `list_messages`, `get_messages` and `search_messages`; Default Exposition remains `get_me`. This slice replaces the prior MVP catalog without aliases or migration. Existing persisted Operation Policies must be reconciled with their authenticated Consumer and attachment without silent authority expansion or unrelated data reset. No per-chat Consumer filter or second PDE replay subsystem is part of this target.
+Compose the standalone application through Desk Web and the public Resource Adapter. Shared infrastructure owns Desk identity, attachment, trust, Consumer enrollment, Policies, Wire and routing. Telegram Resource owns client/session lifecycle, local setup, Operation definitions, validation and results. The current read-only catalog is `get_me`, `get_peer`, `find_peers`, `list_dialogs`, `list_messages`, `get_messages` and `search_messages`; Default Exposition remains `get_me`. This slice replaces the prior MVP catalog without aliases or migration. Existing persisted Operation Policies must be reconciled with their authenticated Consumer and attachment without silent authority expansion or unrelated data reset. No per-chat Consumer filter or historical PDE replay subsystem is required by this target.
 
 Use controlled checks for the affected behavior and respect the separate authorization required for real Telegram login, sending and live deployment. Browser suspension and uncertain effect outcomes must remain visible; no Resource-level automatic resend follows a lost acknowledgment.

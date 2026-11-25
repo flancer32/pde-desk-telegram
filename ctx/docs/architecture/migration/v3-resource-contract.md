@@ -1,7 +1,7 @@
 # Telegram Resource v3 Contract
 
 - Path: `ctx/docs/architecture/migration/v3-resource-contract.md`
-- Changed: `20261117`
+- Changed: `20261125`
 
 This records the current browser Resource boundary. [Product scope](../../product/overview.md), [architecture](../overview.md), [Resource integration](v3-baseline.md), and `pde-desk-api/types.d.ts` govern the public boundary.
 
@@ -37,4 +37,4 @@ Cursors are random opaque Resource handles bound in memory to the current Sessio
 
 Invalid input or unavailable Session before provider interaction returns `not-executed` with Desk origin and `effects: none`. Successful reads return `execution-success` with Desk origin and `effects: none`. Provider failures and unsupported projections return sanitized `execution-error` evidence, never a false empty result.
 
-`ExecutionContext.invocationId` is correlation only. Desk Core owns Operation Policy, signature/trust, routing and replay protection. No Telegram-specific access filter, second PDE replay subsystem or write Operation is part of this slice. Real Telegram authorization and LIVE deployment require separate human authorization; controlled fake-client checks do not establish live acceptance.
+`ExecutionContext.invocationId` is correlation only. Desk Core owns Operation Policy, signature/trust and routing. No Telegram-specific access filter, second PDE replay subsystem or write Operation is part of this slice. Real Telegram authorization and LIVE deployment require separate human authorization; controlled fake-client checks do not establish live acceptance.

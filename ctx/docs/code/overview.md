@@ -1,11 +1,11 @@
 # Implementation Context
 
 - Path: `ctx/docs/code/overview.md`
-- Changed: `20261122`
+- Changed: `20261125`
 
 The browser application implements the [v3 Resource contract](../architecture/migration/v3-resource-contract.md). Consult source and verification reports for exact behavior and evidence limits. [Resource integration](../architecture/migration/v3-baseline.md) defines the current shared and Resource boundaries.
 
-Use the public `pde-desk-api` Operation interface and current Desk Web application composition. Resource code validates input, projects bounded results, owns local session lifecycle and returns evidence-bearing execution results. Shared Desk infrastructure owns identity, attachments, Policies, routing and replay protection. Do not carry v1 deadline/cancellation or `chatId` membership assumptions into v3. No Node/TDLib fallback is part of the browser target.
+Use the public `pde-desk-api` Operation interface and current Desk Web application composition. Resource code validates input, projects bounded results, owns local session lifecycle and returns evidence-bearing execution results. Shared Desk infrastructure owns identity, attachments, Policies and routing. Do not carry v1 deadline/cancellation or `chatId` membership assumptions into v3. No Node/TDLib fallback is part of the browser target.
 
 Resource Settings hosts Telegram setup and lifecycle controls; restoration starts with the application independently of route visits. The primary Access Policies section mounts Desk Web's replaceable Operation Policy editor through the active Runtime Owner capability, separately from Telegram account/session settings. The shared editor reads existing enrollment records and commits conditional Core Policy updates; it does not create Consumer authority or call Telegram. Keep Node.js startup, DI/configuration and host setup in `src/`; keep browser application and Resource modules under `web/`. The CLI lifecycle plugin configures TeqFW Web and registers the application handler before the dependency-provided `web:start` command starts the server. `npm start` invokes `web:start` and uses the prebuilt browser bundle; `npm run build:web` rebuilds it from source and `prepack` rebuilds the package artifact.
 
