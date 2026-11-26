@@ -51,16 +51,6 @@ test('current Desk Core passes consumerId and lets an unrelated invocation compl
         await desk.trustGate(gateIdentity.publicJwk);
         desk.openCommunication(delivery);
 
-        const enrollment = wire.message('consumer.enroll', context, {attempt:randomUUID(), deskId:deskIdentity.deskId});
-        const enrolled = await desk.receive(await wire.sign(enrollment, gateIdentity), delivery);
-        const enrollmentResult = await wire.verify(enrolled, deskIdentity.publicJwk);
-        assert.equal(enrollmentResult.body.enrolled, true);
-        assert.deepEqual(desk.listConsumerPolicies()[0].policy, ['get_me']);
-
-        const policy = desk.listConsumerPolicies()[0];
-        await desk.updateConsumerPolicy(policy.context, ['get_me'], ['get_me', 'get_peer']);
-        assert.deepEqual(desk.listConsumerPolicies()[0].policy, ['get_me', 'get_peer']);
-
         const invocation = (operation, args) => wire.message('invocation.request', context, {
             deskId:deskIdentity.deskId, invocation:randomUUID(), operation, arguments:args,
         });
@@ -84,6 +74,11 @@ test('current Desk Core passes consumerId and lets an unrelated invocation compl
         assert.equal(started.kind, 'started', started.kind === 'completed'
             ? `the identity Operation completed early: ${JSON.stringify(await wire.verify(started.value, deskIdentity.publicJwk))}`
             : 'the controlled Telegram identity call did not start independently');
+        const policy = desk.listConsumerPolicies()[0];
+        assert.equal(policy.context.consumer, consumerId);
+        assert.deepEqual(policy.policy, ['get_me']);
+        await desk.updateConsumerPolicy(policy.context, ['get_me'], ['get_me', 'get_peer']);
+        assert.deepEqual(desk.listConsumerPolicies()[0].policy, ['get_me', 'get_peer']);
 
         const fastRequest = invocation('get_peer', {peerId:'user:42'});
         const fast = desk.receive(await wire.sign(fastRequest, gateIdentity), delivery);
