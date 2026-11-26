@@ -228,6 +228,36 @@ export const presentation = {mount({document, container, capabilities, route:ini
     let policyEditor;
     policiesSection.append(policiesHeading, policiesIntro, policiesConsequences, policyEnrollmentHelp, policyNotice, policyEditorContainer);
 
+    const pdeResetSection = document.createElement('section');
+    pdeResetSection.className = 'telegram-settings-pde-reset';
+    const pdeResetHeading = document.createElement('h3');
+    pdeResetHeading.textContent = 'Reset PDE data';
+    const pdeResetDescription = document.createElement('p');
+    pdeResetDescription.textContent = 'Creates a clean PDE Desk installation by removing its identity, Office relationships, Gate trust, Consumer Access and Policies. Telegram application settings and the Telegram session stay in this browser.';
+    const pdeResetStatus = document.createElement('p');
+    pdeResetStatus.setAttribute('role', 'status');
+    pdeResetStatus.setAttribute('aria-live', 'polite');
+    const pdeResetButton = document.createElement('button');
+    pdeResetButton.type = 'button';
+    pdeResetButton.textContent = 'Reset PDE data (keep Telegram data)';
+    pdeResetButton.addEventListener('click', async() => {
+        pdeResetButton.disabled = true;
+        pdeResetStatus.textContent = 'Closing this Desk installation…';
+        try {
+            const result = await capabilities.resetDeskInstallation({onBlocked:() => {
+                pdeResetStatus.textContent = 'PDE reset is waiting for another tab or Office window using this Desk. Close it to continue.';
+            }});
+            if (result.status === 'cancelled') {
+                pdeResetButton.disabled = false;
+                pdeResetStatus.textContent = 'PDE reset cancelled. No data was changed.';
+            }
+        } catch (error) {
+            pdeResetButton.disabled = false;
+            pdeResetStatus.textContent = `PDE data could not be reset: ${error instanceof Error ? error.message : String(error)}. Reload the Desk before retrying.`;
+        }
+    });
+    pdeResetSection.append(pdeResetHeading, pdeResetDescription, pdeResetButton, pdeResetStatus);
+
     const advanced = document.createElement('details');
     advanced.className = 'telegram-settings-advanced';
     const advancedSummary = document.createElement('summary');
@@ -294,7 +324,7 @@ export const presentation = {mount({document, container, capabilities, route:ini
     const installationDiagnostics = document.createElement('pre');
     diagnostics.append(diagnosticsSummary, installationDiagnostics);
     advanced.append(diagnostics);
-    settingsPage.replaceChildren(settingsHeading, resourceSection, connectionsSection, policiesSection, advanced);
+    settingsPage.replaceChildren(settingsHeading, resourceSection, connectionsSection, policiesSection, pdeResetSection, advanced);
 
     function renderSettings() {
         let model;
@@ -304,6 +334,8 @@ export const presentation = {mount({document, container, capabilities, route:ini
         trustGate.disabled = !availability.trust.available;
         trustAvailability.textContent = availability.trust.reason;
         trustAvailability.hidden = availability.trust.available;
+        pdeResetButton.disabled = !availability.trust.available;
+        if (!availability.trust.available) pdeResetStatus.textContent = availability.trust.reason;
         renewPresentation.disabled = !availability.reset.available;
         resetAvailability.textContent = availability.reset.reason;
         resetAvailability.hidden = availability.reset.available;

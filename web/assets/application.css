@@ -186,6 +186,9 @@ body {
 .telegram-dashboard pre {max-width: 100%;overflow: auto;white-space: pre-wrap;overflow-wrap: anywhere;}
 
 .telegram-settings > section {margin-top: 1.5rem;padding-top: .25rem;}
+.telegram-settings-pde-reset {padding: 1rem;border-left: .25rem solid #a64b36;border-radius: .4rem;background: #fff7f4;}
+.telegram-settings-pde-reset h3 {margin-top: 0;}
+.telegram-settings-pde-reset button {max-width: 100%;white-space: normal;}
 .telegram-settings > h2 {margin-bottom: 1.2rem;}
 .telegram-settings-primary {padding: clamp(1rem, 3vw, 1.5rem);border-left: .25rem solid #43877f;border-radius: .4rem;background: #f2f6f5;}
 .telegram-settings-primary h3 {margin-top: 0;}

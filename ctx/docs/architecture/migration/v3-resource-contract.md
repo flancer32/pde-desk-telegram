@@ -1,7 +1,7 @@
 # Telegram Resource v3 Contract
 
 - Path: `ctx/docs/architecture/migration/v3-resource-contract.md`
-- Changed: `20261125`
+- Changed: `20261126`
 
 This records the current browser Resource boundary. [Product scope](../../product/overview.md), [architecture](../overview.md), [Resource integration](v3-baseline.md), and `pde-desk-api/types.d.ts` govern the public boundary.
 
@@ -9,7 +9,7 @@ This records the current browser Resource boundary. [Product scope](../../produc
 
 Resource application startup creates the Session and starts controlled restoration when saved intent and browser facilities permit; Settings visibility does not control initialization. A missing configuration, failed restoration, unauthorized account, unavailable Web Lock or Telegram transport does not block Desk initialization or alter Desk identity, attachments, trust or Policies. Report status through Resource UI without provider objects, credentials or login input. Restore uses the same Session as Operations. Own at most one client per effective storage context; retain the origin Web Lock for its lifetime, detach before destroying the client and fence stale asynchronous results. Do not queue operations while disconnected.
 
-Local API ID/hash and mtcute session stay in the Resource browser storage context. Same-context trusted scripts can read this data; it is not an encrypted credential vault. Phone/code/2FA inputs are transient. Connection teardown, disabling saved reconnect intent, Telegram logout, clearing local Resource data and detaching Office are separate actions: ordinary termination preserves saved intent and session; explicit Close Connection disables automatic restoration and closes the client without Telegram logout; logout requests Telegram revocation and disables restoration; data removal clears local Resource stores independently of Desk state. No client is restored or automatically authorized after explicit Close until the Person reconnects. Honest UI must distinguish failed provider logout from confirmed logout.
+Local API ID/hash and mtcute session stay in the Resource browser storage context. Same-context trusted scripts can read this data; it is not an encrypted credential vault. Phone/code/2FA inputs are transient. Connection teardown, disabling saved reconnect intent, Telegram logout, clearing local Resource data, resetting PDE installation and detaching Office are separate actions: ordinary termination preserves saved intent and session; explicit Close Connection disables automatic restoration and closes the client without Telegram logout; logout requests Telegram revocation and disables restoration; Telegram data removal clears only Resource-owned stores; PDE reset deletes only the Desk installation database and reloads with a new Desk identity. No client is restored or automatically authorized after explicit Close until the Person reconnects. Honest UI must distinguish failed provider logout from confirmed logout.
 
 ## Operation catalog and Definitions
 
