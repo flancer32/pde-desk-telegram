@@ -16,6 +16,8 @@ export default class Plugin {
      * @param {Pde_Desk_Web_Assets} deps.assetProvider
      * @param {any} deps.render
      * @param {any} deps.tmplConfig
+     * @param {any} deps.logger
+     * @param {any} deps.logPolicy
      * @param {typeof import('node:path')} deps.path
      * @param {typeof import('node:url').fileURLToPath} deps.fileURLToPath
      * @param {typeof import('node:url').pathToFileURL} deps.pathToFileURL
@@ -32,6 +34,8 @@ export default class Plugin {
         assetProvider,
         render,
         tmplConfig,
+        logger,
+        logPolicy,
         path,
         fileURLToPath,
         pathToFileURL,
@@ -42,6 +46,8 @@ export default class Plugin {
     }) {
         /** @returns {Promise<void>} */
         this.onStartup = async() => {
+            await logPolicy.apply({appRoot: path.resolve(cli.applicationRoot)});
+            const logPolicyRules = logger.policy.getRules();
             const root = pathToFileURL(path.resolve(cli.applicationRoot) + path.sep);
             const locale = tmplConfig.getDefaultLocale();
             const result = await render.perform({
@@ -152,6 +158,13 @@ export default class Plugin {
                         response.writeHead(200, {'Content-Type': 'text/javascript; charset=utf-8', 'Content-Length': Buffer.byteLength(body)});
                         response.end(request.method === 'HEAD' ? undefined : body);
                         context.completed = true;
+                        return;
+                    }
+                    if (pathname === '/pde/desk/log-policy.mjs') {
+                        const body = `export default ${JSON.stringify(logPolicyRules)};`;
+                        response.writeHead(200, {'Content-Type': 'text/javascript; charset=utf-8', 'Content-Length': Buffer.byteLength(body)});
+                        response.end(request.method === 'HEAD' ? undefined : body);
+                        context.completed = true;
                     }
                 },
             };
@@ -169,6 +182,8 @@ export const __deps__ = Object.freeze({default:Object.freeze({
     assetProvider: 'Pde_Desk_Web_Assets$',
     render: 'Fl32_Tmpl_Back_Service_Render_Web$',
     tmplConfig: 'Fl32_Tmpl_Back_Config$',
+    logger: 'TeqFw_Log_Provider$',
+    logPolicy: 'TeqFw_Cfg_Log_Policy$',
     path: 'node:path',
     fileURLToPath: 'node:url__fileURLToPath',
     pathToFileURL: 'node:url__pathToFileURL',
