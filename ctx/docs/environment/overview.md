@@ -3,7 +3,7 @@
 - Path: `ctx/docs/environment/overview.md`
 - Changed: `20261113`
 
-The accepted target is a browser Resource using `@mtcute/web`, with a Node delivery process, not a Node Telegram client. A secure browser context, ESM/import maps, WebAssembly, WebSocket, IndexedDB and Web Locks are required by the existing browser client profile. Deliver the required ESM/WASM dependency assets with the application. Node and browser compatibility are established by focused checks against the actual package and environment, not by this target declaration.
+The accepted target is a browser Resource using `@mtcute/web`, with a Node delivery process, not a Node Telegram client. A secure browser context, worker-compatible ESM delivery, WebAssembly, WebSocket, IndexedDB and Web Locks are required by the existing browser client profile. Deliver the required ESM/WASM dependency assets with the application using URLs or a bundle resolvable inside the worker; document import maps do not apply there. Qualify actual worker CSP, WASM, websocket origins and deployed assets. Node and browser compatibility are established by focused checks against the actual package and environment, not by this target declaration.
 
 Telegram application configuration and mtcute session material remain in the effective browser storage context. Trusted scripts in that context can access them; local storage is not a secure vault. Storage partition, browser profile and origin affect availability of the saved session. Browser shutdown or suspension can stop execution; PWA installation is not a background-execution guarantee.
 
