@@ -43,6 +43,23 @@ try {
     if (sent.outcome !== 'execution-success' || sent.evidence.effects !== 'confirmed' || effectCalls !== 1)
         throw Error('Synthetic text effect was not confirmed exactly once at Resource level');
 
+    const [{default:Session},{default:Adapter},{definitions}] = await Promise.all([
+        import('/own/resource/Session.mjs'),import('/own/resource/Adapter.mjs'),import('/own/app/definition.mjs'),
+    ]);
+    const rawA=new BroadcastChannel('pde-telegram-raw-probe'),rawB=new BroadcastChannel('pde-telegram-raw-probe');let rawReply=false;rawA.addEventListener('message',()=>rawReply=true);rawB.postMessage({probe:true});await new Promise(resolve=>setTimeout(resolve,50));rawA.close();rawB.close();
+    const probe=new BroadcastChannel('pde-telegram-resource-v1');let probeReply=false;probe.addEventListener('message',event=>{if(event.data?.type==='telegram-session-state'&&event.data?.to==='probe')probeReply=true;});probe.postMessage({type:'telegram-session-discover',requester:'probe'});await new Promise(resolve=>setTimeout(resolve,100));probe.close();
+    const peerSession=new Session();
+    try {
+        await peerSession.discoverOwner();
+        if(!peerSession.isRemote()||!peerSession.isReady())throw Error('Browser BroadcastChannel did not discover the active Resource Session: '+JSON.stringify({supported:typeof BroadcastChannel,window:typeof globalThis.window,rawReply,probeReply,owner:session.getCoordinationState(),peer:peerSession.getCoordinationState()}));
+        const peerAdapter=new Adapter({session:peerSession,definitions}),peerOperations=Object.fromEntries(peerAdapter.operations.map(operation=>[operation.code,operation]));
+        const sharedIdentity=await peerOperations.get_me.execute({});
+        const sharedSend=await peerOperations.send_text.execute({peerId:'group:31',text:'Delegated browser message'});
+        if(sharedIdentity.outcome!=='execution-success'||sharedIdentity.data.id!=='user:12'
+            ||sharedSend.outcome!=='execution-success'||effectCalls!==2)
+            throw Error('A second Resource view did not use the existing Telegram client');
+    } finally {peerSession.closeCoordination();}
+
     const iframe = document.createElement('iframe');
     document.body.append(iframe);
     const ownerDocument = iframe.contentDocument;
@@ -128,10 +145,10 @@ try {
         route:'/pde/settings',ready:() => {}});
     if (viewerDocument.querySelector('.pde-policy-editor') || !viewerDocument.body.textContent.includes('cannot inspect or edit its Access Policies'))
         throw Error('A non-owner document did not refuse Policy access');
-    if (iframe.contentDocument !== ownerDocument || effectCalls !== 1)
+    if (iframe.contentDocument !== ownerDocument || effectCalls !== 2)
         throw Error('Policy editing reloaded the owner document or called Telegram');
     session.detach();
-    result.textContent = 'PASS browser Resource composition, eleven Operations, get_me Default Exposition, unavailable-session refusal, synthetic identity/peer read, one acknowledged text effect, and standalone/embedded owner-local Policy editing with non-owner refusal';
+    result.textContent = 'PASS browser Resource composition, eleven Operations, get_me Default Exposition, unavailable-session refusal, synthetic identity/peer read, acknowledged effect, shared Session read/effect over native BroadcastChannel, and standalone/embedded owner-local Policy editing with non-owner refusal';
 } catch (error) {
     result.textContent = `FAIL ${error instanceof Error ? error.message : 'Browser proof failed'}`;
 }

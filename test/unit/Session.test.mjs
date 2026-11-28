@@ -4,6 +4,13 @@ import Session from '../../web/resource/Session.mjs';
 
 const peer=(id,name)=>({type:'chat',chatType:'group',id,title:name,username:null,inputPeer:{peerId:id}});
 const message=(id,chat)=>({id,chat,sender:null,date:new Date('2026-11-16T00:00:00Z'),text:'text',media:null});
+const channelGroups=new Map();
+class TestChannel {
+    constructor(name) {this.listeners=new Set();const group=channelGroups.get(name)??new Set();group.add(this);channelGroups.set(name,group);this.group=group;}
+    addEventListener(_type,listener) {this.listeners.add(listener);}
+    postMessage(data) {for(const channel of this.group) if(channel!==this) queueMicrotask(()=>{for(const listener of channel.listeners)listener({data:structuredClone(data)});});}
+    close() {this.group.delete(this);}
+}
 function client(){
     return {getMe:async()=>({type:'user',id:123,displayName:'Ada',username:'ada'}),getChat:async id=>peer(id,'Room'),getUser:async id=>({type:'user',id,displayName:'Grace',username:'grace'}),
         getContacts:async()=>[],async *iterDialogs(){yield {peer:peer(-12,'Room'),unreadCount:0,lastMessage:message(4,peer(-12,'Room')),raw:{topMessage:4}};},
@@ -24,4 +31,33 @@ test('invalid cursors fail before provider interaction and detach clears valid c
     await assert.rejects(session.readDialogs(1,first.nextCursor,true),{code:'invalid_input'});
     session.detach(); session.attach(/** @type {any} */ (client()));
     await assert.rejects(session.readDialogs(1,first.nextCursor),{code:'invalid_input'});
+});
+
+test('same-partition Resource views reuse one Session owner for reads, effects and connection control',async()=>{
+    const channelName=`telegram-test-${crypto.randomUUID()}`,options={channelName,channelFactory:name=>new TestChannel(name)},owner=new Session(options),peerView=new Session(options);
+    let sends=0,closes=0,logouts=0;
+    const telegram=client();telegram.sendText=/** @type {any} */ (async chat=>{sends++;return {...message(44,chat),text:'hello'};});
+    owner.attach(/** @type {any} */ (telegram));
+    try {
+        await peerView.discoverOwner();
+        assert.equal(owner.isReady(),true);assert.equal(peerView.isReady(),true);
+        assert.equal(owner.getCoordinationState().owner,true);assert.equal(peerView.getCoordinationState().owner,false);
+        assert.deepEqual(await peerView.readIdentity(),{id:'user:123',name:'Ada',username:'ada'});
+        const sent=await peerView.sendText('group:12','hello');assert.equal(sent.message.peerId,'group:12');assert.equal(sent.message.text,'hello');
+        assert.equal(sends,1,'the effect runs on the sole owner client');
+        owner.setRemoteActions({async close(){closes++;owner.detach();},async logout(){logouts++;owner.detach();}});
+        const shared=await peerView.joinConnection();assert.equal(shared.remote,true);
+        await shared.close();
+        assert.equal(closes,1);assert.equal(logouts,0);assert.equal(owner.isReady(),false);assert.equal(peerView.isReady(),false);
+    } finally {owner.closeCoordination();peerView.closeCoordination();}
+});
+
+test('a delegated Telegram effect keeps an uncertain owner result unknown',async()=>{
+    const channelName=`telegram-test-${crypto.randomUUID()}`,options={channelName,channelFactory:name=>new TestChannel(name)},owner=new Session(options),peerView=new Session(options);
+    const telegram=client();telegram.sendText=async()=>{throw Object.assign(Error('lost provider acknowledgment'),{code:'unknown_outcome'});};
+    owner.attach(/** @type {any} */ (telegram));
+    try {
+        await peerView.discoverOwner();
+        await assert.rejects(peerView.sendText('group:12','hello'),{code:'unknown_outcome'});
+    } finally {owner.closeCoordination();peerView.closeCoordination();}
 });

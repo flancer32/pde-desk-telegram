@@ -2,12 +2,12 @@
 import {authorize} from './authorization.mjs';
 import {createAttemptId, createDiagnostic, safeCode, safeErrorSummary} from './diagnostics.mjs';
 
-/** @typedef {{close: () => Promise<void>, logout: () => Promise<void>}} Connection */
+/** @typedef {{remote?:boolean,user?:any,close: () => Promise<void>, logout: () => Promise<void>}} Connection */
 /**
  * Own the client and origin lock until teardown. Cancellation also works during interactive login.
  * @param {object} options
  * @param {Pde_Desk_Telegram_Session} options.session
- * @param {{apiId: number, apiHash: string, phone: string}} options.config
+ * @param {{apiId: number, apiHash: string, phone: string}|undefined} options.config
  * @param {Parameters<typeof authorize>[2]} options.ui
  * @param {LockManager} [options.locks]
  * @param {AbortSignal} [options.signal]
@@ -29,6 +29,13 @@ export async function connect({session, config, ui, locks = globalThis.navigator
         log(stage, {category: code ?? (summary.code === 'unknown' ? fallback : summary.code), errorClass: summary.errorClass}, 'error');
     };
     log('lock: checking', {available: Boolean(locks)});
+    await session.discoverOwner?.();
+    if (session.isRemote?.()) {
+        const joined=await session.joinConnection();
+        ui.connected(joined.user);
+        log('session: joined', {phase:'shared_resource_owner'});
+        return joined;
+    }
     if (!locks) { log('lock: unavailable', {category: 'lock_unavailable'}, 'warn'); throw failure(); }
     if (session.isReady()) { log('lock: refused', {category: 'session_already_attached'}, 'warn'); throw failure(); }
     if (signal?.aborted) { log('connect: cancelled', {category: 'cancelled'}, 'warn'); throw failure('cancelled'); }
@@ -51,11 +58,20 @@ export async function connect({session, config, ui, locks = globalThis.navigator
     signal?.addEventListener('abort', cancel, {once: true});
     log('lock: requesting');
     const task = locks.request('pde-telegram-desk', {ifAvailable: true}, async lock => {
-        if (!lock) { log('lock: unavailable', {category: 'lock_unavailable'}, 'warn'); throw failure(); }
+        if (!lock) {
+            log('lock: unavailable', {category: 'lock_unavailable'}, 'warn');
+            if (typeof session.waitForOwner === 'function') {
+                await session.waitForOwner(controller.signal);
+                if (session.isRemote?.()) {const joined=await session.joinConnection();ui.connected(joined.user);resolveReady(joined);return;}
+            }
+            throw failure();
+        }
         log('lock: acquired');
+        session.claimOwner?.();
         /** @type {import('@mtcute/web').TelegramClient | undefined} */ let client;
         try {
             if (controller.signal.aborted) throw failure('cancelled');
+            if (!config) throw failure('invalid_credentials');
             log('client: creating');
             try {client = await createClient(config, log);} catch (error) {
                 logError('client: creation_failed', error, safeErrorSummary(error).code === 'unknown' ? 'client_construction_failed' : undefined);
@@ -94,16 +110,18 @@ export async function connect({session, config, ui, locks = globalThis.navigator
                 try {await task;} catch (error) {logError('connect: close_failed', error, 'connection_closed'); throw failure();}
                 log('connect: closed', {category: 'connection_closed'});
             };
-            resolveReady(Object.freeze({close, async logout() {
+            const logout=async()=>{
                 if (closing || !client || !attached) throw failure();
                 closing = true;
                 session.detach(); attached = false;
                 try {await Promise.race([client.logOut(), cancelled]);} catch {throw failure('execution_failed');}
                 finally {await close();}
-            }}));
+            };
+            session.setRemoteActions?.({close,logout});
+            resolveReady(Object.freeze({remote:false,close,logout}));
             await stopped;
         } finally {
-            if (attached) {session.detach(); attached = false;}
+            if (attached) {session.detach(); attached = false;} else session.releaseOwner?.();
             await client?.destroy();
         }
     });

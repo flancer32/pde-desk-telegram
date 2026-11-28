@@ -83,6 +83,19 @@ test('contending tab cannot construct a Telegram client or replace an active ses
     await handle.close();
 });
 
+test('same-partition Resource view joins the existing Session without creating an mtcute client',async()=>{
+    const actions=[],identity={id:'user:321',name:'Ada',username:'ada'},connection={remote:true,async close(){actions.push('remote-close');},async logout(){actions.push('remote-logout');}};
+    const session={isReady:()=>true,isRemote:()=>true,discoverOwner:async()=>({phase:'connected'}),readIdentity:async()=>identity,
+        joinConnection:async()=>{actions.push('join');return {...connection,user:{id:identity.id,firstName:identity.name,username:identity.username}};}};
+    const f=fixture();f.options.session=session;
+    f.options.createClient=async()=>{assert.fail('a joined Resource view must not create a competing mtcute client');};
+    f.options.ui.connected=user=>actions.push(['connected',user]);
+    const joined=await connect(f.options);
+    assert.equal(joined.remote,true);assert.equal(f.owned(),false);
+    assert.deepEqual(actions,['join',['connected',{id:'user:321',firstName:'Ada',username:'ada'}]]);
+    await joined.close();assert.deepEqual(actions.at(-1),'remote-close');
+});
+
 test('failed authentication destroys the client before releasing lock and omits upstream error data', async () => {
     const f = fixture(); f.client.getMe = async () => {throw new Error('generated-private-marker');};
     await assert.rejects(connect(f.options), (/** @type {*} */ error) => error.code === 'unavailable' && !error.message.includes('marker'));

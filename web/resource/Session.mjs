@@ -4,7 +4,10 @@ import MtcuteClientPort from './MtcuteClientPort.mjs';
 
 /** @namespace Pde_Desk_Telegram_Session */
 export default class Session {
-    constructor() {
+    /** @param {{channelName?:string,channelFactory?:(name:string)=>any}} [deps] */
+    constructor({channelName='pde-telegram-resource-v1',channelFactory=name=>
+        typeof globalThis.window !== 'undefined' && typeof globalThis.BroadcastChannel === 'function'
+            ? new globalThis.BroadcastChannel(name) : null} = {}) {
         /** @type {Pde_Desk_Telegram_Client | undefined} */
         let client;
         let revision = 0;
@@ -14,16 +17,106 @@ export default class Session {
         const cursors = new Map();
         /** @param {string} code */
         const failure = code => Object.assign(new Error('Telegram session unavailable.'), {code});
+        const id=crypto.randomUUID();
+        const channel=channelFactory(channelName);
+        let localPhase='idle',remoteOwner=null,remotePhase='idle',remoteActions=null;
+        const pending=new Map();
+        const listeners=new Set();
+        const state=()=>Object.freeze({ready:Boolean(client)||remoteOwner!==null&&remotePhase==='connected',owner:localPhase!=='idle',ownerId:client||localPhase!=='idle'?id:remoteOwner,
+            phase:client?'connected':localPhase!=='idle'?localPhase:remotePhase});
+        const notify=()=>{const current=state();for(const listener of listeners)listener(current);};
+        const post=value=>{try{channel?.postMessage(value);}catch{}};
+        const announce=(phase,to)=>post({type:'telegram-session-state',owner:id,phase,...(to?{to}:{})});
+        const settle=(requestId,value,error)=>{
+            const item=pending.get(requestId);if(!item)return;pending.delete(requestId);clearTimeout(item.timer);
+            if(error)item.reject(failure(error));else item.resolve(value);
+        };
+        const requestRemote=(owner,type,action,args,isEffect=false)=>{
+            if(!channel||!owner)return Promise.reject(failure('unavailable'));
+            const requestId=crypto.randomUUID();
+            return new Promise((resolve,reject)=>{
+                const timer=setTimeout(()=>{pending.delete(requestId);reject(failure(isEffect?'unknown_outcome':'unavailable'));},30000);
+                pending.set(requestId,{resolve,reject,timer});
+                post(type==='telegram-session-call'?{type,owner,from:id,requestId,method:action,args}
+                    :{type,owner,from:id,requestId,action});
+            });
+        };
+        const allowedMethods=new Set(['readIdentity','readPeer','findPeers','readDialogs','readMessages','readMessagesById','searchMessages',
+            'sendText','editMessage','forwardMessages','markRead']);
+        const effectMethods=new Set(['sendText','editMessage','forwardMessages','markRead']);
+        const calls={
+            readIdentity:()=>this.readIdentity(),readPeer:args=>this.readPeer(...args),findPeers:args=>this.findPeers(...args),
+            readDialogs:args=>this.readDialogs(...args),readMessages:args=>this.readMessages(...args),readMessagesById:args=>this.readMessagesById(...args),
+            searchMessages:args=>this.searchMessages(...args),sendText:args=>this.sendText(...args),editMessage:args=>this.editMessage(...args),
+            forwardMessages:args=>this.forwardMessages(...args),markRead:args=>this.markRead(...args),
+        };
+        if(channel)channel.addEventListener('message',async event=>{
+            const message=event.data;
+            if(message?.type==='telegram-session-discover'){
+                if(localPhase!=='idle')announce(localPhase,message.requester);
+            } else if(message?.type==='telegram-session-state'&&(!message.to||message.to===id)&&message.owner!==id){
+                remoteOwner=message.owner;remotePhase=message.phase;notify();
+            } else if(message?.type==='telegram-session-released'&&message.owner===remoteOwner){
+                remoteOwner=null;remotePhase='idle';notify();
+            } else if(message?.type==='telegram-session-call'&&message.owner===id&&localPhase==='connected'&&allowedMethods.has(message.method)){
+                try{const value=await calls[message.method](message.args??[]);post({type:'telegram-session-result',to:message.from,requestId:message.requestId,value});}
+                catch(error){const code=error&&typeof error==='object'&&'code'in error?String(error.code):effectMethods.has(message.method)?'unknown_outcome':'unavailable';
+                    post({type:'telegram-session-result',to:message.from,requestId:message.requestId,error:code});}
+            } else if(message?.type==='telegram-session-control'&&message.owner===id&&localPhase==='connected'&&remoteActions&&
+                ['close','logout'].includes(message.action)){
+                try{await remoteActions[message.action]();post({type:'telegram-session-result',to:message.from,requestId:message.requestId,value:true});}
+                catch(error){const code=error&&typeof error==='object'&&'code'in error?String(error.code):'unavailable';
+                    post({type:'telegram-session-result',to:message.from,requestId:message.requestId,error:code});}
+            } else if(message?.type==='telegram-session-result'&&message.to===id){settle(message.requestId,message.value,message.error);}
+        });
 
-        this.isReady = () => client !== undefined;
+        this.onChange=listener=>{listeners.add(listener);return()=>listeners.delete(listener);};
+        this.getCoordinationState=state;
+        this.discoverOwner=async()=>{
+            if(!channel)return null;
+            if(localPhase!=='idle')return state();
+            remoteOwner=null;remotePhase='idle';notify();
+            await new Promise(resolve=>{const timer=setTimeout(()=>{listeners.delete(listener);resolve();},40);const listener=value=>{if(value.ownerId){clearTimeout(timer);listeners.delete(listener);resolve();}};listeners.add(listener);
+                post({type:'telegram-session-discover',requester:id,requestId:crypto.randomUUID()});});
+            return remoteOwner?state():null;
+        };
+        this.waitForOwner=async signal=>{
+            if(!channel)throw failure('unavailable');
+            await this.discoverOwner();
+            if(remoteOwner&&remotePhase==='connected')return;
+            if(!remoteOwner)throw failure('unavailable');
+            await new Promise((resolve,reject)=>{
+                const change=current=>{if(current.ownerId===null){cleanup();reject(failure('unavailable'));}
+                    else if(current.ready&&!current.owner){cleanup();resolve();}};
+                const abort=()=>{cleanup();reject(failure('cancelled'));};
+                const cleanup=()=>{listeners.delete(change);signal?.removeEventListener('abort',abort);};
+                listeners.add(change);signal?.addEventListener('abort',abort,{once:true});
+            });
+        };
+        this.claimOwner=()=>{if(!channel)return;localPhase='connecting';announce(localPhase);notify();};
+        this.releaseOwner=()=>{if(localPhase==='idle')return;post({type:'telegram-session-released',owner:id});localPhase='idle';remoteActions=null;notify();};
+        this.setRemoteActions=actions=>{remoteActions=actions;};
+        this.isRemote=()=>remoteOwner!==null&&remotePhase==='connected'&&!client;
+        this.joinConnection=async()=>{
+            if(!this.isRemote())throw failure('unavailable');
+            const identity=await this.readIdentity();
+            const owner=remoteOwner;
+            const control=action=>requestRemote(owner,'telegram-session-control',action,[],action==='logout');
+            return Object.freeze({remote:true,user:{id:identity.id,firstName:identity.name,username:identity.username},
+                close:()=>control('close'),logout:()=>control('logout')});
+        };
+        this.closeCoordination=()=>{this.releaseOwner();channel?.close();};
+        post({type:'telegram-session-discover',requester:id,requestId:crypto.randomUUID()});
+
+        this.isReady = () => client !== undefined || remoteOwner!==null&&remotePhase==='connected';
         /** @param {Pde_Desk_Telegram_Client} value */
         this.attach = value => {
             if (client || !value || typeof value.getMe !== 'function') throw failure('unavailable');
-            client = value; revision += 1; port = undefined; cursors.clear();
+            client = value; revision += 1; port = undefined; cursors.clear();localPhase='connected';announce(localPhase);notify();
         };
         this.detach = () => {
-            if (!client) return;
-            client = undefined; port = undefined; cursors.clear(); revision += 1;
+            if (!client) {this.releaseOwner();return;}
+            client = undefined; port = undefined; cursors.clear(); revision += 1;this.releaseOwner();
         };
         this.getMtcutePort = () => {
             if (!client) throw failure('unavailable');
@@ -54,9 +147,11 @@ export default class Session {
                 throw failure('unknown_outcome');
             }
         };
-        this.readIdentity = () => read(() => this.getMtcutePort().getIdentity());
-        this.readPeer = peerId => read(async () => ({peer:await this.getMtcutePort().resolvePeer(peerId)}));
-        this.findPeers = (query,limit=20) => read(async () => ({items:await this.getMtcutePort().findPeers(query,limit)}));
+        this.readIdentity = () => client ? read(() => this.getMtcutePort().getIdentity()) : requestRemote(remoteOwner,'telegram-session-call','readIdentity',[]);
+        this.readPeer = peerId => client ? read(async () => ({peer:await this.getMtcutePort().resolvePeer(peerId)}))
+            : requestRemote(remoteOwner,'telegram-session-call','readPeer',[peerId]);
+        this.findPeers = (query,limit=20) => client ? read(async () => ({items:await this.getMtcutePort().findPeers(query,limit)}))
+            : requestRemote(remoteOwner,'telegram-session-call','findPeers',[query,limit]);
 
         /** @param {string|undefined} cursor @param {string} operation @param {string} binding */
         const consumeCursor = async (cursor,operation,binding) => {
@@ -79,7 +174,8 @@ export default class Session {
             cursors.set(cursor,{offset,operation,binding,revision:started,accountId,expiresAt:Date.now()+15*60_000});
             return cursor;
         };
-        this.readDialogs = (limit=20,cursor,unreadOnly=false) => read(async () => {
+        this.readDialogs = (limit=20,cursor,unreadOnly=false) => !client
+            ? requestRemote(remoteOwner,'telegram-session-call','readDialogs',[limit,cursor,unreadOnly]) : read(async () => {
             const binding = JSON.stringify({limit,unreadOnly});
             const started = revision;
             const offset = await consumeCursor(cursor,'list_dialogs',binding);
@@ -88,7 +184,8 @@ export default class Session {
             const items = unreadOnly ? page.items.filter(item => item.unreadCount !== null && item.unreadCount > 0) : page.items;
             return {items,nextCursor:makeCursor(page.nextOffset,'list_dialogs',binding,started,account.id)};
         });
-        this.readMessages = (peerId,limit=20,cursor) => read(async () => {
+        this.readMessages = (peerId,limit=20,cursor) => !client
+            ? requestRemote(remoteOwner,'telegram-session-call','readMessages',[peerId,limit,cursor]) : read(async () => {
             const binding = JSON.stringify({peerId,limit});
             const started = revision;
             const offset = await consumeCursor(cursor,'list_messages',binding);
@@ -96,8 +193,10 @@ export default class Session {
             const page = await this.getMtcutePort().listMessages(peerId,limit,offset);
             return {items:page.items,nextCursor:makeCursor(page.nextOffset,'list_messages',binding,started,account.id)};
         });
-        this.readMessagesById = (peerId,messageIds) => read(async () => ({items:await this.getMtcutePort().getMessages(peerId,messageIds)}));
-        this.searchMessages = (query,peerId,limit=20,cursor) => read(async () => {
+        this.readMessagesById = (peerId,messageIds) => client ? read(async () => ({items:await this.getMtcutePort().getMessages(peerId,messageIds)}))
+            : requestRemote(remoteOwner,'telegram-session-call','readMessagesById',[peerId,messageIds]);
+        this.searchMessages = (query,peerId,limit=20,cursor) => !client
+            ? requestRemote(remoteOwner,'telegram-session-call','searchMessages',[query,peerId,limit,cursor]) : read(async () => {
             const binding = JSON.stringify({query,peerId:peerId ?? null,limit});
             const started = revision;
             const offset = await consumeCursor(cursor,'search_messages',binding);
@@ -105,9 +204,13 @@ export default class Session {
             const page = await this.getMtcutePort().searchMessages(query,peerId,limit,offset);
             return {items:page.items,nextCursor:makeCursor(page.nextOffset,'search_messages',binding,started,account.id)};
         });
-        this.sendText = (peerId,text,replyToMessageId) => effect(async () => ({message:await this.getMtcutePort().sendText(peerId,text,replyToMessageId)}));
-        this.editMessage = (peerId,messageId,text) => effect(async () => ({message:await this.getMtcutePort().editMessage(peerId,messageId,text)}));
-        this.forwardMessages = (sourcePeerId,messageIds,targetPeerId) => effect(async () => ({messages:await this.getMtcutePort().forwardMessages(sourcePeerId,messageIds,targetPeerId)}));
-        this.markRead = (peerId,throughMessageId) => effect(() => this.getMtcutePort().markRead(peerId,throughMessageId));
+        this.sendText = (peerId,text,replyToMessageId) => client ? effect(async () => ({message:await this.getMtcutePort().sendText(peerId,text,replyToMessageId)}))
+            : requestRemote(remoteOwner,'telegram-session-call','sendText',[peerId,text,replyToMessageId],true);
+        this.editMessage = (peerId,messageId,text) => client ? effect(async () => ({message:await this.getMtcutePort().editMessage(peerId,messageId,text)}))
+            : requestRemote(remoteOwner,'telegram-session-call','editMessage',[peerId,messageId,text],true);
+        this.forwardMessages = (sourcePeerId,messageIds,targetPeerId) => client ? effect(async () => ({messages:await this.getMtcutePort().forwardMessages(sourcePeerId,messageIds,targetPeerId)}))
+            : requestRemote(remoteOwner,'telegram-session-call','forwardMessages',[sourcePeerId,messageIds,targetPeerId],true);
+        this.markRead = (peerId,throughMessageId) => client ? effect(() => this.getMtcutePort().markRead(peerId,throughMessageId))
+            : requestRemote(remoteOwner,'telegram-session-call','markRead',[peerId,throughMessageId],true);
     }
 }
