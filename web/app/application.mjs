@@ -367,7 +367,8 @@ export const presentation = {mount({document, container, capabilities, route:ini
                     remove.disabled = true;
                     officeInspectionStatus.textContent = `Revoking Office ${item.office} from this Desk…`;
                     try {
-                        const result = await capabilities.removeOfficeAttachment({office:item.office});
+                        const result = await capabilities.removeOfficeAttachment({office:item.office,relationshipRevision:item.relationshipRevision,
+                            origin:item.origin,publicJwk:item.publicKey});
                         officeInspectionStatus.textContent = result.status === 'removed'
                             ? 'Office attachment was revoked locally.' : 'Office attachment revocation was cancelled.';
                     } catch (error) {
