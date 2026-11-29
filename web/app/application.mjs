@@ -295,6 +295,13 @@ export const presentation = {mount({document, container, capabilities, route:ini
         } catch (error) {trustResult.textContent = `Gate key could not be approved: ${error instanceof Error ? error.message : String(error)}`;}
     });
 
+    const gateInspection=document.createElement('section');
+    gateInspection.className='telegram-gate-identities';
+    const gateInspectionHeading=document.createElement('h4');gateInspectionHeading.textContent='Gate identities trusted by this Desk';
+    const gateInspectionStatus=document.createElement('p');gateInspectionStatus.setAttribute('role','status');
+    const gateIdentityList=document.createElement('ul');
+    gateInspection.append(gateInspectionHeading,gateInspectionStatus,gateIdentityList);
+
     const resetInstruction = document.createElement('p');
     resetInstruction.textContent = 'Presentation channel reset is available only in an eligible embedded context. After reset, choose Renew in Office; Desk identity, trust and Policies remain unchanged.';
     const renewPresentation = document.createElement('button');
@@ -314,7 +321,7 @@ export const presentation = {mount({document, container, capabilities, route:ini
             : 'The Presentation channel could not be reset in this context.';
         renderSettings();
     });
-    controls.append(gateLabel, trustGate, trustAvailability, trustResult, resetInstruction, renewPresentation, resetAvailability, resetResult);
+    controls.append(gateLabel, trustGate, trustAvailability, trustResult, gateInspection, resetInstruction, renewPresentation, resetAvailability, resetResult);
     advanced.append(advancedSummary, advancedIntro, contextNote, controls);
 
     const diagnostics = document.createElement('details');
@@ -334,6 +341,24 @@ export const presentation = {mount({document, container, capabilities, route:ini
         trustGate.disabled = !availability.trust.available;
         trustAvailability.textContent = availability.trust.reason;
         trustAvailability.hidden = availability.trust.available;
+        gateIdentityList.replaceChildren();
+        if(model.status==='available'&&Array.isArray(model.trustedGates)) {
+            gateInspectionStatus.textContent=model.trustedGates.length?'These Gate public identities are stored by the active Desk Runtime Owner.':'No trusted Gate identities are stored in this Desk installation.';
+            for(const item of model.trustedGates) {
+                const row=document.createElement('li'),identity=document.createElement('p'),key=document.createElement('details'),summary=document.createElement('summary'),publicKey=document.createElement('pre'),remove=document.createElement('button');
+                identity.textContent=`${item.origin} · fingerprint ${item.fingerprint}`;
+                summary.textContent='Inspect public key';publicKey.textContent=JSON.stringify(item.publicKey,null,2);key.append(summary,publicKey);
+                remove.type='button';remove.textContent='Remove Gate trust';remove.disabled=!availability.trust.available;
+                remove.addEventListener('click',async()=>{
+                    remove.disabled=true;gateInspectionStatus.textContent=`Removing Gate ${item.id} from this Desk…`;
+                    try {const result=await capabilities.removeGateTrust({gate:item.id});
+                        gateInspectionStatus.textContent=result.status==='removed'?'Gate trust was removed locally.':'Gate trust removal was cancelled.';
+                    } catch(error) {gateInspectionStatus.textContent=`Gate trust could not be removed: ${error instanceof Error?error.message:String(error)}`;}
+                    renderSettings();
+                });
+                row.append(identity,key,remove);gateIdentityList.append(row);
+            }
+        } else gateInspectionStatus.textContent='Gate identity inspection is unavailable because the active Desk Runtime Owner could not be read.';
         pdeResetButton.disabled = !availability.trust.available;
         if (!availability.trust.available) pdeResetStatus.textContent = availability.trust.reason;
         renewPresentation.disabled = !availability.reset.available;
