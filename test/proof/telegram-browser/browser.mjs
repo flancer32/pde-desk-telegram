@@ -71,10 +71,14 @@ try {
         {context:{deskId:'desk:synthetic',gate:'gate:synthetic',account:'account:synthetic',consumer:'consumer:second',office:'office:synthetic',desk:'telegram'},
             officeLabel:'Synthetic Office',enrollmentStatus:'enrolled',gateOAuthStatus:'unknown',policy:['get_me']},
     ];
+    const officeRevokes = [];
     const desk = {
         deskId:'desk:synthetic',publicJwk:null,
-        snapshot:() => ({attachments:[{office:'office:synthetic',desk:'desk:synthetic',label:'Synthetic Office'}],gates:[],
+        snapshot:() => ({attachments:[{office:'office:synthetic',desk:'desk:synthetic',label:'Synthetic Office',officePublicJwk:{kty:'OKP',crv:'Ed25519',x:'office-key'}}],
+            gates:[{gate:'gate:synthetic',publicJwk:{kty:'OKP',crv:'Ed25519',x:'gate-key'}}],gateOrigins:[{origin:'https://gate.example',gate:'gate:synthetic'}],
             consumers:records.map(record => ({...record,removed:false}))}),
+        async detach(office) {officeRevokes.push(office);},
+        async removeGate() {},
         listConsumerPolicies:() => records.map(record => ({...record,context:{...record.context},policy:[...record.policy]})),
         async updateConsumerPolicy(context,expected,codes) {
             const selected = records.find(record => record.context.consumer === context.consumer);
@@ -98,6 +102,11 @@ try {
         throw Error('Policy editor did not show the complete catalog and Telegram consequences');
     if (!section.textContent.includes('Effect: sends a Telegram message')) throw Error('Effect consequences are not visible');
     if (!ownerDocument.body.textContent.includes('If no enrollment is listed')) throw Error('Gate enrollment guidance is missing');
+    if (!ownerDocument.body.textContent.includes('Office identities attached to this Desk') ||
+        !ownerDocument.body.textContent.includes('Inspect Office public key') ||
+        !ownerDocument.body.textContent.includes('Gate identities trusted by this Desk') ||
+        !ownerDocument.body.textContent.includes('Inspect Gate public key'))
+        throw Error('Telegram Settings did not expose complete Office and Gate identity inspection');
     if (!selects.find(input => input.value === 'get_me')?.checked || selects.find(input => input.value === 'send_text')?.checked)
         throw Error('The first enrollment did not start with its saved get_me-only Policy');
 

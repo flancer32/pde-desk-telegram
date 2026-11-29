@@ -213,6 +213,13 @@ export const presentation = {mount({document, container, capabilities, route:ini
     connectionsRefresh.type = 'button';
     connectionsRefresh.textContent = 'Refresh local information';
     connectionsSection.append(connectionsHeading, connectionsText, connectionsRefresh);
+    const officeInspection = document.createElement('section');
+    const officeInspectionHeading = document.createElement('h4');
+    officeInspectionHeading.textContent = 'Office identities attached to this Desk';
+    const officeInspectionStatus = document.createElement('p');
+    officeInspectionStatus.setAttribute('role', 'status');
+    const officeIdentityList = document.createElement('ul');
+    officeInspection.append(officeInspectionHeading, officeInspectionStatus, officeIdentityList);
     const policiesSection = document.createElement('section');
     const policiesHeading = document.createElement('h3');
     policiesHeading.textContent = 'Access Policies';
@@ -331,7 +338,7 @@ export const presentation = {mount({document, container, capabilities, route:ini
     const installationDiagnostics = document.createElement('pre');
     diagnostics.append(diagnosticsSummary, installationDiagnostics);
     advanced.append(diagnostics);
-    settingsPage.replaceChildren(settingsHeading, resourceSection, connectionsSection, policiesSection, pdeResetSection, advanced);
+    settingsPage.replaceChildren(settingsHeading, resourceSection, connectionsSection, officeInspection, policiesSection, pdeResetSection, advanced);
 
     function renderSettings() {
         let model;
@@ -342,6 +349,35 @@ export const presentation = {mount({document, container, capabilities, route:ini
         trustAvailability.textContent = availability.trust.reason;
         trustAvailability.hidden = availability.trust.available;
         gateIdentityList.replaceChildren();
+        officeIdentityList.replaceChildren();
+        if (model.status === 'available' && Array.isArray(model.attachments)) {
+            officeInspectionStatus.textContent = model.attachments.length
+                ? 'These Office identities and public keys are stored by the active Desk Runtime Owner. They do not prove a live channel.'
+                : 'No Office identities are attached to this Desk.';
+            for (const item of model.attachments) {
+                const row = document.createElement('li'), identity = document.createElement('p'), key = document.createElement('details'),
+                    summary = document.createElement('summary'), publicKey = document.createElement('pre'), remove = document.createElement('button');
+                identity.textContent = `Office ${item.office} · origin ${item.origin || 'not recorded by Desk'} · Desk route ${item.desk || 'unavailable'} · ${item.label || 'Unnamed Office'}`;
+                summary.textContent = 'Inspect Office public key';
+                publicKey.textContent = JSON.stringify(item.publicKey, null, 2);
+                key.append(summary, publicKey);
+                remove.type = 'button'; remove.textContent = 'Revoke Office attachment';
+                remove.disabled = !availability.policy.available || typeof capabilities.removeOfficeAttachment !== 'function';
+                remove.addEventListener('click', async() => {
+                    remove.disabled = true;
+                    officeInspectionStatus.textContent = `Revoking Office ${item.office} from this Desk…`;
+                    try {
+                        const result = await capabilities.removeOfficeAttachment({office:item.office});
+                        officeInspectionStatus.textContent = result.status === 'removed'
+                            ? 'Office attachment was revoked locally.' : 'Office attachment revocation was cancelled.';
+                    } catch (error) {
+                        officeInspectionStatus.textContent = `Office attachment could not be revoked: ${error instanceof Error ? error.message : String(error)}`;
+                    }
+                    renderSettings();
+                });
+                row.append(identity, key, remove); officeIdentityList.append(row);
+            }
+        } else officeInspectionStatus.textContent = 'Office identity inspection is unavailable because the active Desk Runtime Owner could not be read.';
         if(model.status==='available'&&Array.isArray(model.trustedGates)) {
             gateInspectionStatus.textContent=model.trustedGates.length?'These Gate public identities are stored by the active Desk Runtime Owner.':'No trusted Gate identities are stored in this Desk installation.';
             for(const item of model.trustedGates) {
