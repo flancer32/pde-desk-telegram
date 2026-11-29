@@ -44,6 +44,7 @@ test('Desk CLI plugin configures the TeqFW Web pipeline for web:start', async t 
     assert.equal(markup, rendered.content);
     assert.match(markup, /"@mtcute\/web":"\/own\/vendor\/Mtcute\.mjs"/);
     assert.match(page.headers.get('content-security-policy'), /script-src.*sha256-/);
+    assert.match(page.headers.get('content-security-policy'), /(?:^|;\s*)worker-src 'self'(?:;|$)/);
     assert.match(page.headers.get('content-security-policy'), /connect-src 'self' wss:\/\/pluto\.web\.telegram\.org/);
 
     const deskEntry = await fetch(`${origin}/pde/desk/desk-entry.mjs`);

@@ -126,7 +126,7 @@ export default class Plugin {
                     response.setHeader('Cache-Control', 'no-store');
                     response.setHeader('X-Content-Type-Options', 'nosniff');
                     response.setHeader('Referrer-Policy', 'origin');
-                    response.setHeader('Content-Security-Policy', `default-src 'none'; script-src 'self' 'wasm-unsafe-eval' ${hashes}; style-src 'self'; img-src 'self'; manifest-src 'self'; connect-src 'self' ${socketOrigins}; frame-ancestors ${trustedOfficeOrigins.join(' ') || "'none'"}; base-uri 'none'; form-action 'none'`);
+                    response.setHeader('Content-Security-Policy', `default-src 'none'; script-src 'self' 'wasm-unsafe-eval' ${hashes}; worker-src 'self'; style-src 'self'; img-src 'self'; manifest-src 'self'; connect-src 'self' ${socketOrigins}; frame-ancestors ${trustedOfficeOrigins.join(' ') || "'none'"}; base-uri 'none'; form-action 'none'`);
                     if (request.headers.host !== localHost || !['GET', 'HEAD'].includes(request.method)) {
                         response.writeHead(403);
                         response.end();
