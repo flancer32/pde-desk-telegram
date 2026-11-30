@@ -76,7 +76,7 @@
   },
   "dependencies": {
     "@flancer32/pde-desk-api": "github:flancer32/pde-desk-api",
-    "@flancer32/pde-desk-app-web": "github:flancer32/pde-desk-app-web#ee0e08305e3631fb0b466d5a0a5a8b54ffbad6bc",
+    "@flancer32/pde-desk-app-web": "github:flancer32/pde-desk-app-web",
     "@flancer32/teq-cms": "^0.10.1",
     "@flancer32/teq-tmpl": "^0.6.1",
     "@mtcute/web": "0.32.3",
