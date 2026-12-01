@@ -136,7 +136,7 @@ export const presentation = {mount({document, container, capabilities, route:ini
     for (const text of [
         'Copy the Desk address above.',
         'Open Office → Resources and Desks → Add Desk, paste the address and review the proposed attachment.',
-        'Complete the identity and trust approvals shown in Office and Telegram.',
+        'Adding Desk starts the authenticated Office–Desk connection. Gate trust and Consumer access remain separate.',
     ]) {
         const item = document.createElement('li'); item.textContent = text; officeSteps.append(item);
     }
@@ -157,7 +157,7 @@ export const presentation = {mount({document, container, capabilities, route:ini
     trustSection.className = 'telegram-connect-secondary';
     const trustHeading = document.createElement('h3'); trustHeading.textContent = 'Gate Trust';
     const trustText = document.createElement('p');
-    trustText.textContent = 'Office attachment does not establish trust in a Gate. After attaching Telegram, use the existing Gate Trust view launched from Office to review and approve a Gate identity. Local Gate-key administration remains in Settings. A saved Gate record does not show current connectivity.';
+    trustText.textContent = 'Adding Telegram authenticates the Desk installation and records the Office–Desk relationship. Gate trust is managed separately in Desk Settings; a saved Gate record does not show current connectivity.';
     trustSection.append(trustHeading, trustText);
 
     const consumerSection = document.createElement('section');
@@ -270,7 +270,7 @@ export const presentation = {mount({document, container, capabilities, route:ini
     const advancedSummary = document.createElement('summary');
     advancedSummary.textContent = 'Advanced administration';
     const advancedIntro = document.createElement('p');
-    advancedIntro.textContent = 'Gate-key approval requires this document to own a standalone Desk Runtime. Access Policies are managed in the section above by the active Desk Runtime Owner, including when that owner is embedded in Office.';
+    advancedIntro.textContent = 'Gate-key approval is a separate local action. Access Policies and installation records are managed by the Desk Runtime shared by this browser installation.';
     const contextNote = document.createElement('p');
     contextNote.textContent = 'An embedded Desk and a standalone Desk may use different storage partitions and installations. Opening another tab does not establish that it reaches the same installation.';
     const controls = document.createElement('div');
@@ -309,26 +309,7 @@ export const presentation = {mount({document, container, capabilities, route:ini
     const gateIdentityList=document.createElement('ul');
     gateInspection.append(gateInspectionHeading,gateInspectionStatus,gateIdentityList);
 
-    const resetInstruction = document.createElement('p');
-    resetInstruction.textContent = 'Presentation channel reset is available only in an eligible embedded context. After reset, choose Renew in Office; Desk identity, trust and Policies remain unchanged.';
-    const renewPresentation = document.createElement('button');
-    renewPresentation.type = 'button';
-    renewPresentation.textContent = 'Reset Office presentation channel';
-    renewPresentation.disabled = true;
-    const resetAvailability = document.createElement('p');
-    resetAvailability.id = 'telegram-reset-availability';
-    resetAvailability.setAttribute('role', 'status');
-    resetAvailability.textContent = 'Desk initialization has not completed.';
-    renewPresentation.setAttribute('aria-describedby', resetAvailability.id);
-    const resetResult = document.createElement('p');
-    resetResult.setAttribute('role', 'status');
-    renewPresentation.addEventListener('click', () => {
-        resetResult.textContent = capabilities.resetPresentationChannel()
-            ? 'Presentation channel reset. Choose Renew in Office to rediscover; Desk services and installation remain running.'
-            : 'The Presentation channel could not be reset in this context.';
-        renderSettings();
-    });
-    controls.append(gateLabel, trustGate, trustAvailability, trustResult, gateInspection, resetInstruction, renewPresentation, resetAvailability, resetResult);
+    controls.append(gateLabel, trustGate, trustAvailability, trustResult, gateInspection);
     advanced.append(advancedSummary, advancedIntro, contextNote, controls);
 
     const diagnostics = document.createElement('details');
@@ -378,7 +359,7 @@ export const presentation = {mount({document, container, capabilities, route:ini
                 });
                 row.append(identity, key, remove); officeIdentityList.append(row);
             }
-        } else officeInspectionStatus.textContent = 'Office identity inspection is unavailable because the active Desk Runtime Owner could not be read.';
+        } else officeInspectionStatus.textContent = 'Office identity inspection is unavailable because the Desk Runtime could not be reached.';
         if(model.status==='available'&&Array.isArray(model.trustedGates)) {
             gateInspectionStatus.textContent=model.trustedGates.length?'These Gate public identities are stored by the active Desk Runtime Owner.':'No trusted Gate identities are stored in this Desk installation.';
             for(const item of model.trustedGates) {
@@ -395,12 +376,9 @@ export const presentation = {mount({document, container, capabilities, route:ini
                 });
                 row.append(identity,key,remove);gateIdentityList.append(row);
             }
-        } else gateInspectionStatus.textContent='Gate identity inspection is unavailable because the active Desk Runtime Owner could not be read.';
+        } else gateInspectionStatus.textContent='Gate identity inspection is unavailable because the Desk Runtime could not be reached.';
         pdeResetButton.disabled = !availability.trust.available;
         if (!availability.trust.available) pdeResetStatus.textContent = availability.trust.reason;
-        renewPresentation.disabled = !availability.reset.available;
-        resetAvailability.textContent = availability.reset.reason;
-        resetAvailability.hidden = availability.reset.available;
         if (availability.policy.available) {
             policyNotice.textContent = '';
             if (!policyEditor) {
@@ -419,24 +397,24 @@ export const presentation = {mount({document, container, capabilities, route:ini
                         mark_read:'Effect: marks the selected peer history as read through the chosen message.',
                     }});
                     void policyEditor.ready.catch(() => {
-                        policyNotice.textContent = 'Access Policy records could not be read from this Desk Runtime Owner.';
+                        policyNotice.textContent = 'Access Policy records could not be read from the Desk Runtime.';
                     });
                 } catch {
-                    policyNotice.textContent = 'Access Policy administration is unavailable because this document is not the active Desk Runtime Owner.';
+                    policyNotice.textContent = 'Access Policy administration is unavailable because the Desk Runtime could not be reached.';
                 }
             } else {
                 void policyEditor.refresh().catch(() => {
-                    policyNotice.textContent = 'Access Policy records could not be refreshed from this Desk Runtime Owner.';
+                    policyNotice.textContent = 'Access Policy records could not be refreshed from the Desk Runtime.';
                 });
             }
         } else {
             policyNotice.textContent = model.status === 'another-runtime-owner'
-                ? 'This document is not the active Desk Runtime Owner and cannot inspect or edit its Access Policies. Return to the Office document that owns this Desk.'
+                ? 'Access Policy administration is unavailable because the Desk Runtime could not be reached.'
                 : model.status === 'initialization-failed'
                     ? 'Desk initialization failed; Access Policies are unavailable.'
                     : model.status === 'initializing'
                         ? 'Access Policies will be available after Desk Runtime initialization completes.'
-                        : 'Access Policies are unavailable in this document because the active Desk Runtime Owner could not be reached.';
+                        : 'Access Policies are unavailable because the Desk Runtime could not be reached.';
             if (policyEditor) void policyEditor.refresh();
         }
         policiesHeading.hidden = Boolean(policyEditor);
@@ -553,7 +531,7 @@ export const presentation = {mount({document, container, capabilities, route:ini
             const officeLine = document.createElement('p');
             officeLine.textContent = model.attachments.length
                 ? `Office attachments saved locally: ${model.attachments.map(item => `${item.label} (${item.desk})`).join(', ')}. Saved records do not confirm a current connection.`
-                : 'No Office attachment is saved locally. To connect Telegram, add this Desk in PDE Office and approve its request here.';
+                : 'No Office attachment is saved locally. To connect Telegram, add this Desk in PDE Office.';
             const gateLine = document.createElement('p');
             gateLine.textContent = model.trustedGates.length
                 ? `${model.trustedGates.length} trusted Gate record${model.trustedGates.length === 1 ? '' : 's'} saved locally. This does not confirm Gate connectivity.`
@@ -723,7 +701,7 @@ export const presentation = {mount({document, container, capabilities, route:ini
     const nextHeading = document.createElement('h3');
     nextHeading.textContent = 'Get started';
     const next = document.createElement('p');
-    next.textContent = 'Open Dashboard to explore Telegram. PDE Office is where you manage the apps you connect. To connect Telegram, add this Desk in Office and approve the request here. Giving an AI service permission to use Telegram is a separate step.';
+    next.textContent = 'Open Dashboard to explore Telegram. PDE Office is where you manage the apps you connect. To connect Telegram, add this Desk in Office. Giving an AI service permission to use Telegram is a separate step.';
     const dashboardLink = document.createElement('a');
     dashboardLink.href = '/pde/dashboard';
     dashboardLink.dataset.deskRoute = '/pde/dashboard';
