@@ -2,6 +2,8 @@
 
 Telegram Desk is a standalone PDE v3 Browser Desk using `@mtcute/web`. It provides a browser-owned Telegram Resource and the standard About, Dashboard, Connect, Settings and Monitor routes. It initializes without Telegram credentials, Office attachment or Gate connectivity. Historical implementations remain on branches `v0.x`, `v1` and `v2`.
 
+Telegram Desk follows your browser or system light/dark appearance and updates automatically when that preference changes.
+
 With Node.js 24 and dependencies installed, copy `.env.example` to `.env`, then run `npm start`; this invokes the TeqFW Web `web:start` command. The example configures the local listener at `http://127.0.0.2:4060`, selects Nunjucks through the TeqCMS engine adapter, and leaves trusted Office origins empty. Set `PDE_DESK_TELEGRAM__TRUSTED_OFFICE_ORIGINS` to a JSON array of exact HTTPS origins when embedding the Desk in a trusted Office. Run `npm test` and `npm run typecheck` for local checks. The server uses the prebuilt browser bundle. In a source checkout, run `npm run build:web` when rebuilding it; `npm pack` rebuilds the package artifact. A secure browser context is needed for the Telegram client and browser facilities.
 
 Settings includes **Reset PDE data (keep Telegram data)**. From the standalone Desk Runtime Owner, this deletes the current and obsolete Desk installation databases and reloads with a new Desk identity. Office relationships, Gate trust, Consumer Access and Policies must be established again. Telegram application settings and the mtcute session are stored separately and are preserved. The existing **Remove local Telegram data** action has the opposite scope: it clears Telegram preferences and mtcute data without resetting the Desk installation.
