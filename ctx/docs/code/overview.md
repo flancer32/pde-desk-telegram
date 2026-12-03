@@ -1,7 +1,7 @@
 # Implementation Context
 
 - Path: `ctx/docs/code/overview.md`
-- Changed: `20261125`
+- Changed: `20261203`
 
 The browser application implements the [v3 Resource contract](../architecture/migration/v3-resource-contract.md). Consult source and verification reports for exact behavior and evidence limits. [Resource integration](../architecture/migration/v3-baseline.md) defines the current shared and Resource boundaries.
 
@@ -22,3 +22,9 @@ Prefer directory-based static sources over application-maintained URL-to-file in
 Keep setup credentials, provider objects and raw failures out of Definitions, results and diagnostics. Preserve separate disconnect, restoration intent, logout, Resource storage removal and Desk detachment semantics. For a dispatched send, an ambiguous acknowledgment must remain an unknown outcome; do not introduce automatic resend, durable queue or replay. Consult [testing](testing.md) for focused evidence and its limits.
 
 Telegram login defaults to the public `signInQr` flow and its documented callbacks. Do not intercept private mtcute client methods for diagnostics. Report QR failures with the current public-flow phase and bounded error category/class; QR failure feedback must offer a retry or phone login after the rendered canvas is cleared.
+
+## Diagnostic applicability
+
+Use the shared Desk host composition. Record safe Session owner coordination, initialization and restoration transitions, attempts and known or unknown failures, and provider execution outcomes without credentials, authorization input, messages or private Resource data. Verify get_me after Echo and investigate instability from collected evidence.
+
+Follow the [first-party diagnostic strategy](https://github.com/flancer32/pde-skill/blob/main/ctx/docs/code/teqfw.md#diagnostic-logging) and [diagnostic acceptance](https://github.com/flancer32/pde-skill/blob/main/ctx/docs/code/verification-and-compatibility.md#distributed-diagnostic-acceptance); these define accepted targets, not proof of implementation.
