@@ -51,6 +51,9 @@ test('Desk CLI plugin configures the TeqFW Web pipeline for web:start', async t 
         if (route === '/pde/about') {markup = body; pdePage = page;}
     }
     assert.match(markup, /"@mtcute\/web":"\/own\/vendor\/Mtcute\.mjs"/);
+    assert.match(markup, /<template id="pde-pages-template">/);
+    for (const route of ['/pde/about', '/pde/dashboard', '/pde/connect', '/pde/settings', '/pde/monitor'])
+        assert.match(markup, new RegExp(`<section[^>]*data-pde-page="${route}"`), route);
     assert.match(pdePage.headers.get('content-security-policy'), /script-src.*sha256-/);
     assert.match(pdePage.headers.get('content-security-policy'), /(?:^|;\s*)worker-src 'self'(?:;|$)/);
     assert.match(pdePage.headers.get('content-security-policy'), /connect-src 'self' wss:\/\/pluto\.web\.telegram\.org/);
