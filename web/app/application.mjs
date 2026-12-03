@@ -288,6 +288,7 @@ export const presentation = {mount({document, container, capabilities, route:ini
         } catch (error) {
             pdeResetButton.disabled = false;
             pdeResetStatus.textContent = `PDE data could not be reset: ${error instanceof Error ? error.message : String(error)}. Reload the Desk before retrying.`;
+            appendTroubleshooting(pdeResetStatus);
         }
     });
     pdeResetSection.append(pdeResetHeading, pdeResetDescription, pdeResetButton, pdeResetStatus);
@@ -326,7 +327,10 @@ export const presentation = {mount({document, container, capabilities, route:ini
             const result = await capabilities.approveGateKey({publicJwk});
             trustResult.textContent = result.status === 'approved' ? 'Gate key approved locally.' : 'Gate approval cancelled.';
             renderSettings();
-        } catch (error) {trustResult.textContent = `Gate key could not be approved: ${error instanceof Error ? error.message : String(error)}`;}
+        } catch (error) {
+            trustResult.textContent = `Gate key could not be approved: ${error instanceof Error ? error.message : String(error)}`;
+            appendTroubleshooting(trustResult);
+        }
     });
 
     const gateInspection=document.createElement('section');
@@ -347,6 +351,14 @@ export const presentation = {mount({document, container, capabilities, route:ini
     diagnostics.append(diagnosticsSummary, installationDiagnostics);
     advanced.append(diagnostics);
     settingsPage.replaceChildren(settingsHeading, settingsHelp, resourceSection, connectionsSection, officeInspection, policiesSection, pdeResetSection, advanced);
+
+    function appendTroubleshooting(container) {
+        if (container.querySelector?.('a[href="/help/troubleshooting"]')) return;
+        const link = document.createElement('a');
+        link.href = '/help/troubleshooting';
+        link.textContent = ' Read Troubleshooting';
+        container.append(link);
+    }
 
     function renderSettings() {
         let model;
@@ -381,12 +393,16 @@ export const presentation = {mount({document, container, capabilities, route:ini
                             ? 'Office attachment was revoked locally.' : 'Office attachment revocation was cancelled.';
                     } catch (error) {
                         officeInspectionStatus.textContent = `Office attachment could not be revoked: ${error instanceof Error ? error.message : String(error)}`;
+                        appendTroubleshooting(officeInspectionStatus);
                     }
                     renderSettings();
                 });
                 row.append(identity, key, remove); officeIdentityList.append(row);
             }
-        } else officeInspectionStatus.textContent = 'Office identity inspection is unavailable because the Desk Runtime could not be reached.';
+        } else {
+            officeInspectionStatus.textContent = 'Office identity inspection is unavailable because the Desk Runtime could not be reached.';
+            appendTroubleshooting(officeInspectionStatus);
+        }
         if(model.status==='available'&&Array.isArray(model.trustedGates)) {
             gateInspectionStatus.textContent=model.trustedGates.length?'These Gate public identities are stored by the active Desk Runtime Owner.':'No trusted Gate identities are stored in this Desk installation.';
             for(const item of model.trustedGates) {
@@ -398,12 +414,18 @@ export const presentation = {mount({document, container, capabilities, route:ini
                     remove.disabled=true;gateInspectionStatus.textContent=`Removing Gate ${item.id} from this Desk…`;
                     try {const result=await capabilities.removeGateTrust({gate:item.id});
                         gateInspectionStatus.textContent=result.status==='removed'?'Gate trust was removed locally.':'Gate trust removal was cancelled.';
-                    } catch(error) {gateInspectionStatus.textContent=`Gate trust could not be removed: ${error instanceof Error?error.message:String(error)}`;}
+                    } catch(error) {
+                        gateInspectionStatus.textContent=`Gate trust could not be removed: ${error instanceof Error?error.message:String(error)}`;
+                        appendTroubleshooting(gateInspectionStatus);
+                    }
                     renderSettings();
                 });
                 row.append(identity,key,remove);gateIdentityList.append(row);
             }
-        } else gateInspectionStatus.textContent='Gate identity inspection is unavailable because the Desk Runtime could not be reached.';
+        } else {
+            gateInspectionStatus.textContent='Gate identity inspection is unavailable because the Desk Runtime could not be reached.';
+            appendTroubleshooting(gateInspectionStatus);
+        }
         pdeResetButton.disabled = !availability.trust.available;
         if (!availability.trust.available) pdeResetStatus.textContent = availability.trust.reason;
         if (availability.policy.available) {
@@ -425,13 +447,16 @@ export const presentation = {mount({document, container, capabilities, route:ini
                     }});
                     void policyEditor.ready.catch(() => {
                         policyNotice.textContent = 'Access Policy records could not be read from the Desk Runtime.';
+                        appendTroubleshooting(policyNotice);
                     });
                 } catch {
                     policyNotice.textContent = 'Access Policy administration is unavailable because the Desk Runtime could not be reached.';
+                    appendTroubleshooting(policyNotice);
                 }
             } else {
                 void policyEditor.refresh().catch(() => {
                     policyNotice.textContent = 'Access Policy records could not be refreshed from the Desk Runtime.';
+                    appendTroubleshooting(policyNotice);
                 });
             }
         } else {
@@ -442,6 +467,7 @@ export const presentation = {mount({document, container, capabilities, route:ini
                     : model.status === 'initializing'
                         ? 'Access Policies will be available after Desk Runtime initialization completes.'
                         : 'Access Policies are unavailable because the Desk Runtime could not be reached.';
+            appendTroubleshooting(policyNotice);
             if (policyEditor) void policyEditor.refresh();
         }
         policiesHeading.hidden = Boolean(policyEditor);
@@ -451,6 +477,7 @@ export const presentation = {mount({document, container, capabilities, route:ini
                     : model.status === 'initialization-failed' ? 'Telegram could not initialize. Local settings and relationships are unavailable.'
                         : 'Local settings and relationships are unavailable. Refresh to try again.';
             resourceState.textContent = message;
+            appendTroubleshooting(resourceState);
             connectionsText.textContent = message;
             installationDiagnostics.textContent = 'Public installation diagnostics are unavailable.';
             return;
@@ -485,6 +512,7 @@ export const presentation = {mount({document, container, capabilities, route:ini
                 : model.status === 'another-runtime-owner' ? 'Another document owns the Desk Runtime. This page cannot inspect its local state; return to that document to review its information.'
                     : model.status === 'unavailable' ? 'The local Desk summary is unavailable. Retry to read it again.'
                         : 'Telegram is available in this Desk Runtime Owner. This describes local state only; live connectivity is unavailable here.';
+        if (model.status !== 'available') appendTroubleshooting(connectStatus);
         localContent.replaceChildren();
         if (model.status === 'available') {
             const officeInfo = document.createElement('p');
@@ -541,6 +569,7 @@ export const presentation = {mount({document, container, capabilities, route:ini
         else if (model.status === 'unavailable') stateText.textContent = 'The local Desk summary is unavailable.';
         else { available = true; stateText.textContent = 'Telegram is available in this Desk Runtime Owner. This confirms local readiness only, not a live Office or Gate connection.'; }
         dashboardStatus.append(stateHeading, stateText);
+        if (!available) appendTroubleshooting(dashboardStatus);
 
         const card = (headingText, ...children) => {
             const section = document.createElement('section');
@@ -551,7 +580,7 @@ export const presentation = {mount({document, container, capabilities, route:ini
         settingsLink.dataset.deskRoute = '/pde/settings'; settingsLink.textContent = 'Open Telegram Settings';
         if (available) {
             const capability = document.createElement('p');
-            capability.textContent = 'Read Operations expose account data available to Telegram. Four effect Operations change Telegram state. Default Exposition is get_me; other Operations require deliberate Policy configuration. An uncertain effect is never repeated automatically.';
+            capability.textContent = 'Telegram access is controlled by Gate authorization and Access Policies. Review Settings to select Operations.';
             const capabilityCard = card('What Telegram can do', capability, settingsLink);
 
             const relationships = document.createElement('div');
@@ -568,16 +597,7 @@ export const presentation = {mount({document, container, capabilities, route:ini
             relationships.append(officeLine, gateLine, policyLine);
             const relationshipCard = card('Known locally', relationships);
 
-            const operationList = document.createElement('ul');
-            for (const operation of model.operations) {
-                const item = document.createElement('li');
-                item.textContent = `${operation.code}: ${operation.description}`;
-                operationList.append(item);
-            }
-            const unavailable = document.createElement('p');
-            unavailable.textContent = 'Live Sessions, Consumer Access status, and Invocation observations are not available to this Dashboard.';
-            const catalogCard = card('Supported Operations', operationList, unavailable);
-            dashboardSections.append(capabilityCard, relationshipCard, catalogCard);
+            dashboardSections.append(capabilityCard, relationshipCard);
 
             const diagnostics = document.createElement('details');
             const summary = document.createElement('summary'); summary.textContent = 'Technical diagnostics';
@@ -648,6 +668,7 @@ export const presentation = {mount({document, container, capabilities, route:ini
                 ? 'Saved Office attachments, trusted Gates, local Policies and supported Operations are not available in this document.'
                 : 'Saved relationships, local Policy configuration and supported Operations are unavailable until a local summary can be read.';
             monitorSections.append(card('Local information', limitation));
+            appendTroubleshooting(monitorStatus);
             return;
         }
 
@@ -716,19 +737,13 @@ export const presentation = {mount({document, container, capabilities, route:ini
     const heading = document.createElement('h2');
     heading.textContent = 'Telegram access under your control';
     const description = document.createElement('p');
-    description.textContent = 'Telegram Desk is an independently installable Browser Desk for a Telegram account. It remains administrable while Telegram is disconnected.';
+    description.textContent = 'Telegram Desk is an independently installable Browser Desk for Telegram. It remains administrable while Telegram is disconnected.';
     const operationHeading = document.createElement('h3');
-    operationHeading.textContent = 'What Telegram does';
+    operationHeading.textContent = 'Telegram Operations';
     const operation = document.createElement('p');
-    operation.textContent = 'The Resource provides account identity, contact and chat discovery, bounded text history, and plain text sending. Account-wide discovery can reveal chats available to the connected Telegram account. Policies authorize Operation Codes; this version has no chat-level access filter.';
-    const whyHeading = document.createElement('h3');
-    whyHeading.textContent = 'Why it exists';
-    const why = document.createElement('p');
-    why.textContent = 'Telegram shows how an app can make a tool available through PDE while you control how it is connected and who may use it.';
-    const nextHeading = document.createElement('h3');
-    nextHeading.textContent = 'Get started';
-    const next = document.createElement('p');
-    next.textContent = 'Open Dashboard to explore Telegram. PDE Office is where you manage the apps you connect. To connect Telegram, add this Desk in Office. Giving an AI service permission to use Telegram is a separate step.';
+    operation.textContent = 'This Desk currently provides eleven Telegram Operations. Their availability is controlled by Gate authorization and Desk Policy.';
+    const navigationHeading = document.createElement('h3');
+    navigationHeading.textContent = 'Open a page';
     const dashboardLink = document.createElement('a');
     dashboardLink.href = '/pde/dashboard';
     dashboardLink.dataset.deskRoute = '/pde/dashboard';
@@ -736,12 +751,21 @@ export const presentation = {mount({document, container, capabilities, route:ini
     const gettingStartedLink = document.createElement('a');
     gettingStartedLink.href = '/help/getting-started';
     gettingStartedLink.textContent = 'Read Getting started';
+    const connectLink = document.createElement('a');
+    connectLink.href = '/pde/connect';
+    connectLink.dataset.deskRoute = '/pde/connect';
+    connectLink.textContent = 'Open Connect';
+    const settingsLink = document.createElement('a');
+    settingsLink.href = '/pde/settings';
+    settingsLink.dataset.deskRoute = '/pde/settings';
+    settingsLink.textContent = 'Open Settings';
     const learn = document.createElement('p');
     const learnLink = document.createElement('a');
     learnLink.href = 'https://pde.network/';
     learnLink.textContent = 'Learn more about PDE';
     learn.append(learnLink);
-    about.append(heading, description, operationHeading, operation, whyHeading, why, nextHeading, next, dashboardLink, gettingStartedLink, learn);
+    about.append(heading, description, operationHeading, operation, navigationHeading, dashboardLink, connectLink, settingsLink,
+        gettingStartedLink, learn);
 
     content.append(about, dashboardPage, connectPage, settingsPage, monitorPage);
     container.replaceChildren(header, nav, content);
@@ -753,6 +777,7 @@ export const presentation = {mount({document, container, capabilities, route:ini
         const summary = safeErrorSummary(error);
         startup('setup: initialization_failed', {category: summary.code, errorClass: summary.errorClass}, 'error');
         connectStatus.textContent='Telegram setup is unavailable in this browser context.';
+        appendTroubleshooting(connectStatus);
     });
 
     const mounted = {render({route}) {

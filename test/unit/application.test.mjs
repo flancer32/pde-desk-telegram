@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
 import {adapters,defaultExposition,presentation} from '../../web/app/application.mjs';
 
 test('standalone Resource composition provides eleven Operations and complete default exposure',()=>{
@@ -8,4 +9,21 @@ test('standalone Resource composition provides eleven Operations and complete de
     assert.deepEqual(defaultExposition,['get_me','get_peer','find_peers','list_dialogs','list_messages','get_messages','search_messages','send_text','edit_message','forward_messages','mark_read']);
     assert.equal(typeof presentation.mount,'function');
     assert.equal(typeof presentation.settings,'function');
+});
+
+test('functional-page copy keeps the complete catalog and moves procedural About detail to help', async() => {
+    const source = await readFile(new URL('../../web/app/application.mjs', import.meta.url), 'utf8');
+    assert.match(source, /eleven Telegram Operations/);
+    assert.doesNotMatch(source, /Default Exposition is get_me/);
+    assert.doesNotMatch(source, /Why it exists/);
+    assert.doesNotMatch(source, /Open Dashboard to explore Telegram/);
+});
+
+test('functional error states expose troubleshooting help', async() => {
+    const source = await readFile(new URL('../../web/app/application.mjs', import.meta.url), 'utf8');
+    assert.match(source, /appendTroubleshooting\(dashboardStatus\)/);
+    assert.match(source, /appendTroubleshooting\(connectStatus\)/);
+    assert.match(source, /appendTroubleshooting\(monitorStatus\)/);
+    assert.match(source, /appendTroubleshooting\(resourceState\)/);
+    assert.match(source, /appendTroubleshooting\(policyNotice\)/);
 });

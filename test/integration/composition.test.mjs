@@ -71,6 +71,9 @@ test('Desk CLI plugin configures the TeqFW Web pipeline for web:start', async t 
     assert.equal(application.status, 200);
     assert.match(application.headers.get('content-type'), /javascript/);
     const applicationMarkup = await application.text();
+    assert.match(applicationMarkup, /eleven Telegram Operations/);
+    assert.doesNotMatch(applicationMarkup, /Default Exposition is get_me/);
+    assert.doesNotMatch(applicationMarkup, /Why it exists/);
     for (const route of ['/help/getting-started', '/help/connect', '/help/ai-access', '/help/troubleshooting'])
         assert.match(applicationMarkup, new RegExp(route.replaceAll('/', '\\/')));
     const wasmLoader = await fetch(`${origin}/vendor/mtcute/index.js`);
