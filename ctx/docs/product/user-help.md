@@ -9,7 +9,7 @@ This English copy is the accepted content for local help pages. It must be reada
 
 Telegram Desk lets an authorized AI use your Telegram account through your PDE Office. You stay in control of which operations each AI access may use.
 
-1. Open [Settings](/pde/settings), enter your Telegram application credentials and connect your account using QR or phone login. Follow Telegram's prompts. A login code or two-step password is used only for that login.
+1. Open [Telegram settings](/telegram), enter your Telegram application credentials and connect your account using QR or phone login. Follow Telegram's prompts. A login code or two-step password is used only for that login.
 2. Open [Connect](/pde/connect) and add this Desk to your Office using its address.
 3. Authorize your AI through your Gate and Office. Review the access offered and approve only if you intend to use it.
 4. Return to [Settings](/pde/settings) to review the AI's Access Policy. See [Managing AI access](/help/ai-access).
@@ -18,9 +18,9 @@ These are separate steps. Connecting Telegram alone does not authorize an AI; an
 
 ## Connecting Telegram and Office — `/help/connect`
 
-In [Settings](/pde/settings), provide your Telegram API ID and hash and choose QR or phone login. For QR login, scan the displayed code with Telegram and complete any two-step verification prompt. For phone login, use the delivery method Telegram reports and enter the code; a request for a code does not confirm delivery. Your application credentials and session are stored in this browser's effective storage context. Trusted scripts in that context can access them; use a browser and device you trust.
+In [Telegram settings](/telegram), provide your Telegram API ID and hash and choose QR or phone login. For QR login, scan the displayed code with Telegram and complete any two-step verification prompt. For phone login, use the delivery method Telegram reports and enter the code; a request for a code does not confirm delivery. Your application credentials and session are stored in this browser's effective storage context. Trusted scripts in that context can access them; use a browser and device you trust.
 
-In [Connect](/pde/connect), copy the Desk address. In your existing Office, choose Resources and Desks → Add Desk, paste the address and review the attachment. Gate trust is a separate local action in Settings. A saved relationship does not prove a live connection. A different browser storage partition may be a different Desk installation.
+In [Connect](/pde/connect), copy the Desk address. In your existing Office, choose Resources and Desks → Add Desk, paste the address and review the attachment. Gate trust is a separate local action in [PDE Settings](/pde/settings). A saved relationship does not prove a live connection. A different browser storage partition may be a different Desk installation.
 
 Close or reconnect the session, log out, remove Telegram data, detach Office and reset PDE data only when you intend their distinct effects. Resetting PDE data creates a new Desk identity and removes its relationships and Policies but keeps Telegram settings and session. Read the control's warning before confirming. [Getting started](/help/getting-started) · [Troubleshooting](/help/troubleshooting)
 
@@ -34,10 +34,10 @@ A saved change governs new invocation admissions immediately; work already admit
 
 ## Troubleshooting — `/help/troubleshooting`
 
-- **Telegram is not ready:** Open [Settings](/pde/settings), inspect the session status and follow its next step. Check credentials and connectivity. For QR problems, retry or use phone login; for a code, follow the reported delivery method and wait if Telegram reports a rate limit.
+- **Telegram is not ready:** Open [Telegram settings](/telegram), inspect the session status and follow its next step. Check credentials and connectivity. For QR problems, retry or use phone login; for a code, follow the reported delivery method and wait if Telegram reports a rate limit.
 - **No AI enrollment appears:** Complete the Gate and Office authorization journey first. The Policy editor cannot create an authorization. Check that you are viewing the intended browser installation and Office context.
 - **An operation is refused:** Check the selected enrollment's saved Policy and the Gate Permission separately. A cached tool list may be stale; optionally refresh it in your AI application. Check Telegram readiness independently.
 - **Office or local information is unavailable:** Use [Connect](/pde/connect) and [Monitor](/pde/monitor) to inspect the available scoped evidence. A saved attachment is not a live channel, and unavailable information is not an empty Policy. Refresh when available.
 - **An action has an unknown outcome:** Check Telegram before deciding whether to try again; it may already have taken effect. The Desk does not automatically repeat an uncertain effect.
 
-For technical details, use the scoped diagnostics in Settings or Monitor. Do not share login codes, passwords, API hashes or session material. [Getting started](/help/getting-started) · [Managing AI access](/help/ai-access)
+For technical details, use scoped Telegram diagnostics on the Telegram page and common PDE diagnostics in Settings or Monitor. Do not share login codes, passwords, API hashes or session material. [Getting started](/help/getting-started) · [Managing AI access](/help/ai-access)
