@@ -217,6 +217,11 @@ body {
     background: var(--desk-control);color: var(--desk-accent);font: inherit;}
 .telegram-settings-primary button,
 .telegram-settings button {font-weight: 600;cursor: pointer;}
+.telegram-settings .pde-policy-editor {box-sizing: border-box;width: 100%;min-width: 0;max-width: 100%;}
+.telegram-settings .pde-policy-editor form {box-sizing: border-box;width: 100%;min-width: 0;max-width: 100%;}
+.telegram-settings .pde-policy-editor label {min-width: 0;max-width: 100%;}
+.telegram-settings .pde-policy-editor select {box-sizing: border-box;width: 100%;min-width: 0;max-width: 100%;overflow: hidden;text-overflow: ellipsis;}
+.telegram-settings .pde-policy-editor dl {min-width: 0;max-width: 100%;}
 .telegram-settings [role="alert"] {color: var(--desk-danger);}
 .telegram-settings-state:empty {display: none;}
 .telegram-settings-advanced {margin-top: 1.75rem;padding: .8rem 1rem;border: 1px solid var(--desk-line);border-radius: .6rem;background: var(--desk-raised);}

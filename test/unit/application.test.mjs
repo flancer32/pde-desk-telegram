@@ -39,3 +39,10 @@ test('relationship revoke failures re-enable the affected controls for retry', a
     assert.match(source, /catch \(error\) \{\s*remove\.disabled = false;\s*officeInspectionStatus\.textContent/s);
     assert.match(source, /catch\(error\) \{\s*remove\.disabled=false;\s*gateInspectionStatus\.textContent/s);
 });
+
+test('Policy editor controls stay within the Desk content width on narrow screens', async() => {
+    const css = await readFile(new URL('../../web/assets/application.css', import.meta.url), 'utf8');
+    assert.match(css, /\.telegram-settings \.pde-policy-editor\s*\{[^}]*min-width:\s*0[^}]*max-width:\s*100%/s);
+    assert.match(css, /\.telegram-settings \.pde-policy-editor form\s*\{[^}]*width:\s*100%/s);
+    assert.match(css, /\.telegram-settings \.pde-policy-editor select\s*\{[^}]*width:\s*100%[^}]*min-width:\s*0/s);
+});
