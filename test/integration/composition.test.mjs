@@ -38,14 +38,26 @@ test('Desk CLI plugin configures the TeqFW Web pipeline for web:start', async t 
     assert.ok(address && typeof address !== 'string');
     const origin = `http://127.0.0.1:${address.port}`;
 
-    const page = await fetch(`${origin}/pde/about`);
-    assert.equal(page.status, 200);
-    const markup = await page.text();
-    assert.equal(markup, rendered.content);
+    const rootPage = await fetch(origin, {redirect:'manual'});
+    assert.equal(rootPage.status, 302);
+    assert.equal(rootPage.headers.get('location'), '/telegram');
+
+    let markup, pdePage;
+    for (const route of ['/pde/about', '/pde/dashboard', '/pde/connect', '/pde/settings', '/pde/monitor']) {
+        const page = await fetch(`${origin}${route}`);
+        assert.equal(page.status, 200, route);
+        const body = await page.text();
+        assert.equal(body, rendered.content, route);
+        if (route === '/pde/about') {markup = body; pdePage = page;}
+    }
     assert.match(markup, /"@mtcute\/web":"\/own\/vendor\/Mtcute\.mjs"/);
-    assert.match(page.headers.get('content-security-policy'), /script-src.*sha256-/);
-    assert.match(page.headers.get('content-security-policy'), /(?:^|;\s*)worker-src 'self'(?:;|$)/);
-    assert.match(page.headers.get('content-security-policy'), /connect-src 'self' wss:\/\/pluto\.web\.telegram\.org/);
+    assert.match(pdePage.headers.get('content-security-policy'), /script-src.*sha256-/);
+    assert.match(pdePage.headers.get('content-security-policy'), /(?:^|;\s*)worker-src 'self'(?:;|$)/);
+    assert.match(pdePage.headers.get('content-security-policy'), /connect-src 'self' wss:\/\/pluto\.web\.telegram\.org/);
+
+    const resourcePage = await fetch(`${origin}/telegram`);
+    assert.equal(resourcePage.status, 200);
+    assert.equal(await resourcePage.text(), rendered.content);
 
     for (const route of ['/help/getting-started', '/help/connect', '/help/ai-access', '/help/troubleshooting']) {
         const help = await fetch(`${origin}${route}`);
@@ -71,11 +83,9 @@ test('Desk CLI plugin configures the TeqFW Web pipeline for web:start', async t 
     assert.equal(application.status, 200);
     assert.match(application.headers.get('content-type'), /javascript/);
     const applicationMarkup = await application.text();
-    assert.match(applicationMarkup, /eleven Telegram Operations/);
-    assert.doesNotMatch(applicationMarkup, /Default Exposition is get_me/);
-    assert.doesNotMatch(applicationMarkup, /Why it exists/);
-    for (const route of ['/help/getting-started', '/help/connect', '/help/ai-access', '/help/troubleshooting'])
-        assert.match(applicationMarkup, new RegExp(route.replaceAll('/', '\\/')));
+    assert.match(applicationMarkup, /mountPdePages/);
+    assert.match(applicationMarkup, /Telegram account/);
+    assert.match(applicationMarkup, /createSetup/);
     const wasmLoader = await fetch(`${origin}/vendor/mtcute/index.js`);
     assert.equal(wasmLoader.status, 200);
     assert.match(await wasmLoader.text(), /mtcute\.wasm/);
@@ -88,4 +98,11 @@ test('Desk CLI plugin configures the TeqFW Web pipeline for web:start', async t 
 
     const release = await fetch(`${origin}/.well-known/pde-release`);
     assert.deepEqual(await release.json(), {application: 'pde-desk-telegram', release: 'unpackaged'});
+
+    const manifestResponse = await fetch(`${origin}/own/manifest.webmanifest`);
+    assert.equal(manifestResponse.status, 200);
+    const manifest = await manifestResponse.json();
+    assert.equal(manifest.id, '/');
+    assert.equal(manifest.start_url, '/telegram');
+    assert.equal(manifest.scope, '/');
 });

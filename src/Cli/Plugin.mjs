@@ -137,12 +137,12 @@ export default class Plugin {
                     }
                     const pathname = (request.url ?? '').split('?')[0];
                     if (pathname === '/') {
-                        response.writeHead(302, {Location: '/pde/about'});
+                        response.writeHead(302, {Location: '/telegram'});
                         response.end();
                         context.completed = true;
                         return;
                     }
-                    if (['/pde/about', '/pde/dashboard', '/pde/connect', '/pde/settings', '/pde/monitor'].includes(pathname)) {
+                    if (pathname === '/telegram' || ['/pde/about', '/pde/dashboard', '/pde/connect', '/pde/settings', '/pde/monitor'].includes(pathname)) {
                         response.writeHead(200, {'Content-Type': 'text/html; charset=utf-8', 'Content-Length': document.length});
                         response.end(request.method === 'HEAD' ? undefined : document);
                         context.completed = true;

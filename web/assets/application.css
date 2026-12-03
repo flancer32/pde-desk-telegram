@@ -16,6 +16,24 @@ body {
     margin: 0 auto;
 }
 
+.telegram-resource {
+    max-width: 52rem;
+    margin: 0 auto;
+    padding: clamp(1.25rem, 4vw, 2.5rem);
+    border: 1px solid var(--desk-line);
+    border-radius: .75rem;
+    background: var(--desk-surface);
+}
+
+.telegram-resource-state {font-weight: 600;}
+.telegram-resource a {color: var(--desk-accent);}
+.telegram-resource form {display: grid;justify-items: start;gap: .75rem;}
+.telegram-resource label {display: grid;gap: .35rem;font-weight: 600;}
+.telegram-resource input {box-sizing: border-box;width: min(100%, 32rem);min-height: 2.75rem;padding: .5rem;border: 1px solid var(--desk-line-strong);border-radius: .35rem;font: inherit;}
+.telegram-resource button {min-height: 2.75rem;padding: .55rem .9rem;border: 1px solid var(--desk-accent-border);border-radius: .4rem;background: var(--desk-control);color: var(--desk-accent);font: inherit;font-weight: 600;cursor: pointer;}
+.telegram-resource details {margin-top: 1rem;}
+.telegram-resource summary {min-height: 2.75rem;align-content: center;color: var(--desk-accent);font-weight: 650;cursor: pointer;}
+
 .telegram-header {
     display: flex;
     align-items: center;
