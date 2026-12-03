@@ -8,17 +8,25 @@ on:
         required: false
         type: boolean
         default: false
+      desk:
+        description: Select the Telegram Desk instance to deploy.
+        required: true
+        type: choice
+        options:
+          - telegram
+          - telegram2
+        default: telegram
 
 permissions:
   contents: read
 
 concurrency:
-  group: live-pde-desk-telegram
+  group: live-pde-desk-${{ inputs.desk || 'telegram' }}
   cancel-in-progress: false
 
 env:
   RELEASE_ID: ${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
-  TELEGRAM_ORIGIN: https://telegram.the.desk.pde.network/
+  DESK_ID: ${{ inputs.desk || 'telegram' }}
 
 jobs:
   build:
@@ -62,7 +70,7 @@ jobs:
           node .github/deployment/build-release.mjs "$RELEASE_ID" telegram.tar.gz
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: telegram-${{ env.RELEASE_ID }}
+          name: ${{ env.DESK_ID }}-${{ env.RELEASE_ID }}
           path: pde-desk-telegram/telegram.tar.gz
           if-no-files-found: error
           retention-days: 7
@@ -73,7 +81,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: telegram-${{ env.RELEASE_ID }}
+          name: ${{ env.DESK_ID }}-${{ env.RELEASE_ID }}
           path: incoming
       - name: Verify host identity, transfer and deploy as pde-desk
         env:
@@ -81,6 +89,7 @@ jobs:
           SSH_HOST_FINGERPRINT: ${{ vars.SSH_HOST_FINGERPRINT }}
           SSH_KEY: ${{ secrets.SSH_KEY }}
           PREFLIGHT_ONLY: ${{ inputs.preflight_only }}
+          DESK_ID: ${{ inputs.desk || 'telegram' }}
         shell: bash
         run: |
           set -euo pipefail
@@ -89,6 +98,8 @@ jobs:
           [[ "$HOST" =~ ^[a-zA-Z0-9][a-zA-Z0-9.-]*$ ]] || { echo 'Set valid HOST repository variable.'; exit 1; }
           [[ "$SSH_HOST_FINGERPRINT" =~ ^SHA256:[a-zA-Z0-9+/]{43}$ ]] || { echo 'Set trusted SSH_HOST_FINGERPRINT repository variable.'; exit 1; }
           [[ -n "$SSH_KEY" ]] || { echo 'Set SSH_KEY repository secret.'; exit 1; }
+          [[ "$DESK_ID" == telegram || "$DESK_ID" == telegram2 ]] || { echo 'Invalid Desk selection.'; exit 1; }
+          if [[ "$DESK_ID" == telegram ]]; then PORT=4062; else PORT=4063; fi
           sshdir=$(mktemp -d)
           trap 'rm -rf "$sshdir"' EXIT
           printf '%s\n' "$SSH_KEY" > "$sshdir/key"
@@ -102,12 +113,11 @@ jobs:
           [[ -s "$sshdir/known_hosts" ]] || { echo 'Trusted SSH host fingerprint did not match.'; exit 1; }
           opts=(-i "$sshdir/key" -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$sshdir/known_hosts" -o GlobalKnownHostsFile=/dev/null -o ConnectTimeout=10)
           target="pde-desk@$HOST"
-          remote="/home/pde-desk/tmp/deploy/telegram-$RELEASE_ID"
-          ssh "${opts[@]}" "$target" "bash -s -- '$RELEASE_ID' '$PREFLIGHT_ONLY'" <<'PREFLIGHT'
+          remote="/home/pde-desk/tmp/deploy/$DESK_ID-$RELEASE_ID"
+          ssh "${opts[@]}" "$target" "bash -s -- '$RELEASE_ID' '$PREFLIGHT_ONLY' '$DESK_ID' '$PORT'" <<'PREFLIGHT'
           set -euo pipefail
-          [[ $(id -un) == pde-desk && $1 =~ ^[a-f0-9]{40}-[1-9][0-9]*-[1-9][0-9]*$ && $2 =~ ^(true|false)$ ]]
-          service=pde-desk-telegram.service
-          app=/home/pde-desk/app/telegram
+          [[ $(id -un) == pde-desk && $1 =~ ^[a-f0-9]{40}-[1-9][0-9]*-[1-9][0-9]*$ && $2 =~ ^(true|false)$ && $3 =~ ^telegram2?$ && $4 =~ ^(4062|4063)$ ]]
+          desk=$3 port=$4 service=pde-desk-$3.service app=/home/pde-desk/app/$3
           preflight_fail() { echo "Preflight failed: $1" >&2; exit 1; }
           for path in /home /home/pde-desk /home/pde-desk/tmp /home/pde-desk/tmp/deploy /home/pde-desk/app "$app" "$app/releases"; do [[ -d $path && ! -L $path ]] || preflight_fail "Required directory is missing or a symlink: $path"; done
           [[ $(stat -c %U:%G:%a /home/pde-desk/tmp/deploy) == pde-desk:pde-desk:700 ]] || preflight_fail 'Deployment staging directory must be owned by pde-desk:pde-desk with mode 700.'
@@ -115,7 +125,7 @@ jobs:
           previous_release=$(readlink "$app/current")
           [[ $previous_release =~ ^releases/[a-f0-9]{40}-[1-9][0-9]*-[1-9][0-9]*$ ]] || preflight_fail 'The current symlink does not target a release ID created by this workflow.'
           [[ -d "$app/$previous_release" ]] || preflight_fail 'The current release directory is missing; rollback cannot be confirmed.'
-          config=/home/pde-desk/private/telegram/app.env
+          config=/home/pde-desk/private/$desk/app.env
           environment_files=$(systemctl show --property=EnvironmentFiles --value "$service" 2>/dev/null) || preflight_fail 'Could not inspect the configured systemd EnvironmentFile path.'
           [[ $environment_files == "$config (ignore_errors=no)" ]] || preflight_fail 'The Telegram service is not using the verified private application EnvironmentFile.'
           [[ -f $config && ! -L $config ]] || preflight_fail 'The verified private application EnvironmentFile is missing or not a regular file.'
@@ -128,45 +138,45 @@ jobs:
           port=$(config_value DELIVERY_PORT)
           trusted_origins=$(config_value TRUSTED_OFFICE_ORIGINS)
           [[ $web_host == 127.0.0.2 ]] || preflight_fail 'The active EnvironmentFile host is not the prepared loopback listener.'
-          [[ $port == 4062 ]] || preflight_fail 'The active EnvironmentFile port does not match the prepared Telegram listener.'
+          [[ $port == $4 ]] || preflight_fail 'The active EnvironmentFile port does not match the selected Desk listener.'
           [[ $trusted_origins == '["https://garage.gate.pde.network","https://star.gate.pde.network"]' ]] || preflight_fail 'The active trusted Office origins do not match the approved exact HTTPS allowlist.'
           systemctl is-active --quiet "$service" || preflight_fail 'The isolated Telegram Desk systemd service is not active.'
           current_release=${previous_release#releases/}
           response=$(curl -fsS --noproxy '*' --max-time 2 "http://127.0.0.2:$port/.well-known/pde-release") || preflight_fail 'The local Telegram release endpoint is unavailable.'
           [[ $response == "{\"application\":\"pde-desk-telegram\",\"release\":\"$current_release\"}" ]] || preflight_fail 'The local release endpoint does not match the current symlink target.'
-          echo "Preflight passed for current Telegram release $current_release using the existing private EnvironmentFile"
+          echo "Preflight passed for current $desk release $current_release using its private EnvironmentFile"
           PREFLIGHT
           if [[ "$PREFLIGHT_ONLY" == true ]]; then
             echo 'Read-only preflight mode requested; no staging or deployment was performed.'
             exit 0
           fi
-          ssh "${opts[@]}" "$target" "bash -s -- '$RELEASE_ID'" <<'STAGE'
+          ssh "${opts[@]}" "$target" "bash -s -- '$RELEASE_ID' '$DESK_ID'" <<'STAGE'
           set -euo pipefail
           umask 077
-          [[ $(id -un) == pde-desk && $1 =~ ^[a-f0-9]{40}-[1-9][0-9]*-[1-9][0-9]*$ ]]
-          mkdir -m 700 "/home/pde-desk/tmp/deploy/telegram-$1"
+          [[ $(id -un) == pde-desk && $1 =~ ^[a-f0-9]{40}-[1-9][0-9]*-[1-9][0-9]*$ && $2 =~ ^telegram2?$ ]]
+          mkdir -m 700 "/home/pde-desk/tmp/deploy/$2-$1"
           STAGE
           scp "${opts[@]}" incoming/telegram.tar.gz "$target:$remote/telegram.tar.gz"
           # Fixed installation root is isolated from Echo and Echo2.
-          ssh "${opts[@]}" "$target" "bash -s -- '$remote/telegram.tar.gz' '$RELEASE_ID'" <<'DEPLOY'
+          ssh "${opts[@]}" "$target" "bash -s -- '$remote/telegram.tar.gz' '$RELEASE_ID' '$DESK_ID' '$PORT'" <<'DEPLOY'
           set -euo pipefail
           umask 077
-          archive=$1 release_id=$2
-          service=pde-desk-telegram.service
-          [[ $(id -un) == pde-desk && $release_id =~ ^[a-f0-9]{40}-[1-9][0-9]*-[1-9][0-9]*$ ]]
-          app=/home/pde-desk/app/telegram
+          archive=$1 release_id=$2 desk=$3 port=$4
+          service=pde-desk-$desk.service
+          [[ $(id -un) == pde-desk && $release_id =~ ^[a-f0-9]{40}-[1-9][0-9]*-[1-9][0-9]*$ && $desk =~ ^telegram2?$ && $port =~ ^(4062|4063)$ ]]
+          app=/home/pde-desk/app/$desk
           [[ -d /home/pde-desk/app && ! -L /home/pde-desk/app ]]
           [[ -d $app && ! -L $app ]]
           [[ -d $app/releases && ! -L $app/releases ]]
           release="$app/releases/$release_id"
           mkdir "$release"
           tar -xzf "$archive" -C "$release" --no-same-owner --no-same-permissions
-          config=/home/pde-desk/private/telegram/app.env
+          config=/home/pde-desk/private/$desk/app.env
           config_value() { local value; value=$(awk -v key="$1" 'index($0, key "=") == 1 {print substr($0, length(key) + 2); found=1; exit} END {if (!found) exit 1}' "$config") || { echo "The active systemd EnvironmentFile is missing required setting $1." >&2; exit 1; }; if [[ $value == \'*\' || $value == \"*\" ]]; then value=${value:1:${#value}-2}; fi; printf '%s' "$value"; }
           web_host=$(config_value DELIVERY_HOST)
           port=$(config_value DELIVERY_PORT)
           trusted_origins=$(config_value TRUSTED_OFFICE_ORIGINS)
-          [[ $web_host == 127.0.0.2 && $port == 4062 && $trusted_origins == '["https://garage.gate.pde.network","https://star.gate.pde.network"]' ]]
+          [[ $web_host == 127.0.0.2 && $port == "$4" && $trusted_origins == '["https://garage.gate.pde.network","https://star.gate.pde.network"]' ]]
           install -m 600 "$release/.env.example" "$release/.env"
           sed -i "s|^TEQFW_WEB__HOST=.*|TEQFW_WEB__HOST=$web_host|" "$release/.env"
           sed -i "s|^TEQFW_WEB__PORT=.*|TEQFW_WEB__PORT=$port|" "$release/.env"
@@ -176,10 +186,10 @@ jobs:
           sudo -n /usr/bin/systemctl restart "$service"
           for ((attempt=0; attempt<30; attempt++)); do
             response=$(curl -fsS --noproxy '*' --max-time 2 "http://127.0.0.2:$port/.well-known/pde-release" 2>/dev/null) || response=''
-            if [[ $response == "{\"application\":\"pde-desk-telegram\",\"release\":\"$release_id\"}" ]]; then printf 'Telegram release %s is running\n' "$release_id"; exit 0; fi
+            if [[ $response == "{\"application\":\"pde-desk-telegram\",\"release\":\"$release_id\"}" ]]; then printf '%s release %s is running\n' "$desk" "$release_id"; exit 0; fi
             sleep 1
           done
-          printf 'Telegram release %s did not become ready\n' "$release_id" >&2
+          printf '%s release %s did not become ready\n' "$desk" "$release_id" >&2
           exit 1
           DEPLOY
       - name: Report outcome
@@ -187,4 +197,4 @@ jobs:
         env:
           OUTCOME: ${{ job.status }}
         run: |
-          printf 'Telegram release: `%s`\n\nPublish outcome: **%s**\n' "$RELEASE_ID" "$OUTCOME" >> "$GITHUB_STEP_SUMMARY"
+          printf '%s release: `%s`\n\nPublish outcome: **%s**\n' "$DESK_ID" "$RELEASE_ID" "$OUTCOME" >> "$GITHUB_STEP_SUMMARY"
