@@ -16,6 +16,7 @@ Documents at this level translate product intent into stable engineering structu
 - `proposals/` — links to review artifacts outside declarative context.
 - `AGENTS.md` — local routing and boundary.
 - `overview.md` — active architectural ownership and constraints.
+- `interface-handoff.md` — functional page disposition and help integration.
 
 ## Level Boundary
 

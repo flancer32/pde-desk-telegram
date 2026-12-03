@@ -12,6 +12,7 @@ Defines product identity, intended Capability surface, roles, Resource boundarie
 
 - `AGENTS.md` — local routing and boundary.
 - `overview.md` — active product identity, scope and authority boundaries.
+- `user-help.md` — English user-help copy and local link targets.
 
 ## Level Boundary
 
