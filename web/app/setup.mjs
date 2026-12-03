@@ -132,11 +132,12 @@ export async function createSetup({root, container, open = connect}) {
     };
     const cancelled = () => {endChallenge(); controller?.abort();};
     const stepTitle = /** @type {HTMLElement} */ (root.querySelector('[data-tg-step]'));
+    const setupHeading = /** @type {HTMLElement} */ (root.querySelector('h3'));
     const accountDetails = /** @type {HTMLDetailsElement} */ (root.querySelector('[data-tg-account]'));
     const accountActions = /** @type {HTMLDetailsElement} */ (root.querySelector('[data-tg-actions]'));
     const idle = () => {
         controller = null; connection = null; clear(); configForm.hidden = false; reconnectButton.hidden = true;
-        stepTitle.textContent = '1 · Application credentials'; accountDetails.hidden = true; accountActions.hidden = true; accountActions.open = false;
+        setupHeading.hidden = false; stepTitle.textContent = '1 · Application credentials'; accountDetails.hidden = true; accountActions.hidden = true; accountActions.open = false;
         logoutForm.hidden = true; closeButton.hidden = true; identity.hidden = true;
     };
     const ui = {
@@ -227,8 +228,7 @@ export async function createSetup({root, container, open = connect}) {
         },
         /** @param {unknown} user */ connected(user) {
             clear(); configForm.hidden = true; reconnectButton.hidden = true; identity.replaceChildren();
-            root.querySelector('h3').textContent = 'Account details';
-            stepTitle.hidden = true;
+            setupHeading.hidden = true; stepTitle.hidden = true;
             const record = /** @type {{id?: unknown, firstName?: unknown, lastName?: unknown, username?: unknown}} */ (user);
             for (const [label, value] of [['ID', record.id], ['First name', record.firstName], ['Last name', record.lastName], ['Username', record.username]]) {
                 if (typeof value !== 'string' && typeof value !== 'number') continue;

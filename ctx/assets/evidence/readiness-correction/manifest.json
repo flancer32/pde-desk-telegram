@@ -1,0 +1,12 @@
+{
+  "purpose": "Focused Telegram Resource readiness correction after the Settings visual acceptance",
+  "telegramRevision": "777b0c1",
+  "sharedDeskWebRevision": "a5c255d9c608a4262ac092d40710df6aff3c3286",
+  "fixture": "Synthetic ready Telegram Session, one synthetic Consumer with all eleven saved operations; no live Telegram account or network calls",
+  "browser": "Chromium via Playwright, light scheme",
+  "screenshots": [
+    {"viewport": "1440x1000", "documentHeight": 2237, "file": "png/settings-desktop-1440x1000.png"},
+    {"viewport": "390x844", "documentHeight": 2344, "file": "png/settings-mobile-390x844.png"}
+  ],
+  "browserCheck": "Ready shows one Telegram is ready status and Close connection. After Close connection, the same status changes to not connected and the close control is hidden. The setup reconnect controls remain available."
+}

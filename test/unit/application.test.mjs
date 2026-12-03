@@ -71,3 +71,9 @@ test('Telegram Policy labels are human-readable and remain presentation-only', a
         'Send messages', 'Edit messages', 'Forward messages', 'Mark messages as read']) assert.ok(source.includes(label));
     assert.match(source, /operationLabels:\{/);
 });
+
+test('connected account details do not repeat the Settings section heading', async() => {
+    const source = await readFile(new URL('../../web/app/setup.mjs', import.meta.url), 'utf8');
+    assert.match(source, /setupHeading\.hidden = true/);
+    assert.match(source, /accountDetails\.hidden = false/);
+});
