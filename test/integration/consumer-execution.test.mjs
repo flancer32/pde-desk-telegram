@@ -163,7 +163,7 @@ test('restored attachment uses current default catalog for new Consumers and pre
         defaultExposition, []);
     await first.setDefaultExposition(office, ['get_me']);
     const restored = createDesk({identity, adapters:[{operations:adapter.operations}], defaultExposition, state:first.snapshot()});
-    await synchronizeDefaultExposition(restored, defaultExposition);
+    await synchronizeDefaultExposition(restored, defaultExposition, true);
     first.closeCommunication(delivery);
     restored.openCommunication(delivery);
     try {
