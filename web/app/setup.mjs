@@ -37,9 +37,8 @@ export async function createSetup({root, container, open = connect}) {
     };
     view?.addEventListener('securitypolicyviolation', onCspViolation);
     root.innerHTML = `<section aria-label="Telegram account setup">
-        <h2>Connect or restore Telegram</h2>
+        <h3>Connect Telegram</h3>
         <h3 data-tg-step>1 · Application credentials</h3>
-        <p>Your Telegram session stays in this browser storage context. Trusted scripts running in that context can access its local data.</p>
         <p data-tg-status role="status" aria-live="polite">Not connected.</p>
         <form data-tg-config>
             <label for="tg-api-id">Telegram application API ID</label>
@@ -228,7 +227,7 @@ export async function createSetup({root, container, open = connect}) {
         },
         /** @param {unknown} user */ connected(user) {
             clear(); configForm.hidden = true; reconnectButton.hidden = true; identity.replaceChildren();
-            root.querySelector('h2').textContent = 'Telegram session';
+            root.querySelector('h3').textContent = 'Account details';
             stepTitle.hidden = true;
             const record = /** @type {{id?: unknown, firstName?: unknown, lastName?: unknown, username?: unknown}} */ (user);
             for (const [label, value] of [['ID', record.id], ['First name', record.firstName], ['Last name', record.lastName], ['Username', record.username]]) {

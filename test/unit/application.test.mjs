@@ -56,3 +56,18 @@ test('Settings target copy leads with truthful readiness and compact AI access',
     assert.doesNotMatch(source, /Current saved Policy/);
     assert.doesNotMatch(source, /Available Operations/);
 });
+
+test('Settings readiness follows the Session coordination observation and renders only once', async() => {
+    const source = await readFile(new URL('../../web/app/application.mjs', import.meta.url), 'utf8');
+    assert.match(source, /session\.getCoordinationState\(\)\.ready/);
+    assert.doesNotMatch(source, /text\.textContent=session\.isReady\(\)\?/);
+    assert.doesNotMatch(source, /data-tg-settings-status/);
+});
+
+test('Telegram Policy labels are human-readable and remain presentation-only', async() => {
+    const source = await readFile(new URL('../../web/app/application.mjs', import.meta.url), 'utf8');
+    for (const label of ['View account information', 'Find contact or chat by ID', 'Search contacts',
+        'List conversations', 'Read conversation history', 'Read specific messages', 'Search messages',
+        'Send messages', 'Edit messages', 'Forward messages', 'Mark messages as read']) assert.ok(source.includes(label));
+    assert.match(source, /operationLabels:\{/);
+});

@@ -216,17 +216,14 @@ export const presentation = {mount({document, container, capabilities, route:ini
     resourceSection.className = 'telegram-settings-primary';
     const resourceHeading = document.createElement('h3');
     resourceHeading.textContent = 'Telegram account';
-    const resourceDescription = document.createElement('p');
-    resourceDescription.textContent = 'Resource readiness and account controls for this browser storage context.';
     const resourceState = document.createElement('p');
     resourceState.className = 'telegram-settings-state';
     resourceState.setAttribute('role', 'status');
     const resourceContainer = document.createElement('div');
     resourceContainer.className = 'telegram-resource-settings';
-    const accountHeading = document.createElement('h3'); accountHeading.textContent = 'Telegram account and local session';
     const setupRoot = document.createElement('div'); setupRoot.className = 'telegram-account-setup';
     let resourceSettingsMounted = false;
-    resourceSection.append(resourceHeading, resourceDescription, resourceState, accountHeading, setupRoot, resourceContainer);
+    resourceSection.append(resourceHeading, resourceState, setupRoot, resourceContainer);
 
     const connectionsSection = document.createElement('section');
     const connectionsHeading = document.createElement('h3');
@@ -441,6 +438,11 @@ export const presentation = {mount({document, container, capabilities, route:ini
                         send_text:'write', edit_message:'write', forward_messages:'write', mark_read:'write',
                     }, operationEffects:{
                         send_text:'sends a Telegram message', edit_message:'changes a Telegram message', forward_messages:'forwards text messages', mark_read:'marks history as read',
+                    }, operationLabels:{
+                        get_me:'View account information', get_peer:'Find contact or chat by ID', find_peers:'Search contacts',
+                        list_dialogs:'List conversations', list_messages:'Read conversation history', get_messages:'Read specific messages',
+                        search_messages:'Search messages', send_text:'Send messages', edit_message:'Edit messages',
+                        forward_messages:'Forward messages', mark_read:'Mark messages as read',
                     }, operationNotes:{
                         get_me:'Reads the connected Telegram account identity.',
                         get_peer:'Can reveal a peer available to this Telegram account.',
@@ -493,11 +495,9 @@ export const presentation = {mount({document, container, capabilities, route:ini
             installationDiagnostics.textContent = 'Public installation diagnostics are unavailable.';
             return;
         }
-        resourceState.textContent = session.isReady()
+        resourceState.textContent = session.getCoordinationState().ready
             ? 'Telegram is ready.'
             : 'Telegram is not connected. Reconnect the saved account or enter credentials below.';
-        const settingsStatus=resourceContainer.querySelector('[data-tg-settings-status]');
-        if(settingsStatus) settingsStatus.textContent=resourceState.textContent;
         const attachments = document.createElement('p');
         attachments.textContent = model.attachments.length
             ? `Office attachment records saved locally: ${model.attachments.length}. ${model.attachments.map(item => `${item.label || 'Unnamed Office'} (${item.desk || 'Desk route unavailable'})`).join(', ')}. Saved records do not prove current connectivity.`
@@ -816,13 +816,10 @@ export const presentation = {mount({document, container, capabilities, route:ini
         if (route === '/pde/monitor') renderMonitor();
     }, refreshDashboard() {renderDashboard(); renderConnect(); renderSettings(); renderMonitor();}, settingsReady() {renderSettings();},
     presentationChanged() {renderSettings();}};
+    session.onChange(() => renderSettings());
     mounted.render({route:initialRoute});
     ready();
     return mounted;
 }, settings({container, document}) {
-    const section=document.createElement('section');
-    const heading=document.createElement('h3'); heading.textContent='Telegram Resource status';
-    const text=document.createElement('p'); text.setAttribute('role','status'); text.dataset.tgSettingsStatus='';
-    text.textContent=session.isReady()?'Telegram is connected in this browser storage context.':'Telegram is disconnected.';
-    section.append(heading,text); container.append(section);
+    // Settings owns the single status display, using the Session coordination observation.
 }};
