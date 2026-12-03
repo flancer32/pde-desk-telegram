@@ -64,12 +64,7 @@ function mountPresentation(input) {
         resource:{name:'Telegram Desk', version:'0.3.0', operations:adapter.operations}, officeContext, resourceRoot});
     pages.render({route});
     ready();
-    void createSetup({root:setupRoot, logger:logger?.forSource?.('Pde_Desk_Telegram_Setup'), container:{
-        get:async token => {
-            if (token === 'Pde_Desk_Telegram_Session$') return session;
-            throw Error('Telegram Resource dependency is unavailable');
-        },
-    }}).catch(() => {
+    void createSetup({root:setupRoot, logger:logger?.forSource?.('Pde_Desk_Telegram_Setup')}).catch(() => {
         state.textContent = 'Telegram setup could not be initialized in this browser context.';
     });
 

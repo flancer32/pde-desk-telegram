@@ -1,3 +1,6 @@
+/** @namespace Pde_Desk_Telegram_Web_app_definition
+ * @description Provides immutable Telegram Resource Operation definitions.
+ */
 const schema = body => ({$schema:'https://json-schema.org/draft/2020-12/schema', ...body, $defs:{...definitionsCommon,...body.$defs}});
 const annotations = {readOnlyHint:true,openWorldHint:true};
 const effectAnnotations = destructiveHint => ({readOnlyHint:false,destructiveHint,idempotentHint:false,openWorldHint:true});
@@ -51,3 +54,5 @@ export const definitions = Object.freeze({
     forward_messages:effect('Forward Telegram messages','Forward 1–10 distinct text-only messages from one peer to one peer. All sources are inspected before one forwarding call. A partial or unverifiable acknowledgment has an unknown outcome.',schema({type:'object',properties:{sourcePeerId:{$ref:'#/$defs/peerId'},messageIds,targetPeerId:{$ref:'#/$defs/peerId'}},required:['sourcePeerId','messageIds','targetPeerId'],additionalProperties:false}),output({messages:{type:'array',items:{$ref:'#/$defs/message'},minItems:1,maxItems:10}})),
     mark_read:effect('Mark Telegram history read','Mark the exact peer history read through one message ID. The awaited provider operation completes with no returned message object; the acknowledgment establishes provider completion only.',schema({type:'object',properties:{peerId:{$ref:'#/$defs/peerId'},throughMessageId:{$ref:'#/$defs/messageId'}},required:['peerId','throughMessageId'],additionalProperties:false}),output({peerId:{$ref:'#/$defs/peerId'},throughMessageId:{$ref:'#/$defs/messageId'}})),
 });
+
+export function Definitions() { return definitions; }

@@ -1,23 +1,13 @@
+/** @namespace Pde_Desk_Telegram_Web_app_connect
+ * @description Creates Telegram browser connections from injected helpers.
+ */
 // @ts-check
-import {authorize} from './authorization.mjs';
-import {createAttemptId, createDiagnostic, safeCode, safeErrorSummary} from './diagnostics.mjs';
 
 /** @typedef {{remote?:boolean,user?:any,close: () => Promise<void>, logout: () => Promise<void>}} Connection */
-/**
- * Own the client and origin lock until teardown. Cancellation also works during interactive login.
- * @param {object} options
- * @param {Pde_Desk_Telegram_Session} options.session
- * @param {{apiId: number, apiHash: string, phone: string}|undefined} options.config
- * @param {Parameters<typeof authorize>[2]} options.ui
- * @param {LockManager} [options.locks]
- * @param {AbortSignal} [options.signal]
- * @param {boolean} [options.silent] Do not prompt for new credentials during restoration.
- * @param {(config: {apiId: number, apiHash: string}, diagnostic?: (stage: string, details?: Record<string, string | number | boolean | undefined>, level?: 'info'|'warn'|'error') => void) => Promise<import('@mtcute/web').TelegramClient>} [options.createClient]
- * @param {(stage: string, details?: Record<string, string | number | boolean | undefined>, level?: 'info'|'warn'|'error') => void} [options.diagnostic]
- * @param {string} [options.attempt]
- * @returns {Promise<Connection>}
- */
-export async function connect({session, config, ui, locks = globalThis.navigator?.locks, signal, silent = false, createClient = browserClient,
+
+/** @param {{authorize:any,createAttemptId:()=>string,createDiagnostic:any,safeCode:any,safeErrorSummary:any,telegramClientProvider:{resolve:()=>Promise<any>}}} deps @returns {(options:any)=>Promise<Connection>} */
+export default function Connect({authorize, createAttemptId, createDiagnostic, safeCode, safeErrorSummary, telegramClientProvider}) {
+return async function connect({session, config, ui, locks = globalThis.navigator?.locks, signal, silent = false, createClient = (config, diagnostic) => browserClient(config, diagnostic, telegramClientProvider, safeErrorSummary),
     diagnostic, attempt = createAttemptId()}) {
     const log = diagnostic ?? createDiagnostic(attempt);
     /** @param {string} [code] */
@@ -134,17 +124,16 @@ export async function connect({session, config, ui, locks = globalThis.navigator
     return ready;
 }
 
-/** @param {{apiId: number, apiHash: string}} config @param {(stage: string, details?: Record<string, string | number | boolean | undefined>, level?: 'info'|'warn'|'error') => void} [diagnostic] @returns {Promise<import('@mtcute/web').TelegramClient>} */
-async function browserClient(config, diagnostic) {
+/** @param {{apiId: number, apiHash: string}} config @param {((stage: string, details?: Record<string, string | number | boolean | undefined>, level?: 'info'|'warn'|'error') => void)|undefined} diagnostic @param {{resolve:()=>Promise<any>}} telegramClientProvider @param {any} safeErrorSummary @returns {Promise<import('@mtcute/web').TelegramClient>} */
+async function browserClient(config, diagnostic, telegramClientProvider, safeErrorSummary) {
     if (!globalThis.crypto?.subtle || !globalThis.indexedDB) throw Object.assign(new Error('Browser APIs unavailable.'), {code: 'browser_api_unavailable'});
     if (!Number.isSafeInteger(config.apiId) || config.apiId <= 0 || !/^[a-f0-9]{32}$/i.test(config.apiHash))
         throw Object.assign(new Error('Application configuration invalid.'), {code: 'invalid_credentials'});
-    const bundle=import.meta.url.startsWith('file:')?'../vendor/Mtcute.mjs':'/own/vendor/Mtcute.mjs';
     diagnostic?.('mtcute: importing');
     let TelegramClient;
-    try {({TelegramClient} = await import(bundle));} catch (error) {
-        diagnostic?.('mtcute: import_failed', {category: 'module_import_failed', errorClass: safeErrorSummary(error).errorClass}, 'error');
-        throw Object.assign(new Error('Telegram browser module could not be loaded.'), {code: 'module_import_failed'});
+    try {TelegramClient = await telegramClientProvider.resolve();} catch (error) {
+        diagnostic?.('mtcute: import_failed', {category:'module_import_failed',errorClass:safeErrorSummary(error).errorClass}, 'error');
+        throw Object.assign(new Error('Telegram browser module could not be loaded.'), {code:'module_import_failed'});
     }
     diagnostic?.('mtcute: imported');
     try {
@@ -155,9 +144,20 @@ async function browserClient(config, diagnostic) {
     }
 }
 
+}
+
 /** @param {new (params: object) => {withParams(params: {maxRetryCount:number,floodSleepThreshold:number}):unknown}} TelegramClient @param {{apiId:number,apiHash:string}} config */
 export function createMtcuteClient(TelegramClient, config) {
     return new TelegramClient({apiId: config.apiId, apiHash: config.apiHash,
         storage: 'pde-telegram-desk', disableUpdates: true, logLevel: 0})
         .withParams({maxRetryCount:2, floodSleepThreshold:0});
 }
+
+export const __deps__ = Object.freeze({default:Object.freeze({
+    authorize:'Pde_Desk_Telegram_Web_app_authorization$',
+    createAttemptId:'Pde_Desk_Telegram_Web_app_diagnostics__createAttemptId',
+    createDiagnostic:'Pde_Desk_Telegram_Web_app_diagnostics__createDiagnostic',
+    safeCode:'Pde_Desk_Telegram_Web_app_diagnostics__safeCode',
+    safeErrorSummary:'Pde_Desk_Telegram_Web_app_diagnostics__safeErrorSummary',
+    telegramClientProvider:'~npm:@mtcute/web__TelegramClient',
+})});

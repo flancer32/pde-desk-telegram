@@ -1,3 +1,6 @@
+/** @namespace Pde_Desk_Telegram_Models
+ * @description Projects mtcute values into the public Telegram Resource model.
+ */
 // @ts-check
 
 const MAX_SAFE_BIGINT = BigInt(Number.MAX_SAFE_INTEGER);
@@ -108,3 +111,5 @@ export function projectDialog(dialog) {
         lastMessage: dialog.lastMessage ? projectMessage(dialog.lastMessage) : null,
     });
 }
+
+export default function Models() { return Object.freeze({peerIdToMtcute, projectDialog, projectIdentity, projectMessage, projectPeer}); }

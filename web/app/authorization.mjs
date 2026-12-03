@@ -1,19 +1,15 @@
+/** @namespace Pde_Desk_Telegram_Web_app_authorization
+ * @description Creates authorization behavior from injected helpers.
+ */
 // @ts-check
-import {isSupportedDeliveryType} from './CodeDelivery.mjs';
-import {safeErrorSummary} from './diagnostics.mjs';
 
 /** @typedef {{type: string, nextType: string, timeout: number, beginning?: string}} CodeChallenge */
 /** @typedef {'qr' | 'phone'} LoginMethod */
 
-/**
- * Restore an existing session, or authorize with QR by default and phone as an alternative.
- * @param {import('@mtcute/web').TelegramClient} client
- * @param {{phone: string}} config
- * @param {{ask: (step: string, initial?: string, signal?: AbortSignal) => Promise<string>, status: (message: string) => void, feedback: (message: string) => void, connected: (user: any) => void, allowInteractive?: boolean, codeChallenge?: (challenge: CodeChallenge, resend: () => Promise<void>, requestNew: () => Promise<void>) => void, codeWorking?: (working: boolean) => void, codeInvalidated?: (requestNew: () => Promise<void>) => void, challengeUnsupported?: (message: string) => void, rateLimited?: (seconds: number) => void, setMethodSwitch?: (callback: (() => void) | null) => void, qrStarted?: () => void, qrCode?: (url: string, expires: Date) => Promise<void> | void, qrScanned?: () => void, qrCleared?: () => void, qrPassword?: () => void}} ui
- * @param {AbortSignal} [signal]
- * @param {(stage: string, details?: Record<string, string | number | boolean | undefined>, level?: 'info'|'warn'|'error') => void} [diagnostic]
- */
-export async function authorize(client, config, ui, signal, diagnostic = () => {}) {
+
+/** @param {{isSupportedDeliveryType:(type:any)=>boolean,safeErrorSummary:any}} deps @returns {(client:any,config:any,ui:any,signal?:AbortSignal,diagnostic?:any)=>Promise<any>} */
+export default function Authorization({isSupportedDeliveryType, safeErrorSummary}) {
+return async function authorize(client, config, ui, signal, diagnostic = () => {}) {
     ui.status('Restoring browser session…');
     signal?.throwIfAborted();
 
@@ -146,7 +142,7 @@ function qrFailureMessage(error, phase) {
     return 'Telegram QR authorization failed. Retry QR login or switch to phone login.';
 }
 
-/** @param {import('@mtcute/web').TelegramClient} client @param {{phone: string}} config @param {Parameters<typeof authorize>[2]} ui @param {AbortSignal} signal */
+/** @param {import('@mtcute/web').TelegramClient} client @param {{phone: string}} config @param {any} ui @param {AbortSignal} signal */
 async function authorizeByPhone(client, config, ui, signal) {
     const phone = (await ask(ui, 'phone', config.phone, signal)).trim();
     signal.throwIfAborted();
@@ -165,7 +161,7 @@ async function authorizeByPhone(client, config, ui, signal) {
     }
 
     if (sentCode) {
-        assertSupportedChallenge(sentCode, ui);
+        assertSupportedChallenge(sentCode, ui, isSupportedDeliveryType);
         let resendPending = false;
         /** @param {import('@mtcute/web').SentCode} next */
         const showChallenge = next => {
@@ -262,7 +258,9 @@ async function authorizeByPhone(client, config, ui, signal) {
     return {user: undefined, needsPassword};
 }
 
-/** @param {Parameters<typeof authorize>[2]} ui @param {string} step @param {string | undefined} initial @param {AbortSignal | undefined} signal */
+}
+
+/** @param {any} ui @param {string} step @param {string | undefined} initial @param {AbortSignal | undefined} signal */
 function ask(ui, step, initial, signal) {
     signal?.throwIfAborted();
     const pending = ui.ask(step, initial, signal);
@@ -274,8 +272,8 @@ function ask(ui, step, initial, signal) {
     });
 }
 
-/** @param {import('@mtcute/web').SentCode} sentCode @param {Parameters<typeof authorize>[2]} ui */
-function assertSupportedChallenge(sentCode, ui) {
+/** @param {import('@mtcute/web').SentCode} sentCode @param {any} ui */
+function assertSupportedChallenge(sentCode, ui, isSupportedDeliveryType) {
     if (sentCode.type === 'email_required' || !isSupportedDeliveryType(sentCode.type)) {
         const error = unsupportedChallengeError(sentCode.type);
         ui.feedback(errorMessage(error));
@@ -329,3 +327,8 @@ export function errorMessage(error) {
     if (code?.startsWith('FLOOD_WAIT_')) return `Telegram rate limit reached. Wait ${wait ?? 'the indicated time'} before trying again.`;
     return 'Authorization or connection failed. Telegram may require an unsupported account challenge. Check connectivity and try again.';
 }
+
+export const __deps__ = Object.freeze({default:Object.freeze({
+    isSupportedDeliveryType:'Pde_Desk_Telegram_Web_app_CodeDelivery__isSupportedDeliveryType',
+    safeErrorSummary:'Pde_Desk_Telegram_Web_app_diagnostics__safeErrorSummary',
+})});

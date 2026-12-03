@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {authorize, errorMessage} from '../../web/app/authorization.mjs';
+import {errorMessage} from '../../web/app/authorization.mjs';
+import {authorize} from '../helpers/telegram-app.mjs';
 import {countdownSeconds, deliveryDescription, isSupportedDeliveryType, resendAvailability} from '../../web/app/CodeDelivery.mjs';
 
 function view(answers = {}) {

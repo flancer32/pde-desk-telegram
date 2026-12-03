@@ -1,7 +1,5 @@
 // @ts-check
 
-import {HELP_ROUTES, renderHelpDocument} from '../../web/app/help.mjs';
-
 /**
  * @namespace Pde_Desk_Telegram_Cli_Plugin
  * @description Prepares Telegram Desk resources for the TeqFW Web server.
@@ -27,6 +25,8 @@ export default class Plugin {
      * @param {typeof import('node:fs/promises').readFile} deps.readFile
      * @param {typeof import('node:crypto').createHash} deps.createHash
      * @param {TeqFw_Cfg_Reader} deps.reader
+     * @param {string[]} deps.helpRoutes
+     * @param {(route: string) => string} deps.renderHelpDocument
      */
     constructor({
         cli,
@@ -45,6 +45,8 @@ export default class Plugin {
         readFile,
         createHash,
         reader,
+        helpRoutes,
+        renderHelpDocument,
     }) {
         /** @returns {Promise<void>} */
         this.onStartup = async() => {
@@ -148,7 +150,7 @@ export default class Plugin {
                         context.completed = true;
                         return;
                     }
-                    if (HELP_ROUTES.includes(pathname)) {
+                    if (helpRoutes.includes(pathname)) {
                         const helpDocument = Buffer.from(renderHelpDocument(pathname), 'utf8');
                         response.writeHead(200, {'Content-Type': 'text/html; charset=utf-8', 'Content-Length': helpDocument.length});
                         response.end(request.method === 'HEAD' ? undefined : helpDocument);
@@ -200,4 +202,6 @@ export const __deps__ = Object.freeze({default:Object.freeze({
     readFile: 'node:fs/promises__readFile',
     createHash: 'node:crypto__createHash',
     reader: 'TeqFw_Cfg_Reader$',
+    helpRoutes: 'Pde_Desk_Telegram_Web_app_help__HelpRoutes$',
+    renderHelpDocument: 'Pde_Desk_Telegram_Web_app_help__renderHelpDocument',
 })});

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import Adapter from '../../web/resource/Adapter.mjs';
-import Session from '../../web/resource/Session.mjs';
+import {createSession} from '../helpers/telegram-components.mjs';
 import {MtPeerNotFoundError} from '@mtcute/web';
 import {definitions} from '../../web/app/definition.mjs';
 
@@ -33,7 +33,7 @@ function provider() {
 const success = result => { assert.equal(result.outcome,'execution-success'); assert.equal(result.evidence.effects,'none'); return result.data; };
 
 test('Resource Adapter exposes all eleven Operations with JSON Schema 2020-12 Definitions',()=>{
-    const adapter=new Adapter({session:new Session(),definitions});
+    const adapter=new Adapter({session:createSession(),definitions});
     assert.deepEqual(adapter.operations.map(operation=>operation.code),['get_me','get_peer','find_peers','list_dialogs','list_messages','get_messages','search_messages','send_text','edit_message','forward_messages','mark_read']);
     assert.deepEqual(Object.keys(definitions),adapter.operations.map(operation=>operation.code));
     const required={get_me:[],get_peer:['peerId'],find_peers:['query'],list_dialogs:[],list_messages:['peerId'],get_messages:['peerId','messageIds'],search_messages:['query'],send_text:['peerId','text'],edit_message:['peerId','messageId','text'],forward_messages:['sourcePeerId','messageIds','targetPeerId'],mark_read:['peerId','throughMessageId']};
@@ -82,7 +82,7 @@ test('Resource Adapter exposes all eleven Operations with JSON Schema 2020-12 De
 });
 
 test('the actual Adapter executes account identity, exact/fuzzy peer reads and direct IDs',async()=>{
-    const session=new Session(); session.attach(provider()); const adapter=new Adapter({session,definitions});
+    const session=createSession(); session.attach(provider()); const adapter=new Adapter({session,definitions});
     const codes=/** @type {any} */ (Object.fromEntries(adapter.operations.map(op=>[op.code,op])));
     assert.deepEqual(success(await codes.get_me.execute({})),{id:'user:12',name:'Ada',username:'ada'});
     assert.deepEqual(success(await codes.get_peer.execute({peerId:'channel:12'})),{peer:{id:'channel:12',kind:'channel',name:'Room',username:null}});
@@ -95,7 +95,7 @@ test('the actual Adapter executes account identity, exact/fuzzy peer reads and d
 });
 
 test('dialogs, history and global search page through opaque session-bound cursors',async()=>{
-    const session=new Session(); session.attach(provider()); const adapter=new Adapter({session,definitions});
+    const session=createSession(); session.attach(provider()); const adapter=new Adapter({session,definitions});
     const codes=/** @type {any} */ (Object.fromEntries(adapter.operations.map(op=>[op.code,op])));
     const first=success(await codes.list_dialogs.execute({limit:1,unreadOnly:true}));
     assert.deepEqual(first.items.map(item=>item.peer.id),['group:31']); assert.ok(first.nextCursor);
@@ -119,7 +119,7 @@ test('dialogs, history and global search page through opaque session-bound curso
 });
 
 test('validation, session reset and sanitized read failures fail fast',async()=>{
-    const session=new Session(); const adapter=new Adapter({session,definitions});
+    const session=createSession(); const adapter=new Adapter({session,definitions});
     const codes=/** @type {any} */ (Object.fromEntries(adapter.operations.map(op=>[op.code,op])));
     assert.equal((await codes.get_me.execute({})).outcome,'not-executed');
     let calls=0; const telegram=provider();
@@ -141,7 +141,7 @@ test('validation, session reset and sanitized read failures fail fast',async()=>
 });
 
 test('exact username misses are empty matches while unrelated provider errors remain errors',async()=>{
-    const session=new Session(); const telegram=provider();
+    const session=createSession(); const telegram=provider();
     telegram.getContacts=async()=>[user(90,'Public user','public')];
     telegram.getUser=async()=>{throw new MtPeerNotFoundError('No public username match');};
     session.attach(telegram);
@@ -158,7 +158,7 @@ test('exact username misses are empty matches while unrelated provider errors re
 });
 
 test('text effects return matching acknowledgments and mark-read completion',async()=>{
-    const session=new Session(); const telegram=provider(); const calls=[];
+    const session=createSession(); const telegram=provider(); const calls=[];
     for(const name of ['sendText','editMessage','forwardMessagesById','readHistory']) {
         const original=telegram[name]; telegram[name]=(...args)=>{calls.push([name,args]);return original(...args);};
     }
@@ -186,7 +186,7 @@ test('text effects return matching acknowledgments and mark-read completion',asy
 });
 
 test('send and edit accept ordinary multiline text and reject unsupported controls before dispatch',async()=>{
-    const session=new Session(); const telegram=provider(); let dispatches=0;
+    const session=createSession(); const telegram=provider(); let dispatches=0;
     for(const name of ['sendText','editMessage']) {
         const original=telegram[name]; telegram[name]=(...args)=>{dispatches++;return original(...args);};
     }
@@ -205,7 +205,7 @@ test('send and edit accept ordinary multiline text and reject unsupported contro
 });
 
 test('published text schemas and Adapter reject controls and malformed surrogates after line breaks',async()=>{
-    const session=new Session(); session.attach(provider()); const adapter=new Adapter({session,definitions});
+    const session=createSession(); session.attach(provider()); const adapter=new Adapter({session,definitions});
     const operations=Object.fromEntries(adapter.operations.map(operation=>[operation.code,operation]));
     const sendSchema=definitions.send_text.document.inputSchema;
     const editSchema=definitions.edit_message.document.inputSchema;
@@ -232,7 +232,7 @@ test('published text schemas and Adapter reject controls and malformed surrogate
 });
 
 test('forwarding preflight rejects missing and non-text sources before dispatch',async()=>{
-    const session=new Session(); const telegram=provider(); let dispatches=0;
+    const session=createSession(); const telegram=provider(); let dispatches=0;
     telegram.getMessages=async(_peer,ids)=>ids.map(id=>id===8?Object.assign(message(8,chat(-1000000000012,'Room'),'text'),{media:{photo:true}})
         :id===9?message(9,chat(-1000000000012,'Room'),null):id===10?message(10,chat(-1000000000012,'Room'), ''):null);
     telegram.forwardMessagesById=async()=>{dispatches++;return [];};
@@ -246,7 +246,7 @@ test('forwarding preflight rejects missing and non-text sources before dispatch'
 });
 
 test('ambiguous effect acknowledgments remain unknown and are never repeated',async()=>{
-    const session=new Session(); const telegram=provider(); let dispatches=0;
+    const session=createSession(); const telegram=provider(); let dispatches=0;
     telegram.sendText=async()=>{dispatches++;session.detach();throw new Error('transport dropped');};
     session.attach(telegram); const adapter=new Adapter({session,definitions});
     const send=adapter.operations.find(operation=>operation.code==='send_text');
@@ -256,7 +256,7 @@ test('ambiguous effect acknowledgments remain unknown and are never repeated',as
 });
 
 test('partial forward acknowledgment is unknown and does not resend',async()=>{
-    const session=new Session(); const telegram=provider(); let dispatches=0;
+    const session=createSession(); const telegram=provider(); let dispatches=0;
     telegram.getMessages=async(_peer,ids)=>ids.map(id=>message(id,chat(-1000000000012,'Room')));
     telegram.forwardMessagesById=async({toChatId})=>{dispatches++;return [message(120,toChatId)];};
     session.attach(telegram); const adapter=new Adapter({session,definitions});
@@ -270,7 +270,7 @@ test('an explicit Telegram client rejection is reported separately from uncertai
     class RpcError extends Error {
         constructor() { super('private Telegram rejection'); this.code=403; this.text='CHAT_WRITE_FORBIDDEN'; }
     }
-    const session=new Session(); const telegram=provider(); let dispatches=0;
+    const session=createSession(); const telegram=provider(); let dispatches=0;
     telegram.editMessage=async()=>{
         dispatches++;
         throw new RpcError();

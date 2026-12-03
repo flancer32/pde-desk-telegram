@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {connect,createMtcuteClient} from '../../web/app/connect.mjs';
+import {createMtcuteClient} from '../../web/app/connect.mjs';
+import {connect} from '../helpers/telegram-app.mjs';
 import * as init from '../../web/app/init.mjs';
 import {createDiagnostic} from '../../web/app/diagnostics.mjs';
 

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import MtcuteClientPort from '../../web/resource/MtcuteClientPort.mjs';
-import Session from '../../web/resource/Session.mjs';
+import {createPort} from '../helpers/telegram-components.mjs';
+import {createSession} from '../helpers/telegram-components.mjs';
 import {messageIdFromMtcute,peerIdFromMtcute,peerIdToMtcute,projectMessage} from '../../web/resource/Models.mjs';
 
 const user=(id,name,username=null)=>({type:'user',id,displayName:name,username});
@@ -32,7 +32,7 @@ test('port resolves peers privately and maps provider paging/search/direct retri
         sendText:async(peer,text)=>message(42,peer,user(7,'Ada'),{text}),editMessage:async({chatId,message:id,text})=>message(id,chatId,user(7,'Ada'),{text}),
         forwardMessagesById:async({toChatId,messages})=>messages.map((id,index)=>message(50+index,toChatId,user(7,'Ada'),{text:`forward ${id}`})),readHistory:async()=>undefined,
     };
-    const port=new MtcuteClientPort(/** @type {any} */ (client));
+    const port=createPort(/** @type {any} */ (client));
     assert.deepEqual(Object.keys(port),[]); assert.equal((await port.getIdentity()).id,'user:7');
     assert.equal((await port.resolvePeer('channel:12')).id,'channel:12');
     assert.equal((await port.findPeers('@sam')).length,1);
@@ -51,12 +51,12 @@ test('port resolves peers privately and maps provider paging/search/direct retri
 test('existing Session owns one attached client and revokes the port and cursors on detach',async()=>{
     const client={getMe:async()=>user(7,'Ada'),getChat:async id=>channel(id,'Room'),getUser:async id=>user(id,'Sam'),getContacts:async()=>[],
         async *iterDialogs(){},getHistory:async()=>[],getMessages:async()=>[],searchMessages:async()=>[],searchGlobal:async()=>[],sendText:async()=>{},editMessage:async()=>{},forwardMessagesById:async()=>[],readHistory:async()=>{}};
-    const session=new Session(); assert.throws(()=>session.getMtcutePort(),{code:'unavailable'}); session.attach(/** @type {any} */ (client));
+    const session=createSession(); assert.throws(()=>session.getMtcutePort(),{code:'unavailable'}); session.attach(/** @type {any} */ (client));
     const port=session.getMtcutePort(); assert.equal(session.getMtcutePort(),port); assert.equal((await port.getIdentity()).id,'user:7');
     session.detach(); await assert.rejects(port.getIdentity(),{code:'unavailable'});
 });
 
 test('port hides provider failures',async()=>{
     const client={getMe:async()=>{throw Object.assign(new Error('private provider detail'),{code:'PRIVATE'});},getChat(){},getUser(){},getContacts(){},iterDialogs(){},getHistory(){},getMessages(){},searchMessages(){},searchGlobal(){},sendText(){},editMessage(){},forwardMessagesById(){},readHistory(){}};
-    await assert.rejects(new MtcuteClientPort(/** @type {any} */ (client)).getIdentity(),/** @param {any} error */ error=>error.message==='Telegram provider request failed.'&&!String(error).includes('private provider detail'));
+    await assert.rejects(createPort(/** @type {any} */ (client)).getIdentity(),/** @param {any} error */ error=>error.message==='Telegram provider request failed.'&&!String(error).includes('private provider detail'));
 });

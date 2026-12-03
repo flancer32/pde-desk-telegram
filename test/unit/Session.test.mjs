@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import Session from '../../web/resource/Session.mjs';
+import {createSession} from '../helpers/telegram-components.mjs';
 
 const peer=(id,name)=>({type:'chat',chatType:'group',id,title:name,username:null,inputPeer:{peerId:id}});
 const message=(id,chat)=>({id,chat,sender:null,date:new Date('2026-11-16T00:00:00Z'),text:'text',media:null});
@@ -18,7 +18,7 @@ function client(){
 }
 
 test('session attaches one existing client, caches its port and revokes it on detach',async()=>{
-    const session=new Session(); assert.equal(session.isReady(),false); assert.throws(()=>session.getMtcutePort(),{code:'unavailable'});
+    const session=createSession(); assert.equal(session.isReady(),false); assert.throws(()=>session.getMtcutePort(),{code:'unavailable'});
     const telegram=client(); session.attach(/** @type {any} */ (telegram));
     assert.equal(session.isReady(),true); const port=session.getMtcutePort(); assert.equal(session.getMtcutePort(),port);
     assert.deepEqual(await session.readIdentity(),{id:'user:123',name:'Ada',username:'ada'});
@@ -26,7 +26,7 @@ test('session attaches one existing client, caches its port and revokes it on de
 });
 
 test('invalid cursors fail before provider interaction and detach clears valid cursors',async()=>{
-    const session=new Session(); const telegram=client(); session.attach(/** @type {any} */ (telegram));
+    const session=createSession(); const telegram=client(); session.attach(/** @type {any} */ (telegram));
     const first=await session.readDialogs(1); assert.equal(typeof first.nextCursor,'string');
     await assert.rejects(session.readDialogs(1,first.nextCursor,true),{code:'invalid_input'});
     session.detach(); session.attach(/** @type {any} */ (client()));
@@ -34,7 +34,7 @@ test('invalid cursors fail before provider interaction and detach clears valid c
 });
 
 test('same-partition Resource views reuse one Session owner for reads, effects and connection control',async()=>{
-    const channelName=`telegram-test-${crypto.randomUUID()}`,options={channelName,channelFactory:name=>new TestChannel(name)},owner=new Session(options),peerView=new Session(options);
+    const channelName=`telegram-test-${crypto.randomUUID()}`,options={channelName,channelFactory:name=>new TestChannel(name)},owner=createSession(options),peerView=createSession(options);
     let sends=0,closes=0,logouts=0;
     const telegram=client();telegram.sendText=/** @type {any} */ (async chat=>{sends++;return {...message(44,chat),text:'hello'};});
     owner.attach(/** @type {any} */ (telegram));
@@ -53,7 +53,7 @@ test('same-partition Resource views reuse one Session owner for reads, effects a
 });
 
 test('a delegated Telegram effect keeps an uncertain owner result unknown',async()=>{
-    const channelName=`telegram-test-${crypto.randomUUID()}`,options={channelName,channelFactory:name=>new TestChannel(name)},owner=new Session(options),peerView=new Session(options);
+    const channelName=`telegram-test-${crypto.randomUUID()}`,options={channelName,channelFactory:name=>new TestChannel(name)},owner=createSession(options),peerView=createSession(options);
     const telegram=client();telegram.sendText=async()=>{throw Object.assign(Error('lost provider acknowledgment'),{code:'unknown_outcome'});};
     owner.attach(/** @type {any} */ (telegram));
     try {

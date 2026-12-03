@@ -1,3 +1,6 @@
+/** @namespace Pde_Desk_Telegram_Web_app_help
+ * @description Provides local Telegram Desk help content.
+ */
 /** The functional routes remain owned by the shared Desk router. */
 export const DESK_NAVIGATION = Object.freeze([
     Object.freeze(['/pde/about', 'About']),
@@ -47,6 +50,7 @@ export const HELP_PAGES = Object.freeze({
 });
 
 export const HELP_ROUTES = Object.freeze(Object.keys(HELP_PAGES));
+export function HelpRoutes() { return HELP_ROUTES; }
 
 /** @param {string} route @returns {{route:string,title:string,html:string}} */
 export function renderHelpPage(route) {

@@ -1,10 +1,16 @@
-const adapterPath=import.meta.url.startsWith('file:')?'../resource/Adapter.mjs':'/own/resource/Adapter.mjs';
-const sessionPath=import.meta.url.startsWith('file:')?'../resource/Session.mjs':'/own/resource/Session.mjs';
-const setupPath=import.meta.url.startsWith('file:')?'./setup.mjs':'/own/app/setup.mjs';
-const modules=await Promise.all([import(adapterPath),import(sessionPath),import(setupPath)]);
-const [adapterModule,sessionModule,setupModule]=modules;
-import {definitions} from './definition.mjs';
+/** @namespace Pde_Desk_Telegram_Web_app_resource
+ * @description Composes the Telegram browser Resource dependency graph.
+ */
+// @ts-check
 
-export const session=new sessionModule.default();
-export const adapter=new adapterModule.default({session,definitions});
-export const createSetup=setupModule.createSetup;
+import Container from '@teqfw/di';
+
+const container = new Container({namespaces:[
+    {prefix:'Pde_Desk_Telegram_Web_',target:new URL('../',import.meta.url).href,defaultExt:'.mjs'},
+    {prefix:'Pde_Desk_Telegram_',target:new URL('../resource/',import.meta.url).href,defaultExt:'.mjs'},
+    {prefix:'Pde_Desk_Telegram_Vendor_',target:new URL('../vendor/',import.meta.url).href,defaultExt:'.mjs'},
+]});
+
+export const session = await container.get('Pde_Desk_Telegram_Session$');
+export const adapter = await container.get('Pde_Desk_Telegram_Adapter$');
+export const createSetup = await container.get('Pde_Desk_Telegram_Web_app_setup$');

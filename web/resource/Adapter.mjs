@@ -1,3 +1,6 @@
+/** @namespace Pde_Desk_Telegram_Adapter
+ * @description Composes the Telegram Resource Operations.
+ */
 // @ts-check
 /** @namespace Pde_Desk_Telegram_Adapter */
 export default class Adapter {
@@ -80,3 +83,8 @@ function validate(code,args) {
         default: return false;
     }
 }
+
+export const __deps__ = Object.freeze({default:Object.freeze({
+    session: 'Pde_Desk_Telegram_Session$',
+    definitions: 'Pde_Desk_Telegram_Web_app_definition__Definitions$',
+})});

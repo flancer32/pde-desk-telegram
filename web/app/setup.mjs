@@ -1,29 +1,15 @@
-// @ts-check
-import {connect} from './connect.mjs';
-import {countdownSeconds, deliveryDescription, resendAvailability} from './CodeDelivery.mjs';
-import {preferences} from './preferences.mjs';
-import {createAttemptId, createDiagnostic, safeCspDirective, safeCspResource, safeErrorSummary} from './diagnostics.mjs';
-
-/**
- * Mount trusted local Telegram setup independently of PDE enrollment. Container is the Resource composition
- * boundary and resolves the same private Session singleton used by the Adapter.
- * @param {object} options
- * @param {HTMLElement} options.root
- * @param {{get: (token: string) => Promise<unknown>}} options.container
- * @param {{info?: Function, warn?: Function, error?: Function}} [options.logger]
- * @param {typeof connect} [options.open]
- * @returns {Promise<{close: () => Promise<void>}>}
+/** @namespace Pde_Desk_Telegram_Web_app_setup
+ * @description Composes the Telegram browser setup flow from injected dependencies.
  */
-export async function createSetup({root, container, logger, open = connect}) {
+// @ts-check
+
+
+/** @param {{session:any,connect:any,countdownSeconds:any,deliveryDescription:any,resendAvailability:any,preferences:any,createAttemptId:any,createDiagnostic:any,safeCspDirective:any,safeCspResource:any,safeErrorSummary:any,qrCodeProvider:{resolve:()=>Promise<any>}}} deps @returns {(options:{root:HTMLElement,logger?:any,open?:any})=>Promise<{close:()=>Promise<void>}>} */
+export default function Setup({session, connect, countdownSeconds, deliveryDescription, resendAvailability, preferences, createAttemptId, createDiagnostic, safeCspDirective, safeCspResource, safeErrorSummary, qrCodeProvider}) {
+return async function createSetup({root, logger, open = connect}) {
     const startup = createDiagnostic('setup', undefined, logger);
     startup('setup: initializing');
     const saved = preferences();
-    /** @type {Pde_Desk_Telegram_Session} */ let session;
-    try {session = /** @type {Pde_Desk_Telegram_Session} */ (await container.get('Pde_Desk_Telegram_Session$'));} catch (error) {
-        const summary = safeErrorSummary(error);
-        startup('setup: resource_unavailable', {category: summary.code, errorClass: summary.errorClass}, 'error');
-        throw error;
-    }
     const doc = root.ownerDocument;
     const view = doc.defaultView;
     /** @type {ReturnType<typeof createDiagnostic> | null} */ let activeDiagnostic = null;
@@ -188,9 +174,8 @@ export async function createSetup({root, container, logger, open = connect}) {
             qrExpiry = expires.getTime(); qrValidity.hidden = false; updateQrValidity();
             qrCanvas.hidden = true; clearQrCanvas();
             const drawing = qrDraw.then(async () => {
-                const bundle=import.meta.url.startsWith('file:')?'../vendor/QrCode.mjs':'/own/vendor/QrCode.mjs';
-                const {renderQrCode} = await import(bundle);
                 if (revision !== qrRendered) return;
+                const renderQrCode = await qrCodeProvider.resolve();
                 await renderQrCode(qrCanvas, url);
                 if (revision !== qrRendered) {clearQrCanvas(); return;}
                 qrCanvas.hidden = false;
@@ -463,3 +448,19 @@ export async function createSetup({root, container, logger, open = connect}) {
         await stop(undefined,{preserveRemote:true});session.closeCoordination?.(); startup('setup: closed'); root.replaceChildren();
     }};
 }
+}
+
+export const __deps__ = Object.freeze({default:Object.freeze({
+    session:'Pde_Desk_Telegram_Session$',
+    connect:'Pde_Desk_Telegram_Web_app_connect$',
+    countdownSeconds:'Pde_Desk_Telegram_Web_app_CodeDelivery__countdownSeconds',
+    deliveryDescription:'Pde_Desk_Telegram_Web_app_CodeDelivery__deliveryDescription',
+    resendAvailability:'Pde_Desk_Telegram_Web_app_CodeDelivery__resendAvailability',
+    preferences:'Pde_Desk_Telegram_Web_app_preferences__preferences',
+    createAttemptId:'Pde_Desk_Telegram_Web_app_diagnostics__createAttemptId',
+    createDiagnostic:'Pde_Desk_Telegram_Web_app_diagnostics__createDiagnostic',
+    safeCspDirective:'Pde_Desk_Telegram_Web_app_diagnostics__safeCspDirective',
+    safeCspResource:'Pde_Desk_Telegram_Web_app_diagnostics__safeCspResource',
+    safeErrorSummary:'Pde_Desk_Telegram_Web_app_diagnostics__safeErrorSummary',
+    qrCodeProvider:'~Pde_Desk_Telegram_Vendor_QrCode__renderQrCode',
+})});

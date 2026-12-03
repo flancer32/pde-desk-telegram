@@ -1,17 +1,17 @@
+/** @namespace Pde_Desk_Telegram_Session
+ * @description Owns the private Telegram session and resource access.
+ */
 // @ts-check
 
-import MtcuteClientPort from './MtcuteClientPort.mjs';
-
-/** @namespace Pde_Desk_Telegram_Session */
 export default class Session {
-    /** @param {{channelName?:string,channelFactory?:(name:string)=>any}} [deps] */
+    /** @param {{channelName?:string,channelFactory?:(name:string)=>any,mtcuteClientPortFactory:{create:(client:any,assertCurrent:()=>void)=>any}}} deps */
     constructor({channelName='pde-telegram-resource-v1',channelFactory=name=>
         typeof globalThis.window !== 'undefined' && typeof globalThis.BroadcastChannel === 'function'
-            ? new globalThis.BroadcastChannel(name) : null} = {}) {
+            ? new globalThis.BroadcastChannel(name) : null, mtcuteClientPortFactory}) {
         /** @type {Pde_Desk_Telegram_Client | undefined} */
         let client;
         let revision = 0;
-        /** @type {Pde_Desk_Telegram_MtcuteClientPort | undefined} */
+        /** @type {any} */
         let port;
         /** @type {Map<string, {offset:Record<string, unknown>,operation:string,binding:string,revision:number,accountId:string,expiresAt:number}>} */
         const cursors = new Map();
@@ -122,7 +122,7 @@ export default class Session {
             if (!client) throw failure('unavailable');
             if (!port) {
                 const started = revision;
-                port = new MtcuteClientPort(/** @type {import('@mtcute/web').TelegramClient} */ (/** @type {unknown} */ (client)), () => {
+                port = mtcuteClientPortFactory.create(/** @type {import('@mtcute/web').TelegramClient} */ (/** @type {unknown} */ (client)), () => {
                     if (started !== revision || !client) throw failure('unavailable');
                 });
             }
@@ -214,3 +214,7 @@ export default class Session {
             : requestRemote(remoteOwner,'telegram-session-call','markRead',[peerId,throughMessageId],true);
     }
 }
+
+export const __deps__ = Object.freeze({default:Object.freeze({
+    mtcuteClientPortFactory: 'Pde_Desk_Telegram_MtcuteClientPort$',
+})});
