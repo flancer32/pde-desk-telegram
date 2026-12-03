@@ -439,6 +439,8 @@ export const presentation = {mount({document, container, capabilities, route:ini
                     policyEditor = capabilities.mountPolicyEditor({container:policyEditorContainer, document, operationGroups:{
                         get_me:'read', get_peer:'read', find_peers:'read', list_dialogs:'read', list_messages:'read', get_messages:'read', search_messages:'read',
                         send_text:'write', edit_message:'write', forward_messages:'write', mark_read:'write',
+                    }, operationEffects:{
+                        send_text:'sends a Telegram message', edit_message:'changes a Telegram message', forward_messages:'forwards text messages', mark_read:'marks history as read',
                     }, operationNotes:{
                         get_me:'Reads the connected Telegram account identity.',
                         get_peer:'Can reveal a peer available to this Telegram account.',

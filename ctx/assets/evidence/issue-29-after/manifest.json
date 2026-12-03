@@ -6,8 +6,8 @@
   "fixture": "Same fixture and browser settings as issue-29-baseline: ready synthetic Telegram Session, consumer:fixture, all 11 saved; no Telegram network or writes.",
   "browser": {"engine": "Chromium 157.0.8103.50", "scheme": "light", "fullPage": true,
     "captures": [
-      {"name": "desktop", "requestedViewport": "1440x1000", "pngBitmap": "1440x2462", "documentHeightPx": 2462, "sha256": "5438ca652b9ca58bc2fb2e52010a30c2074213614faa1df46813b98d658d7124", "png": "png/settings-desktop-1440x1000.png", "baselineHeightPx": 5841, "reduction": "57.9%"},
-      {"name": "mobile", "requestedViewport": "390x844", "pngBitmap": "390x2678", "documentHeightPx": 2678, "sha256": "f93b711be0d16b020cf2ab8a451a4e25e7752c724a31eaffe6a58405aa433ac2", "png": "png/settings-mobile-390x844.png", "baselineHeightPx": 10815, "reduction": "75.2%"}
+      {"name": "desktop", "requestedViewport": "1440x1000", "pngBitmap": "1440x2492", "documentHeightPx": 2492, "sha256": "b0094892e5562a604a4fb7827aa3e956c27b10ff16308bb46aad220f70ad73c4", "png": "png/settings-desktop-1440x1000.png", "baselineHeightPx": 5841, "reduction": "57.3%"},
+      {"name": "mobile", "requestedViewport": "390x844", "pngBitmap": "390x2707", "documentHeightPx": 2707, "sha256": "1b1f1af61beba88c7a3ea317eba217a1f0024e3ac5d5f96950c8dc3ba07d7578", "png": "png/settings-mobile-390x844.png", "baselineHeightPx": 10815, "reduction": "75.0%"}
     ]
   },
   "journey": "Chromium synthetic journey passed: ready status → selected Consumer → deny send_text → Review changes → Save changes → confirmed 10/11 and contextual /help/ai-access link present."
