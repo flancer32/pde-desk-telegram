@@ -5,8 +5,9 @@ import {DESK_NAVIGATION} from './help.mjs';
 export const adapters = [adapter];
 export const defaultExposition = Object.freeze(Object.keys(definitions));
 export const synchronizeDefaultExposition = true;
-export const presentation = {mount({document, container, capabilities, route:initialRoute, ready}) {
-    const startup = createDiagnostic('startup');
+export const presentation = {mount({document, container, capabilities, route:initialRoute, ready, logger}) {
+    const resourceLogger = logger?.forSource?.('Pde_Desk_Telegram_Application');
+    const startup = createDiagnostic('startup', undefined, resourceLogger);
     startup('resource-ui: initializing');
     if (typeof ready !== 'function') throw Error('Desk loading readiness callback is unavailable');
     if (!capabilities || typeof capabilities.readLocalInstallation !== 'function')
@@ -787,7 +788,7 @@ export const presentation = {mount({document, container, capabilities, route:ini
         if (telegramDataRemoval && telegramDataRemoval.parentElement !== advanced) advanced.append(telegramDataRemoval);
     };
     startup('setup: mounting');
-    void createSetup({root:setupRoot,container:{get:async token=>{
+    void createSetup({root:setupRoot,logger:resourceLogger,container:{get:async token=>{
         if (token==='Pde_Desk_Telegram_Session$') return session;
         throw new Error('Unavailable Resource dependency');
     }}}).then(() => {moveRareControls(); startup('setup: initialized');}).catch(error => {

@@ -4,7 +4,7 @@ import {mkdtemp, readFile, rm, writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {execFileSync, spawn} from 'node:child_process';
-import {fileURLToPath} from 'node:url';
+import {fileURLToPath, pathToFileURL} from 'node:url';
 import net from 'node:net';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
@@ -30,7 +30,27 @@ test('release archive contains the Telegram delivery, browser modules and releas
             'node_modules/@mtcute/web/package.json',
             'node_modules/@mtcute/web/index.js', 'node_modules/@mtcute/wasm/mtcute.wasm',
             'node_modules/@mtcute/wasm/mtcute-simd.wasm',
+            'node_modules/@flancer32/pde-desk-app-web/package.json',
+            'node_modules/@flancer32/pde-desk-app-web/web/desk.mjs',
+            'node_modules/@flancer32/pde-desk-app-web/web/log-console/Writer.mjs',
+            'node_modules/@teqfw/log/src/Provider.mjs',
         ]) assert.ok((await readFile(join(extracted, path))).length > 0, path);
+        const deskDocument = await readFile(join(extracted, 'node_modules/@flancer32/pde-desk-app-web/web/desk.mjs'), 'utf8');
+        assert.match(deskDocument, /logger:diagnosticLogger/);
+        const {sanitizeDiagnosticRecord} = await import(pathToFileURL(join(extracted,
+            'node_modules/@flancer32/pde-desk-app-web/web/diagnostics.mjs')).href);
+        const time = new Date();
+        const qrRecord = sanitizeDiagnosticRecord({source:'Pde_Desk_Telegram_Application',level:'error',message:'safe phase only',time,
+            data:{stage:'telegram.resource',outcome:'failed',phase:'auth: qr_failed',subphase:'qr_password_verification',
+                reason:'telegram_password_challenge_failed',diagnosticId:'telegram-attempt-01',errorName:'AbortError',elapsedMs:1234,
+                password:'must-not-ship'}});
+        assert.deepEqual(qrRecord,{time:time.toISOString(),component:'telegram',level:'error',stage:'telegram.resource',outcome:'failed',
+            reason:'telegram_password_challenge_failed',diagnosticId:'telegram-attempt-01',errorName:'AbortError',phase:'auth: qr_failed',
+            subphase:'qr_password_verification',elapsedMs:1234});
+        const cspRecord = sanitizeDiagnosticRecord({source:'Pde_Desk_Telegram_Application',level:'warn',message:'safe CSP facts only',time,
+            data:{stage:'telegram.resource',outcome:'failed',phase:'csp: violation',directive:'connect-src',resource:'network',
+                blockedOrigin:'wss://pluto.web.telegram.org'}});
+        assert.equal(cspRecord?.blockedOrigin,'wss://pluto.web.telegram.org');
 
         const probe = net.createServer();
         await new Promise(resolve => probe.listen(0, '127.0.0.1', resolve));

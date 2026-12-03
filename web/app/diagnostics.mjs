@@ -13,6 +13,15 @@ const ERROR_CLASSES = new Set([
     'Error', 'TypeError', 'RangeError', 'ReferenceError', 'SyntaxError', 'DOMException', 'NotAllowedError', 'SecurityError',
     'InvalidStateError', 'AbortError', 'NetworkError', 'OperationError',
 ]);
+const SAFE_SUBPHASES = new Set([
+    'qr_session_finalization', 'qr_token_exchange', 'qr_password_challenge', 'qr_password_verification',
+    'session_restore', 'session_finalization', 'phone_session_finalization', 'shared_resource_owner', 'pagehide',
+]);
+const SAFE_CHALLENGES = new Set(['phone', 'code', 'password']);
+const SAFE_MODES = new Set(['session_restore', 'interactive']);
+const SAFE_SESSIONS = new Set(['attached']);
+const SAFE_CSP_DIRECTIVES = new Set(['script-src', 'script-src-elem', 'script-src-attr', 'connect-src', 'default-src', 'worker-src', 'other']);
+const SAFE_CSP_RESOURCES = new Set(['webassembly', 'script', 'network', 'other']);
 let sequence = 0;
 
 /** @returns {string} */
@@ -64,13 +73,65 @@ function safeTelegramCode(value) {
     return /^FLOOD_WAIT_\d+$/.test(value) ? 'telegram_rate_limited' : 'unknown';
 }
 
-/** @param {string} attempt @param {number} startedAt @param {Console} [target] */
-export function createDiagnostic(attempt, startedAt = now(), target = console) {
+/** @param {string} attempt @param {number} startedAt @param {{info?: Function, warn?: Function, error?: Function}|undefined} [logger] */
+export function createDiagnostic(attempt, startedAt = now(), logger) {
     /** @param {string} stage @param {Record<string, string | number | boolean | undefined>} [details] @param {'info'|'warn'|'error'} [level] */
     return (stage, details = {}, level = 'info') => {
-        const record = {attempt, elapsedMs: Math.max(0, Math.round(now() - startedAt)), ...details};
-        target[level](`[TelegramDesk] ${stage}`, record);
+        const method = logger?.[level];
+        if (typeof method !== 'function') return;
+        const record = {
+            stage: 'telegram.resource',
+            outcome: diagnosticOutcome(stage, level),
+            phase: stage,
+            diagnosticId: attempt,
+            elapsedMs: Math.max(0, Math.round(now() - startedAt)),
+            ...(typeof details.phase === 'string' && SAFE_SUBPHASES.has(details.phase) ? {subphase: details.phase} : {}),
+            ...(typeof details.available === 'boolean' ? {available: details.available} : {}),
+            ...(typeof details.challenge === 'string' && SAFE_CHALLENGES.has(details.challenge) ? {challenge: details.challenge} : {}),
+            ...(typeof details.mode === 'string' && SAFE_MODES.has(details.mode) ? {mode: details.mode} : {}),
+            ...(typeof details.session === 'string' && SAFE_SESSIONS.has(details.session) ? {session: details.session} : {}),
+            ...(typeof details.directive === 'string' && SAFE_CSP_DIRECTIVES.has(details.directive) ? {directive: details.directive} : {}),
+            ...(typeof details.resource === 'string' && SAFE_CSP_RESOURCES.has(details.resource) ? {resource: details.resource} : {}),
+            ...(typeof details.blockedOrigin === 'string' ? safeOriginField(details.blockedOrigin) : {}),
+            ...(typeof details.category === 'string' ? {reason: safeCode(details.category)} : {}),
+            ...(typeof details.errorClass === 'string' && ERROR_CLASSES.has(details.errorClass) ? {errorName: details.errorClass} : {}),
+        };
+        method.call(logger, `[TelegramDesk] ${stage}`, record);
     };
+}
+
+/** @param {string} value @returns {{blockedOrigin: string}|{}} */
+function safeOriginField(value) {
+    try {
+        const url = new URL(value);
+        if (url.origin !== value || !['http:', 'https:', 'ws:', 'wss:'].includes(url.protocol) || url.username || url.password) return {};
+        return {blockedOrigin: url.origin};
+    } catch { return {}; }
+}
+
+/** @param {string} stage @param {'info'|'warn'|'error'} level */
+function diagnosticOutcome(stage, level) {
+    if (stage.endsWith('_failed') || stage.endsWith(': failed') || stage === 'auth: qr_failed' || stage === 'csp: violation') return 'failed';
+    if (stage.endsWith('_unavailable') || stage === 'lock: unavailable') return 'unavailable';
+    if (stage.endsWith('_rejected')) return 'rejected';
+    if (stage === 'credentials: invalid') return 'refused';
+    if (stage === 'credentials: valid') return 'accepted';
+    if (stage.includes('cancelled')) return 'cancelled';
+    if (stage.endsWith(': closed')) return 'closed';
+    if (stage.endsWith(': refused')) return 'refused';
+    if (stage.endsWith(': established') || stage.endsWith(': attached') || stage.endsWith(': joined') ||
+        stage.endsWith(': connection_ready') || stage === 'auth: authorized') return 'connected';
+    if (stage.endsWith(': initialized')) return 'initialized';
+    if (stage.endsWith(': mounted') || stage.endsWith(': starting') || stage.endsWith(': initializing') ||
+        stage.endsWith(': mounting') || stage.endsWith(': checking') || stage.endsWith(': requesting') ||
+        stage.endsWith(': creating') || stage.endsWith(': importing') || stage.endsWith(': started')) return 'started';
+    if (stage.endsWith(': acquired') || stage.endsWith(': accepted')) return 'accepted';
+    if (stage.endsWith(': created') || stage.endsWith(': completed') || stage.endsWith(': imported') ||
+        stage.endsWith(': resource_data_removed') || stage.endsWith(': signed_out')) return 'success';
+    if (stage.endsWith(': failed')) return 'failed';
+    if (stage.includes('requested') || stage.includes('submitted') || stage.includes('issued') ||
+        stage.endsWith(': qr_scanned') || stage.endsWith(': connection_paused')) return 'received';
+    return level === 'error' ? 'failed' : level === 'warn' ? 'unavailable' : 'received';
 }
 
 /** @param {unknown} value */

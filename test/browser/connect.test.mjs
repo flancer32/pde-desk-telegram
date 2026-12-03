@@ -45,9 +45,9 @@ test('browser declaration stays declarative and setup keeps lock through authori
 test('QR authorization attaches the authorized user on the existing client and keeps token data out of diagnostics', async () => {
     const f = fixture(), user = {id: 321};
     const url = 'tg://login?token=private-qr-token-marker';
-    const consoleOutput = [];
-    const capture = /** @type {Console} */ (/** @type {unknown} */ ({
-        info: (...args) => consoleOutput.push(args), warn: (...args) => consoleOutput.push(args), error: (...args) => consoleOutput.push(args),
+    const logOutput = [];
+    const capture = /** @type {{info: Function, warn: Function, error: Function}} */ (/** @type {unknown} */ ({
+        info: (...args) => logOutput.push(args), warn: (...args) => logOutput.push(args), error: (...args) => logOutput.push(args),
     }));
     f.options.attempt = 'attempt-qr-test';
     const write = createDiagnostic('attempt-qr-test', 0, capture);
@@ -68,9 +68,9 @@ test('QR authorization attaches the authorized user on the existing client and k
     assert.ok(events.indexOf('auth: qr_started') < events.indexOf('auth: qr_token_issued'));
     assert.ok(events.indexOf('auth: authorized') < events.indexOf('session: attached'));
     assert.equal(JSON.stringify(f.diagnostics).includes('private-qr-token-marker'), false);
-    assert.ok(consoleOutput.length > 0);
-    assert.ok(consoleOutput.every(([, record]) => record.attempt === 'attempt-qr-test'));
-    assert.equal(JSON.stringify(consoleOutput).includes('private-qr-token-marker'), false);
+    assert.ok(logOutput.length > 0);
+    assert.ok(logOutput.every(([, record]) => record.diagnosticId === 'attempt-qr-test'));
+    assert.equal(JSON.stringify(logOutput).includes('private-qr-token-marker'), false);
     await connection.close();
 });
 
@@ -116,17 +116,17 @@ test('missing locks refuses setup without a client; teardown failures remain san
 test('failed client initialization reports its stage and safe category without credential or provider data', async () => {
     const f = fixture();
     const phone = '+491234567890';
-    const consoleOutput = [];
-    const capture = /** @type {Console} */ (/** @type {unknown} */ ({
-        info: (...args) => consoleOutput.push(args), warn: (...args) => consoleOutput.push(args), error: (...args) => consoleOutput.push(args),
+    const logOutput = [];
+    const capture = /** @type {{info: Function, warn: Function, error: Function}} */ (/** @type {unknown} */ ({
+        info: (...args) => logOutput.push(args), warn: (...args) => logOutput.push(args), error: (...args) => logOutput.push(args),
     }));
     f.options.diagnostic = createDiagnostic('attempt-test', 0, capture);
     f.options.createClient = async () => {throw new Error(`provider ${f.options.config.apiHash} ${phone} private-response-marker`);};
     await assert.rejects(connect(f.options), {code: 'unavailable'});
-    const output = JSON.stringify(consoleOutput);
-    assert.ok(consoleOutput.some(([prefix, record]) => prefix === '[TelegramDesk] client: creation_failed'
-        && record.attempt === 'attempt-test' && record.category === 'client_construction_failed' && record.errorClass === 'Error'));
-    assert.ok(consoleOutput.some(([prefix]) => prefix === '[TelegramDesk] connect: failed'));
+    const output = JSON.stringify(logOutput);
+    assert.ok(logOutput.some(([prefix, record]) => prefix === '[TelegramDesk] client: creation_failed'
+        && record.diagnosticId === 'attempt-test' && record.reason === 'client_construction_failed' && record.errorName === 'Error'));
+    assert.ok(logOutput.some(([prefix]) => prefix === '[TelegramDesk] connect: failed'));
     for (const secret of [f.options.config.apiHash, phone, 'private-response-marker']) assert.equal(output.includes(secret), false);
 });
 

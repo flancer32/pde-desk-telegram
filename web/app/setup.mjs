@@ -10,11 +10,12 @@ import {createAttemptId, createDiagnostic, safeCspDirective, safeCspResource, sa
  * @param {object} options
  * @param {HTMLElement} options.root
  * @param {{get: (token: string) => Promise<unknown>}} options.container
+ * @param {{info?: Function, warn?: Function, error?: Function}} [options.logger]
  * @param {typeof connect} [options.open]
  * @returns {Promise<{close: () => Promise<void>}>}
  */
-export async function createSetup({root, container, open = connect}) {
-    const startup = createDiagnostic('setup');
+export async function createSetup({root, container, logger, open = connect}) {
+    const startup = createDiagnostic('setup', undefined, logger);
     startup('setup: initializing');
     const saved = preferences();
     /** @type {Pde_Desk_Telegram_Session} */ let session;
@@ -285,7 +286,7 @@ export async function createSetup({root, container, open = connect}) {
     const onConfig = (/** @type {Event} */ event) => {
         event.preventDefault(); if (closed || work || controller) return;
         const attempt = createAttemptId();
-        const diagnose = createDiagnostic(attempt);
+        const diagnose = createDiagnostic(attempt, undefined, logger);
         diagnose('form: submitted');
         if (!configForm.reportValidity()) {
             diagnose('credentials: invalid', {category: 'invalid_credentials'}, 'warn');
@@ -301,7 +302,7 @@ export async function createSetup({root, container, open = connect}) {
         start(config, false, attempt, diagnose);
     };
     /** @param {{apiId: number, apiHash: string, phone: string}|undefined} config @param {boolean} [restoring] @param {string} [attempt] @param {ReturnType<typeof createDiagnostic>} [diagnose] */
-    const start = (config, restoring = false, attempt = createAttemptId(), diagnose = createDiagnostic(attempt)) => {
+    const start = (config, restoring = false, attempt = createAttemptId(), diagnose = createDiagnostic(attempt, undefined, logger)) => {
         if (closed || suspended || stopping || work || controller) return;
         cancelRetry();
         activeDiagnostic = diagnose;
