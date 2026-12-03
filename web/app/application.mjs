@@ -4,6 +4,7 @@ import {definitions} from './definition.mjs';
 import {DESK_NAVIGATION} from './help.mjs';
 export const adapters = [adapter];
 export const defaultExposition = Object.freeze(Object.keys(definitions));
+export const synchronizeDefaultExposition = true;
 export const presentation = {mount({document, container, capabilities, route:initialRoute, ready}) {
     const startup = createDiagnostic('startup');
     startup('resource-ui: initializing');
@@ -393,6 +394,7 @@ export const presentation = {mount({document, container, capabilities, route:ini
                             ? 'Office attachment was revoked locally.' : 'Office attachment revocation was cancelled.';
                         renderSettings();
                     } catch (error) {
+                        remove.disabled = false;
                         officeInspectionStatus.textContent = `Office attachment could not be revoked: ${error instanceof Error ? error.message : String(error)}`;
                         appendTroubleshooting(officeInspectionStatus);
                     }
@@ -416,6 +418,7 @@ export const presentation = {mount({document, container, capabilities, route:ini
                         gateInspectionStatus.textContent=result.status==='removed'?'Gate trust was removed locally.':'Gate trust removal was cancelled.';
                         renderSettings();
                     } catch(error) {
+                        remove.disabled=false;
                         gateInspectionStatus.textContent=`Gate trust could not be removed: ${error instanceof Error?error.message:String(error)}`;
                         appendTroubleshooting(gateInspectionStatus);
                     }

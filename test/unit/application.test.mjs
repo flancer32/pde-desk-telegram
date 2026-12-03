@@ -30,6 +30,12 @@ test('functional error states expose troubleshooting help', async() => {
 
 test('relationship revoke failures render the refreshed state before their visible warning', async() => {
     const source = await readFile(new URL('../../web/app/application.mjs', import.meta.url), 'utf8');
-    assert.match(source, /renderSettings\(\);\s*}\s*catch \(error\) \{\s*officeInspectionStatus\.textContent/s);
-    assert.match(source, /renderSettings\(\);\s*}\s*catch\(error\) \{\s*gateInspectionStatus\.textContent/s);
+    assert.match(source, /renderSettings\(\);\s*}\s*catch \(error\) \{\s*remove\.disabled = false;\s*officeInspectionStatus\.textContent/s);
+    assert.match(source, /renderSettings\(\);\s*}\s*catch\(error\) \{\s*remove\.disabled=false;\s*gateInspectionStatus\.textContent/s);
+});
+
+test('relationship revoke failures re-enable the affected controls for retry', async() => {
+    const source = await readFile(new URL('../../web/app/application.mjs', import.meta.url), 'utf8');
+    assert.match(source, /catch \(error\) \{\s*remove\.disabled = false;\s*officeInspectionStatus\.textContent/s);
+    assert.match(source, /catch\(error\) \{\s*remove\.disabled=false;\s*gateInspectionStatus\.textContent/s);
 });
