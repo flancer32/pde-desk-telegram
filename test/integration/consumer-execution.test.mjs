@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {randomUUID, webcrypto} from 'node:crypto';
 import Container from '@teqfw/di';
 import {adapter, session} from '../../web/app/resource.mjs';
+import {defaultExposition} from '../../web/app/application.mjs';
 
 const deskCore = new URL('../../node_modules/@flancer32/pde-desk-core/src/', import.meta.url).href;
 const wireSource = new URL('../../node_modules/@flancer32/pde-wire/src/', import.meta.url).href;
@@ -45,7 +46,7 @@ test('current Desk Core passes consumerId and lets an unrelated invocation compl
             return operation.execute(args, executionContext);
         },
     }))};
-    const desk = createDesk({identity:deskIdentity, adapters:[resourceAdapter], defaultExposition:['get_me']});
+    const desk = createDesk({identity:deskIdentity, adapters:[resourceAdapter], defaultExposition});
     try {
         await desk.attach({office, desk:'telegram', label:'Telegram Desk'});
         await desk.trustGate(gateIdentity.publicJwk);
@@ -54,6 +55,14 @@ test('current Desk Core passes consumerId and lets an unrelated invocation compl
         const invocation = (operation, args) => wire.message('invocation.request', context, {
             deskId:deskIdentity.deskId, invocation:randomUUID(), operation, arguments:args,
         });
+        const discovery = wire.message('discovery.request', context, {deskId:deskIdentity.deskId});
+        const discovered = await desk.receive(await wire.sign(discovery, gateIdentity), delivery);
+        const discoveryResult = await wire.verify(discovered, deskIdentity.publicJwk);
+        assert.equal(discoveryResult.body.ok, true);
+        const sortedExposition = [...defaultExposition].sort();
+        assert.deepEqual(discoveryResult.body.operations.map(operation => operation.code), sortedExposition);
+        assert.deepEqual(desk.listConsumerPolicies()[0].policy, sortedExposition);
+
         const slowRequest = invocation('get_me', {});
         const slow = desk.receive(await wire.sign(slowRequest, gateIdentity), delivery);
         let startupTimer;
@@ -76,8 +85,10 @@ test('current Desk Core passes consumerId and lets an unrelated invocation compl
             : 'the controlled Telegram identity call did not start independently');
         const policy = desk.listConsumerPolicies()[0];
         assert.equal(policy.context.consumer, consumerId);
-        assert.deepEqual(policy.policy, ['get_me']);
-        await desk.updateConsumerPolicy(policy.context, ['get_me'], ['get_me', 'get_peer']);
+        assert.deepEqual(policy.policy, sortedExposition);
+        await desk.updateConsumerPolicy(policy.context, defaultExposition, ['get_me', 'get_peer']);
+        assert.deepEqual(desk.listConsumerPolicies()[0].policy, ['get_me', 'get_peer']);
+        await desk.setDefaultExposition(office, defaultExposition);
         assert.deepEqual(desk.listConsumerPolicies()[0].policy, ['get_me', 'get_peer']);
 
         const fastRequest = invocation('get_peer', {peerId:'user:42'});
@@ -109,6 +120,11 @@ test('current Desk Core passes consumerId and lets an unrelated invocation compl
         resolveIdentity({type:'user', id:7, displayName:'Controlled account', username:null});
         const slowResult = await wire.verify(await slow, deskIdentity.publicJwk);
         assert.equal(slowResult.body.outcome, 'success');
+
+        session.detach();
+        const disconnected = await desk.receive(await wire.sign(invocation('get_me', {}), gateIdentity), delivery);
+        const disconnectedResult = await wire.verify(disconnected, deskIdentity.publicJwk);
+        assert.equal(disconnectedResult.body.outcome, 'not_executed');
     } finally {
         resolveIdentity?.({type:'user', id:7, displayName:'Controlled account', username:null});
         desk.closeCommunication(delivery);

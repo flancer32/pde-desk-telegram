@@ -1,7 +1,8 @@
 import {adapter, session, createSetup} from './resource.mjs';
 import {createDiagnostic, safeErrorSummary} from './resource/diagnostics.mjs';
+import {definitions} from './definition.mjs';
 export const adapters = [adapter];
-export const defaultExposition = ['get_me'];
+export const defaultExposition = Object.freeze(Object.keys(definitions));
 export const presentation = {mount({document, container, capabilities, route:initialRoute, ready}) {
     const startup = createDiagnostic('startup');
     startup('resource-ui: initializing');

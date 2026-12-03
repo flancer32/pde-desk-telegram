@@ -11,7 +11,7 @@ test('Desk Web composition exposes all eleven Operations and PDE execution evide
     assert.equal(adapters.length,1);
     const adapter=adapters[0];
     assert.deepEqual(adapter.operations.map(operation=>operation.code),['get_me','get_peer','find_peers','list_dialogs','list_messages','get_messages','search_messages','send_text','edit_message','forward_messages','mark_read']);
-    assert.deepEqual(defaultExposition,['get_me']);
+    assert.deepEqual(defaultExposition,['get_me','get_peer','find_peers','list_dialogs','list_messages','get_messages','search_messages','send_text','edit_message','forward_messages','mark_read']);
     const provider={getMe:async()=>user(12,'Ada'),getUser:async id=>user(id,'Grace'),getChat:async id=>channel(id,'Room'),getContacts:async()=>[],
         async *iterDialogs(){},getHistory:async()=>[],getMessages:async()=>[message(9,channel(-1000000000012,'Room'))],searchMessages:async()=>[],searchGlobal:async()=>[],
         sendText:async(peer,text)=>message(10,peer),editMessage:async({chatId,message:id})=>message(id,chatId),forwardMessagesById:async()=>[],readHistory:async()=>undefined};
