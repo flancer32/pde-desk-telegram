@@ -27,3 +27,9 @@ test('functional error states expose troubleshooting help', async() => {
     assert.match(source, /appendTroubleshooting\(resourceState\)/);
     assert.match(source, /appendTroubleshooting\(policyNotice\)/);
 });
+
+test('relationship revoke failures render the refreshed state before their visible warning', async() => {
+    const source = await readFile(new URL('../../web/app/application.mjs', import.meta.url), 'utf8');
+    assert.match(source, /renderSettings\(\);\s*}\s*catch \(error\) \{\s*officeInspectionStatus\.textContent/s);
+    assert.match(source, /renderSettings\(\);\s*}\s*catch\(error\) \{\s*gateInspectionStatus\.textContent/s);
+});

@@ -391,11 +391,11 @@ export const presentation = {mount({document, container, capabilities, route:ini
                             origin:item.origin,publicJwk:item.publicKey});
                         officeInspectionStatus.textContent = result.status === 'removed'
                             ? 'Office attachment was revoked locally.' : 'Office attachment revocation was cancelled.';
+                        renderSettings();
                     } catch (error) {
                         officeInspectionStatus.textContent = `Office attachment could not be revoked: ${error instanceof Error ? error.message : String(error)}`;
                         appendTroubleshooting(officeInspectionStatus);
                     }
-                    renderSettings();
                 });
                 row.append(identity, key, remove); officeIdentityList.append(row);
             }
@@ -414,11 +414,11 @@ export const presentation = {mount({document, container, capabilities, route:ini
                     remove.disabled=true;gateInspectionStatus.textContent=`Removing Gate ${item.id} from this Desk…`;
                     try {const result=await capabilities.removeGateTrust({gate:item.id});
                         gateInspectionStatus.textContent=result.status==='removed'?'Gate trust was removed locally.':'Gate trust removal was cancelled.';
+                        renderSettings();
                     } catch(error) {
                         gateInspectionStatus.textContent=`Gate trust could not be removed: ${error instanceof Error?error.message:String(error)}`;
                         appendTroubleshooting(gateInspectionStatus);
                     }
-                    renderSettings();
                 });
                 row.append(identity,key,remove);gateIdentityList.append(row);
             }
