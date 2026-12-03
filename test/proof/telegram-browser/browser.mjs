@@ -10,10 +10,12 @@ try {
     const {createDeskCapabilities} = await import('/pde/desk/capabilities.mjs');
     const {session} = await import('/own/app/resource.mjs');
     if (!validateResourceComposition(application)) throw Error('Desk Web rejected the Resource composition');
-    if (adapters.length !== 1 || defaultExposition.length !== 1 || defaultExposition[0] !== 'get_me')
+    if (adapters.length !== 1)
         throw Error('Resource composition or Default Exposition mismatch');
     const operations = Object.fromEntries(adapters[0].operations.map(operation => [operation.code,operation]));
-    if (Object.keys(operations).length !== 11) throw Error('Expected eleven Resource Operations');
+    const catalog = Object.keys(operations).sort();
+    if (catalog.length !== 11 || JSON.stringify([...defaultExposition].sort()) !== JSON.stringify(catalog))
+        throw Error('Default Exposition does not match the eleven-operation catalog');
     const unavailable = await operations.get_me.execute({});
     if (unavailable.outcome !== 'not-executed') throw Error('Unavailable Session did not fail fast');
 
@@ -157,7 +159,7 @@ try {
     if (iframe.contentDocument !== ownerDocument || effectCalls !== 2)
         throw Error('Policy editing reloaded the owner document or called Telegram');
     session.detach();
-    result.textContent = 'PASS browser Resource composition, eleven Operations, get_me Default Exposition, unavailable-session refusal, synthetic identity/peer read, acknowledged effect, shared Session read/effect over native BroadcastChannel, and standalone/embedded owner-local Policy editing with non-owner refusal';
+    result.textContent = 'PASS browser Resource composition, eleven Operations and complete Default Exposition, unavailable-session refusal, synthetic identity/peer read, acknowledged effect, shared Session read/effect over native BroadcastChannel, and standalone/embedded owner-local Policy editing with non-owner refusal';
 } catch (error) {
     result.textContent = `FAIL ${error instanceof Error ? error.message : 'Browser proof failed'}`;
 }

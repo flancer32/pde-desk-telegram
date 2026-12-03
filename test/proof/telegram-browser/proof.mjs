@@ -50,6 +50,6 @@ try {status = await new Promise((resolve,reject) => {
 const browserOutput = Buffer.concat(stdout).toString('utf8');
 const browserErrors = Buffer.concat(stderr).toString('utf8');
 assert.equal(status.code,0,`${status.signal ?? 'Chromium exited'}\n${browserErrors}`);
-assert.match(browserOutput,/PASS browser Resource composition, eleven Operations, get_me Default Exposition, unavailable-session refusal, synthetic identity\/peer read, acknowledged effect, shared Session read\/effect over native BroadcastChannel, and standalone\/embedded owner-local Policy editing with non-owner refusal/,`${browserOutput}\n${browserErrors}\n404 paths: ${missing.join(', ')}`);
+assert.match(browserOutput,/PASS browser Resource composition, eleven Operations and complete Default Exposition, unavailable-session refusal, synthetic identity\/peer read, acknowledged effect, shared Session read\/effect over native BroadcastChannel, and standalone\/embedded owner-local Policy editing with non-owner refusal/,`${browserOutput}\n${browserErrors}\n404 paths: ${missing.join(', ')}`);
 const version = spawnSync(chromium,['--version'],{encoding:'utf8',timeout:10000});
 console.log(`PASS: ${version.stdout.trim()} loaded the actual Browser Resource modules with synthetic mtcute responses; no Telegram network was used.`);
