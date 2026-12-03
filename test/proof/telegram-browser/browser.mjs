@@ -69,9 +69,9 @@ try {
     ownerDocument.body.innerHTML = '<main id="desk-app"></main>';
     const records = [
         {context:{deskId:'desk:synthetic',gate:'gate:synthetic',account:'account:synthetic',consumer:'consumer:first',office:'office:synthetic',desk:'telegram'},
-            officeLabel:'Synthetic Office',enrollmentStatus:'enrolled',gateOAuthStatus:'unknown',policy:['get_me']},
+            officeLabel:'Synthetic Office',consumerLabel:'Synthetic Consumer 1',enrollmentStatus:'enrolled',gateOAuthStatus:'approved',policy:['get_me','get_peer','find_peers','list_dialogs','list_messages','get_messages','search_messages','send_text','edit_message','forward_messages','mark_read']},
         {context:{deskId:'desk:synthetic',gate:'gate:synthetic',account:'account:synthetic',consumer:'consumer:second',office:'office:synthetic',desk:'telegram'},
-            officeLabel:'Synthetic Office',enrollmentStatus:'enrolled',gateOAuthStatus:'unknown',policy:['get_me']},
+            officeLabel:'Synthetic Office',consumerLabel:'Synthetic Consumer 2',enrollmentStatus:'enrolled',gateOAuthStatus:'approved',policy:['get_me','get_peer','find_peers','list_dialogs','list_messages','get_messages','search_messages','send_text','edit_message','forward_messages','mark_read']},
     ];
     const officeRevokes = [];
     const desk = {
@@ -100,38 +100,31 @@ try {
     const section = ownerDocument.querySelector('.telegram-settings section[aria-label="Consumer Access Policy editor"]');
     if (!section) throw Error('Shared Operation Policy editor did not mount in Settings');
     const selects = [...section.querySelectorAll('input[type="checkbox"]')];
-    if (selects.length !== 11 || !ownerDocument.body.textContent.includes('Read and search Operations can expose chats available to this Telegram account'))
+    if (selects.length !== 11 || !ownerDocument.body.textContent.includes('Access applies across chats available to this Telegram account'))
         throw Error('Policy editor did not show the complete catalog and Telegram consequences');
-    if (!section.textContent.includes('Effect: sends a Telegram message')) throw Error('Effect consequences are not visible');
-    if (!ownerDocument.body.textContent.includes('If no enrollment is listed')) throw Error('Gate enrollment guidance is missing');
+    if (!section.textContent.includes('Write actions can send, edit or forward messages')) throw Error('Effect consequences are not visible');
     if (!ownerDocument.body.textContent.includes('Office identities attached to this Desk') ||
         !ownerDocument.body.textContent.includes('Inspect Office public key') ||
         !ownerDocument.body.textContent.includes('Gate identities trusted by this Desk') ||
         !ownerDocument.body.textContent.includes('Inspect Gate public key'))
         throw Error('Telegram Settings did not expose complete Office and Gate identity inspection');
-    if (!selects.find(input => input.value === 'get_me')?.checked || selects.find(input => input.value === 'send_text')?.checked)
-        throw Error('The first enrollment did not start with its saved get_me-only Policy');
+    if (!selects.find(input => input.value === 'get_me')?.checked || !selects.find(input => input.value === 'send_text')?.checked || !section.textContent.includes('Saved: 11 of 11 allowed.'))
+        throw Error('The first enrollment did not start with its complete saved Policy');
 
-    section.querySelector('button[type="button"]').click();
-    section.querySelector('button[type="submit"]').click();
-    await new Promise(resolve => setTimeout(resolve,0));
-    if (records[0].policy.length !== 11) throw Error('Allow all did not save all Operations to the selected enrollment');
     const enrollment = section.querySelector('select');
-    enrollment.value = '1';
-    enrollment.dispatchEvent(new Event('change'));
-    if (section.querySelector('input[value="send_text"]').checked || records[1].policy.length !== 1)
-        throw Error('The second Consumer Access inherited the first enrollment Policy');
-    enrollment.value = '0';
-    enrollment.dispatchEvent(new Event('change'));
-    section.querySelector('input[value="send_text"]').click();
-    section.querySelector('button[type="submit"]').click();
+    const send = section.querySelector('input[value="send_text"]'); send.click();
+    section.querySelector('button')?.click();
+    [...section.querySelectorAll('button')].find(button => button.textContent === 'Review changes')?.click();
+    [...section.querySelectorAll('button')].find(button => button.textContent === 'Save changes')?.click();
     await new Promise(resolve => setTimeout(resolve,0));
-    if (records[0].policy.includes('send_text') || records[0].policy.length !== 10 || records[1].policy.length !== 1)
-        throw Error('Removing send_text did not remain scoped to the first Consumer Access');
+    if (records[0].policy.includes('send_text') || records[0].policy.length !== 10) throw Error('Reviewed send_text removal did not save');
+    enrollment.value = '1'; enrollment.dispatchEvent(new Event('change'));
+    if (!section.querySelector('input[value="send_text"]').checked || records[1].policy.length !== 11) throw Error('The second Consumer Access did not retain its saved Policy');
     embeddedPresentation.render({route:'/pde/monitor'});
     embeddedPresentation.render({route:'/pde/settings'});
     await new Promise(resolve => setTimeout(resolve,0));
-    if (section.querySelectorAll('ul')[0].textContent.includes('send_text') || section.querySelectorAll('ul')[0].children.length !== 10)
+    enrollment.value = '0'; enrollment.dispatchEvent(new Event('change'));
+    if (section.textContent.includes('Saved: 11 of 11 allowed.') || !section.textContent.includes('Saved: 10 of 11 allowed.'))
         throw Error('Reopening Settings did not show the owner-confirmed saved Policy');
 
     const standaloneRoot = document.createElement('main');

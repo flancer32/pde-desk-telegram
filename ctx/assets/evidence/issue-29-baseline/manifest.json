@@ -1,0 +1,27 @@
+{
+  "purpose": "Issue #29 populated Settings baseline before implementation",
+  "revision": "a67173c5cd37051b141b076bff800d1fec699777",
+  "contextHandoff": "b853ac27349ef8a3b2ecd637ed139778f009724b",
+  "sharedBaseline": "e8ade83",
+  "fixture": {
+    "kind": "controlled synthetic browser fixture",
+    "resource": "ready synthetic Telegram Session",
+    "consumer": "consumer:fixture",
+    "office": "Fixture Office",
+    "account": "Fixture Telegram Account (@fixture_account)",
+    "savedOperations": 11,
+    "network": "none; no Telegram authorization, reads, or writes"
+  },
+  "browser": {
+    "engine": "Chromium 157.0.8103.50",
+    "scheme": "light",
+    "fullPage": true,
+    "requestedViewports": [
+      {"name": "desktop", "cssWidth": 1440, "cssHeight": 1000, "documentHeightPx": 5841, "pngBitmap": "1440x5841", "sha256": "c14d435e24e109e6f16c517c357db6f5d91c6fed316eb48a34cee9fcd83b3b8d", "png": "png/settings-desktop-1440x1000.png"},
+      {"name": "mobile", "cssWidth": 390, "cssHeight": 844, "documentHeightPx": 10815, "pngBitmap": "390x10815", "sha256": "684559ec1a6e214b4ccf7d41963a3926210772d8023d9541ffa683880b1aed14", "png": "png/settings-mobile-390x844.png"}
+    ],
+    "note": "Production application.css and desk.css are served with text/css; production PNG mark is served as image/png. Captures use the requested CSS viewport directly."
+  },
+  "fixtureEntrypoint": "fixture.html",
+  "reproduction": "node ctx/assets/evidence/issue-29-baseline/server.mjs; npx playwright screenshot --browser chromium --viewport-size=1440,1000 --full-page http://127.0.0.1:<port>/ png/settings-desktop-1440x1000.png; npx playwright screenshot --browser chromium --viewport-size=390,844 --full-page http://127.0.0.1:<port>/ png/settings-mobile-390x844.png"
+}

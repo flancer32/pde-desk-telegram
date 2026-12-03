@@ -227,7 +227,9 @@ export async function createSetup({root, container, open = connect}) {
             updateResend();
         },
         /** @param {unknown} user */ connected(user) {
-            clear(); identity.replaceChildren();
+            clear(); configForm.hidden = true; reconnectButton.hidden = true; identity.replaceChildren();
+            root.querySelector('h2').textContent = 'Telegram session';
+            stepTitle.hidden = true;
             const record = /** @type {{id?: unknown, firstName?: unknown, lastName?: unknown, username?: unknown}} */ (user);
             for (const [label, value] of [['ID', record.id], ['First name', record.firstName], ['Last name', record.lastName], ['Username', record.username]]) {
                 if (typeof value !== 'string' && typeof value !== 'number') continue;
@@ -317,7 +319,7 @@ export async function createSetup({root, container, open = connect}) {
                     feedback.textContent = 'Connected for this page only: local storage is unavailable. Automatic restoration cannot be saved.';
                 }
                 diagnose('setup: connection_ready');
-                status.textContent = connection.remote ? 'Connected to Telegram in another Desk view.' : 'Connected to Telegram.';
+                status.textContent = connection.remote ? 'Connected to Telegram in another Desk view.' : (restoring ? '' : 'Connected to Telegram.');
                 closeButton.textContent = 'Close connection'; logoutForm.hidden = false; accountActions.hidden = false;
             } catch (error) {
                 const wasCancelled = controller?.signal.aborted;
@@ -333,6 +335,15 @@ export async function createSetup({root, container, open = connect}) {
     const restore = async () => {
         if (closed || suspended || stopping || work || controller) return;
         try {
+            if (session.isReady()) {
+                const user = await session.readIdentity();
+                connection = {remote:false, user, close:async()=>session.detach(), logout:async()=>session.detach()};
+                ui.connected({id:user.id, firstName:user.name, username:user.username});
+                status.textContent = '';
+                closeButton.textContent = 'Close connection'; closeButton.hidden = false;
+                logoutForm.hidden = false; accountActions.hidden = false;
+                return;
+            }
             const config = await saved.load();
             if (config) start(config, true);
             else reconnectButton.hidden=!(await saved.loadCredentials());

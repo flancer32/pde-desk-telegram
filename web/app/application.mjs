@@ -215,9 +215,9 @@ export const presentation = {mount({document, container, capabilities, route:ini
     const resourceSection = document.createElement('section');
     resourceSection.className = 'telegram-settings-primary';
     const resourceHeading = document.createElement('h3');
-    resourceHeading.textContent = 'Telegram configuration';
+    resourceHeading.textContent = 'Telegram account';
     const resourceDescription = document.createElement('p');
-    resourceDescription.textContent = 'Telegram credentials and local session controls stay in this browser storage context, separate from Office attachment, Gate Trust, and Consumer Access.';
+    resourceDescription.textContent = 'Resource readiness and account controls for this browser storage context.';
     const resourceState = document.createElement('p');
     resourceState.className = 'telegram-settings-state';
     resourceState.setAttribute('role', 'status');
@@ -245,23 +245,23 @@ export const presentation = {mount({document, container, capabilities, route:ini
     officeInspection.append(officeInspectionHeading, officeInspectionStatus, officeIdentityList);
     const policiesSection = document.createElement('section');
     const policiesHeading = document.createElement('h3');
-    policiesHeading.textContent = 'Access Policies';
+    policiesHeading.textContent = 'AI access';
     const policyHelp = document.createElement('p');
     const policyHelpLink = document.createElement('a');
     policyHelpLink.href = '/help/ai-access';
     policyHelpLink.textContent = 'Read Managing AI access';
     policyHelp.append(policyHelpLink);
     const policiesIntro = document.createElement('p');
-    policiesIntro.textContent = 'Configure which Telegram Operations an existing Consumer Access may use. This edits only the selected enrollment in this Desk; it does not create Consumer Access or prove Gate authorization, Office connectivity, or Telegram session readiness.';
+    policiesIntro.textContent = 'Choose which Operations an existing Consumer may use. This changes only the selected Consumer on this Desk.';
     const policiesConsequences = document.createElement('p');
-    policiesConsequences.textContent = 'Read and search Operations can expose chats available to this Telegram account. send_text sends a message, edit_message changes a message, forward_messages forwards messages, and mark_read changes read state. There are no per-chat restrictions in this version.';
+    policiesConsequences.textContent = 'Access applies across chats available to this Telegram account; there is no per-chat restriction. Write actions can send, edit or forward messages and mark history as read.';
     const policyEnrollmentHelp = document.createElement('p');
     policyEnrollmentHelp.textContent = 'If no enrollment is listed, first approve this Consumer Access through the Gate and Office access flow. Saving a Policy cannot create or activate Consumer Access.';
     const policyNotice = document.createElement('p');
     policyNotice.setAttribute('role', 'status');
     const policyEditorContainer = document.createElement('div');
     let policyEditor;
-    policiesSection.append(policiesHeading, policyHelp, policiesIntro, policiesConsequences, policyEnrollmentHelp, policyNotice, policyEditorContainer);
+    policiesSection.append(policiesHeading, policyHelp, policyNotice, policyEditorContainer);
 
     const pdeResetSection = document.createElement('section');
     pdeResetSection.className = 'telegram-settings-pde-reset';
@@ -351,7 +351,8 @@ export const presentation = {mount({document, container, capabilities, route:ini
     const installationDiagnostics = document.createElement('pre');
     diagnostics.append(diagnosticsSummary, installationDiagnostics);
     advanced.append(diagnostics);
-    settingsPage.replaceChildren(settingsHeading, settingsHelp, resourceSection, connectionsSection, officeInspection, policiesSection, pdeResetSection, advanced);
+    advanced.append(connectionsSection, officeInspection, pdeResetSection);
+    settingsPage.replaceChildren(settingsHeading, settingsHelp, resourceSection, policiesSection, advanced);
 
     function appendTroubleshooting(container) {
         if (container.querySelector?.('a[href="/help/troubleshooting"]')) return;
@@ -435,7 +436,10 @@ export const presentation = {mount({document, container, capabilities, route:ini
             policyNotice.textContent = '';
             if (!policyEditor) {
                 try {
-                    policyEditor = capabilities.mountPolicyEditor({container:policyEditorContainer, document, operationNotes:{
+                    policyEditor = capabilities.mountPolicyEditor({container:policyEditorContainer, document, operationGroups:{
+                        get_me:'read', get_peer:'read', find_peers:'read', list_dialogs:'read', list_messages:'read', get_messages:'read', search_messages:'read',
+                        send_text:'write', edit_message:'write', forward_messages:'write', mark_read:'write',
+                    }, operationNotes:{
                         get_me:'Reads the connected Telegram account identity.',
                         get_peer:'Can reveal a peer available to this Telegram account.',
                         find_peers:'Can reveal contacts or public peers available to this Telegram account.',
@@ -452,6 +456,7 @@ export const presentation = {mount({document, container, capabilities, route:ini
                         policyNotice.textContent = 'Access Policy records could not be read from the Desk Runtime.';
                         appendTroubleshooting(policyNotice);
                     });
+                    moveRareControls();
                 } catch {
                     policyNotice.textContent = 'Access Policy administration is unavailable because the Desk Runtime could not be reached.';
                     appendTroubleshooting(policyNotice);
@@ -461,6 +466,7 @@ export const presentation = {mount({document, container, capabilities, route:ini
                     policyNotice.textContent = 'Access Policy records could not be refreshed from the Desk Runtime.';
                     appendTroubleshooting(policyNotice);
                 });
+                moveRareControls();
             }
         } else {
             policyNotice.textContent = model.status === 'another-runtime-owner'
@@ -486,8 +492,8 @@ export const presentation = {mount({document, container, capabilities, route:ini
             return;
         }
         resourceState.textContent = session.isReady()
-            ? 'Telegram is connected in this browser storage context.'
-            : 'Telegram is disconnected. Enter application credentials or reconnect a saved account below.';
+            ? 'Telegram is ready.'
+            : 'Telegram is not connected. Reconnect the saved account or enter credentials below.';
         const settingsStatus=resourceContainer.querySelector('[data-tg-settings-status]');
         if(settingsStatus) settingsStatus.textContent=resourceState.textContent;
         const attachments = document.createElement('p');
@@ -772,11 +778,17 @@ export const presentation = {mount({document, container, capabilities, route:ini
 
     content.append(about, dashboardPage, connectPage, settingsPage, monitorPage);
     container.replaceChildren(header, nav, content);
+    const moveRareControls = () => {
+        const consumerAdministration = policyEditorContainer.querySelector('.pde-policy-administration');
+        if (consumerAdministration && consumerAdministration.parentElement !== advanced) advanced.append(consumerAdministration);
+        const telegramDataRemoval = [...setupRoot.querySelectorAll('details')].find(item => item.textContent?.includes('Remove Telegram data from this browser'));
+        if (telegramDataRemoval && telegramDataRemoval.parentElement !== advanced) advanced.append(telegramDataRemoval);
+    };
     startup('setup: mounting');
     void createSetup({root:setupRoot,container:{get:async token=>{
         if (token==='Pde_Desk_Telegram_Session$') return session;
         throw new Error('Unavailable Resource dependency');
-    }}}).then(() => startup('setup: initialized')).catch(error => {
+    }}}).then(() => {moveRareControls(); startup('setup: initialized');}).catch(error => {
         const summary = safeErrorSummary(error);
         startup('setup: initialization_failed', {category: summary.code, errorClass: summary.errorClass}, 'error');
         connectStatus.textContent='Telegram setup is unavailable in this browser context.';

@@ -46,3 +46,13 @@ test('Policy editor controls stay within the Desk content width on narrow screen
     assert.match(css, /\.telegram-settings \.pde-policy-editor form\s*\{[^}]*width:\s*100%/s);
     assert.match(css, /\.telegram-settings \.pde-policy-editor select\s*\{[^}]*width:\s*100%[^}]*min-width:\s*0/s);
 });
+
+test('Settings target copy leads with truthful readiness and compact AI access', async() => {
+    const source = await readFile(new URL('../../web/app/application.mjs', import.meta.url), 'utf8');
+    assert.match(source, /Telegram account/);
+    assert.match(source, /AI access/);
+    assert.match(source, /Telegram is ready\./);
+    assert.match(source, /Advanced administration/);
+    assert.doesNotMatch(source, /Current saved Policy/);
+    assert.doesNotMatch(source, /Available Operations/);
+});
