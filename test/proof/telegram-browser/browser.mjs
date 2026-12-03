@@ -45,12 +45,14 @@ try {
     if (sent.outcome !== 'execution-success' || sent.evidence.effects !== 'confirmed' || effectCalls !== 1)
         throw Error('Synthetic text effect was not confirmed exactly once at Resource level');
 
-    const [{default:Session},{default:Adapter},{definitions}] = await Promise.all([
+    const [{default:Session},{default:Adapter},{definitions},{default:PortFactory},{default:Models}] = await Promise.all([
         import('/own/resource/Session.mjs'),import('/own/resource/Adapter.mjs'),import('/own/app/definition.mjs'),
+        import('/own/resource/MtcuteClientPort.mjs'),import('/own/resource/Models.mjs'),
     ]);
+    const mtcuteClientPortFactory = new PortFactory({models:Models(),mtPeerNotFoundErrorProvider:{resolve:async()=>class extends Error {}}});
     const rawA=new BroadcastChannel('pde-telegram-raw-probe'),rawB=new BroadcastChannel('pde-telegram-raw-probe');let rawReply=false;rawA.addEventListener('message',()=>rawReply=true);rawB.postMessage({probe:true});await new Promise(resolve=>setTimeout(resolve,50));rawA.close();rawB.close();
     const probe=new BroadcastChannel('pde-telegram-resource-v1');let probeReply=false;probe.addEventListener('message',event=>{if(event.data?.type==='telegram-session-state'&&event.data?.to==='probe')probeReply=true;});probe.postMessage({type:'telegram-session-discover',requester:'probe'});await new Promise(resolve=>setTimeout(resolve,100));probe.close();
-    const peerSession=new Session();
+    const peerSession=new Session({mtcuteClientPortFactory});
     try {
         await peerSession.discoverOwner();
         if(!peerSession.isRemote()||!peerSession.isReady())throw Error('Browser BroadcastChannel did not discover the active Resource Session: '+JSON.stringify({supported:typeof BroadcastChannel,window:typeof globalThis.window,rawReply,probeReply,owner:session.getCoordinationState(),peer:peerSession.getCoordinationState()}));

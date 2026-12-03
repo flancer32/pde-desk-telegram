@@ -11,6 +11,7 @@ const missing = [];
 const server = createServer(async(request,response) => {
     const pathname = new URL(request.url ?? '/', 'http://127.0.0.1').pathname;
     const relative = pathname.startsWith('/own/') ? path.join('web',pathname.slice('/own/'.length))
+        : pathname.startsWith('/pde/desk/di/') ? path.join('node_modules/@teqfw/di/dist',pathname.slice('/pde/desk/di/'.length))
         : pathname.startsWith('/vendor/mtcute/') ? path.join('node_modules/@mtcute/wasm',pathname.slice('/vendor/mtcute/'.length))
         : pathname.startsWith('/pde/desk/') ? path.join('node_modules/@flancer32/pde-desk-app-web/web',pathname.slice('/pde/desk/'.length))
         : pathname.startsWith('/__harness/') ? path.join('test/proof/telegram-browser',pathname.slice('/__harness/'.length))

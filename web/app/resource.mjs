@@ -3,8 +3,11 @@
  */
 // @ts-check
 
-import Container from '@teqfw/di';
-
+const loadContainer = async() => {
+    const specifier = import.meta.url.startsWith('file:') ? '@teqfw/di' : '/pde/desk/di/esm.js';
+    return (await import(specifier)).default;
+};
+const Container = await loadContainer();
 const container = new Container({namespaces:[
     {prefix:'Pde_Desk_Telegram_Web_',target:new URL('../',import.meta.url).href,defaultExt:'.mjs'},
     {prefix:'Pde_Desk_Telegram_',target:new URL('../resource/',import.meta.url).href,defaultExt:'.mjs'},
