@@ -1,5 +1,7 @@
 // @ts-check
 
+import {HELP_ROUTES, renderHelpDocument} from '../../web/app/help.mjs';
+
 /**
  * @namespace Pde_Desk_Telegram_Cli_Plugin
  * @description Prepares Telegram Desk resources for the TeqFW Web server.
@@ -143,6 +145,13 @@ export default class Plugin {
                     if (['/pde/about', '/pde/dashboard', '/pde/connect', '/pde/settings', '/pde/monitor'].includes(pathname)) {
                         response.writeHead(200, {'Content-Type': 'text/html; charset=utf-8', 'Content-Length': document.length});
                         response.end(request.method === 'HEAD' ? undefined : document);
+                        context.completed = true;
+                        return;
+                    }
+                    if (HELP_ROUTES.includes(pathname)) {
+                        const helpDocument = Buffer.from(renderHelpDocument(pathname), 'utf8');
+                        response.writeHead(200, {'Content-Type': 'text/html; charset=utf-8', 'Content-Length': helpDocument.length});
+                        response.end(request.method === 'HEAD' ? undefined : helpDocument);
                         context.completed = true;
                         return;
                     }

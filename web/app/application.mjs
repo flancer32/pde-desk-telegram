@@ -1,6 +1,7 @@
 import {adapter, session, createSetup} from './resource.mjs';
 import {createDiagnostic, safeErrorSummary} from './resource/diagnostics.mjs';
 import {definitions} from './definition.mjs';
+import {DESK_NAVIGATION} from './help.mjs';
 export const adapters = [adapter];
 export const defaultExposition = Object.freeze(Object.keys(definitions));
 export const presentation = {mount({document, container, capabilities, route:initialRoute, ready}) {
@@ -45,8 +46,7 @@ export const presentation = {mount({document, container, capabilities, route:ini
     const nav = document.createElement('nav');
     nav.className = 'telegram-navigation';
     nav.setAttribute('aria-label', 'Telegram Desk');
-    for (const [route, label] of [['/pde/about','About'], ['/pde/dashboard','Dashboard'], ['/pde/connect','Connect'],
-        ['/pde/settings','Settings'], ['/pde/monitor','Monitor']]) {
+    for (const [route, label] of DESK_NAVIGATION) {
         const link = document.createElement('a');
         link.href = route;
         link.dataset.deskRoute = route;
@@ -78,6 +78,10 @@ export const presentation = {mount({document, container, capabilities, route:ini
     dashboardNextHeading.textContent = 'What to do next';
     const nextContent = document.createElement('p');
     dashboardNext.append(dashboardNextHeading, nextContent);
+    const dashboardHelp = document.createElement('a');
+    dashboardHelp.href = '/help/getting-started';
+    dashboardHelp.textContent = 'Read Getting started';
+    dashboardNext.append(dashboardHelp);
     dashboardPage.append(dashboardHeading, dashboardNext, dashboardStatus, dashboardSections, refresh);
 
     const monitorPage = document.createElement('section');
@@ -97,6 +101,12 @@ export const presentation = {mount({document, container, capabilities, route:ini
     monitorRefresh.type = 'button';
     monitorRefresh.textContent = 'Refresh Monitor';
     monitorPage.append(monitorHeading, monitorIntro, monitorStatus, monitorSections, monitorRefresh);
+    const monitorHelp = document.createElement('p');
+    const monitorHelpLink = document.createElement('a');
+    monitorHelpLink.href = '/help/troubleshooting';
+    monitorHelpLink.textContent = 'Read Troubleshooting';
+    monitorHelp.append(monitorHelpLink);
+    monitorPage.insertBefore(monitorHelp, monitorStatus);
 
     const connectPage = document.createElement('section');
     connectPage.className = 'telegram-connect';
@@ -158,14 +168,14 @@ export const presentation = {mount({document, container, capabilities, route:ini
     trustSection.className = 'telegram-connect-secondary';
     const trustHeading = document.createElement('h3'); trustHeading.textContent = 'Gate Trust';
     const trustText = document.createElement('p');
-    trustText.textContent = 'Adding Telegram authenticates the Desk installation and records the Office–Desk relationship. Gate trust is managed separately in Desk Settings; a saved Gate record does not show current connectivity.';
+    trustText.textContent = 'Gate trust is separate from Office attachment and Consumer access; a saved trust record does not show current connectivity.';
     trustSection.append(trustHeading, trustText);
 
     const consumerSection = document.createElement('section');
     consumerSection.className = 'telegram-connect-secondary';
     const consumerHeading = document.createElement('h3'); consumerHeading.textContent = 'Consumer Access';
     const consumerText = document.createElement('p');
-    consumerText.textContent = 'An AI Consumer must separately obtain authorization through Gate before it can invoke Telegram Operations. Office attachment and Gate Trust do not grant that authorization. A saved local Policy is configuration, not proof of active Consumer Access; use the access journey provided by your Gate and Office.';
+    consumerText.textContent = 'Consumer Access is authorized separately through Gate and Office; a saved local Policy is not proof of authorization.';
     consumerSection.append(consumerHeading, consumerText);
 
     const localHeading = document.createElement('h3'); localHeading.textContent = 'Information saved locally';
@@ -183,6 +193,12 @@ export const presentation = {mount({document, container, capabilities, route:ini
     telegramSettingsInfo.textContent='Telegram credentials, connection lifecycle, and local data controls are managed in Settings. They are independent of Office attachment, Gate Trust, and Consumer Access.';
     connectPage.append(connectHeading, connectStatus, telegramSettingsInfo, telegramSettingsLink, officeSection, trustSection, consumerSection,
         localHeading, localContent, localRefresh, technical);
+    const connectHelp = document.createElement('p');
+    const connectHelpLink = document.createElement('a');
+    connectHelpLink.href = '/help/connect';
+    connectHelpLink.textContent = 'Read Connecting Telegram and Office';
+    connectHelp.append(connectHelpLink);
+    connectPage.insertBefore(connectHelp, officeSection);
 
     const settingsPage = document.createElement('section');
     settingsPage.className = 'telegram-settings';
@@ -190,12 +206,17 @@ export const presentation = {mount({document, container, capabilities, route:ini
     const settingsHeading = document.createElement('h2');
     settingsHeading.id = 'telegram-settings-heading';
     settingsHeading.textContent = 'Settings';
+    const settingsHelp = document.createElement('p');
+    const settingsHelpLink = document.createElement('a');
+    settingsHelpLink.href = '/help/connect';
+    settingsHelpLink.textContent = 'Read Connecting Telegram and Office';
+    settingsHelp.append(settingsHelpLink);
     const resourceSection = document.createElement('section');
     resourceSection.className = 'telegram-settings-primary';
     const resourceHeading = document.createElement('h3');
     resourceHeading.textContent = 'Telegram configuration';
     const resourceDescription = document.createElement('p');
-    resourceDescription.textContent = 'Telegram credentials, connection lifecycle, and local data controls belong to this browser storage context. This is separate from Office attachment, Gate Trust, and Consumer Access.';
+    resourceDescription.textContent = 'Telegram credentials and local session controls stay in this browser storage context, separate from Office attachment, Gate Trust, and Consumer Access.';
     const resourceState = document.createElement('p');
     resourceState.className = 'telegram-settings-state';
     resourceState.setAttribute('role', 'status');
@@ -224,6 +245,11 @@ export const presentation = {mount({document, container, capabilities, route:ini
     const policiesSection = document.createElement('section');
     const policiesHeading = document.createElement('h3');
     policiesHeading.textContent = 'Access Policies';
+    const policyHelp = document.createElement('p');
+    const policyHelpLink = document.createElement('a');
+    policyHelpLink.href = '/help/ai-access';
+    policyHelpLink.textContent = 'Read Managing AI access';
+    policyHelp.append(policyHelpLink);
     const policiesIntro = document.createElement('p');
     policiesIntro.textContent = 'Configure which Telegram Operations an existing Consumer Access may use. This edits only the selected enrollment in this Desk; it does not create Consumer Access or prove Gate authorization, Office connectivity, or Telegram session readiness.';
     const policiesConsequences = document.createElement('p');
@@ -234,7 +260,7 @@ export const presentation = {mount({document, container, capabilities, route:ini
     policyNotice.setAttribute('role', 'status');
     const policyEditorContainer = document.createElement('div');
     let policyEditor;
-    policiesSection.append(policiesHeading, policiesIntro, policiesConsequences, policyEnrollmentHelp, policyNotice, policyEditorContainer);
+    policiesSection.append(policiesHeading, policyHelp, policiesIntro, policiesConsequences, policyEnrollmentHelp, policyNotice, policyEditorContainer);
 
     const pdeResetSection = document.createElement('section');
     pdeResetSection.className = 'telegram-settings-pde-reset';
@@ -320,7 +346,7 @@ export const presentation = {mount({document, container, capabilities, route:ini
     const installationDiagnostics = document.createElement('pre');
     diagnostics.append(diagnosticsSummary, installationDiagnostics);
     advanced.append(diagnostics);
-    settingsPage.replaceChildren(settingsHeading, resourceSection, connectionsSection, officeInspection, policiesSection, pdeResetSection, advanced);
+    settingsPage.replaceChildren(settingsHeading, settingsHelp, resourceSection, connectionsSection, officeInspection, policiesSection, pdeResetSection, advanced);
 
     function renderSettings() {
         let model;
@@ -525,7 +551,7 @@ export const presentation = {mount({document, container, capabilities, route:ini
         settingsLink.dataset.deskRoute = '/pde/settings'; settingsLink.textContent = 'Open Telegram Settings';
         if (available) {
             const capability = document.createElement('p');
-            capability.textContent = `get_me, get_peer, find_peers, list_dialogs, list_messages, get_messages and search_messages read Telegram data. send_text, edit_message, forward_messages and mark_read change Telegram state. Default Exposition is get_me; every other Operation requires deliberate Core Policy configuration. Access covers peers available to the connected Telegram account. An uncertain effect is never repeated automatically.`;
+            capability.textContent = 'Read Operations expose account data available to Telegram. Four effect Operations change Telegram state. Default Exposition is get_me; other Operations require deliberate Policy configuration. An uncertain effect is never repeated automatically.';
             const capabilityCard = card('What Telegram can do', capability, settingsLink);
 
             const relationships = document.createElement('div');
@@ -707,12 +733,15 @@ export const presentation = {mount({document, container, capabilities, route:ini
     dashboardLink.href = '/pde/dashboard';
     dashboardLink.dataset.deskRoute = '/pde/dashboard';
     dashboardLink.textContent = 'Open Dashboard';
+    const gettingStartedLink = document.createElement('a');
+    gettingStartedLink.href = '/help/getting-started';
+    gettingStartedLink.textContent = 'Read Getting started';
     const learn = document.createElement('p');
     const learnLink = document.createElement('a');
     learnLink.href = 'https://pde.network/';
     learnLink.textContent = 'Learn more about PDE';
     learn.append(learnLink);
-    about.append(heading, description, operationHeading, operation, whyHeading, why, nextHeading, next, dashboardLink, learn);
+    about.append(heading, description, operationHeading, operation, whyHeading, why, nextHeading, next, dashboardLink, gettingStartedLink, learn);
 
     content.append(about, dashboardPage, connectPage, settingsPage, monitorPage);
     container.replaceChildren(header, nav, content);

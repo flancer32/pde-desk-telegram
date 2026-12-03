@@ -47,6 +47,15 @@ test('Desk CLI plugin configures the TeqFW Web pipeline for web:start', async t 
     assert.match(page.headers.get('content-security-policy'), /(?:^|;\s*)worker-src 'self'(?:;|$)/);
     assert.match(page.headers.get('content-security-policy'), /connect-src 'self' wss:\/\/pluto\.web\.telegram\.org/);
 
+    for (const route of ['/help/getting-started', '/help/connect', '/help/ai-access', '/help/troubleshooting']) {
+        const help = await fetch(`${origin}${route}`);
+        assert.equal(help.status, 200);
+        assert.match(help.headers.get('content-type'), /text\/html/);
+        const helpMarkup = await help.text();
+        assert.match(helpMarkup, /<main class="telegram-help">/);
+        assert.match(helpMarkup, /href="\/pde\/(settings|connect|monitor)"/);
+    }
+
     const deskEntry = await fetch(`${origin}/pde/desk/desk-entry.mjs`);
     assert.equal(deskEntry.status, 200);
     assert.match(deskEntry.headers.get('content-type'), /javascript/);
@@ -61,6 +70,9 @@ test('Desk CLI plugin configures the TeqFW Web pipeline for web:start', async t 
     const application = await fetch(`${origin}/own/app/application.mjs`);
     assert.equal(application.status, 200);
     assert.match(application.headers.get('content-type'), /javascript/);
+    const applicationMarkup = await application.text();
+    for (const route of ['/help/getting-started', '/help/connect', '/help/ai-access', '/help/troubleshooting'])
+        assert.match(applicationMarkup, new RegExp(route.replaceAll('/', '\\/')));
     const wasmLoader = await fetch(`${origin}/vendor/mtcute/index.js`);
     assert.equal(wasmLoader.status, 200);
     assert.match(await wasmLoader.text(), /mtcute\.wasm/);
