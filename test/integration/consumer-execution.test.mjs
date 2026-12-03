@@ -4,6 +4,7 @@ import {randomUUID, webcrypto} from 'node:crypto';
 import Container from '@teqfw/di';
 import {adapter, session} from '../../web/app/resource.mjs';
 import {defaultExposition} from '../../web/app/application.mjs';
+import {synchronizeDefaultExposition} from '../../node_modules/@flancer32/pde-desk-app-web/web/default-exposition.mjs';
 
 const deskCore = new URL('../../node_modules/@flancer32/pde-desk-core/src/', import.meta.url).href;
 const wireSource = new URL('../../node_modules/@flancer32/pde-wire/src/', import.meta.url).href;
@@ -129,5 +130,51 @@ test('current Desk Core passes consumerId and lets an unrelated invocation compl
         resolveIdentity?.({type:'user', id:7, displayName:'Controlled account', username:null});
         desk.closeCommunication(delivery);
         session.detach();
+    }
+});
+
+test('restored attachment uses current default catalog for new Consumers and preserves saved Policies', async()=>{
+    const container = new Container({namespaces:[
+        {prefix:'Pde_Desk_Core_', target:deskCore, defaultExt:'.mjs'},
+        {prefix:'Pde_Wire_', target:wireSource, defaultExt:'.mjs'},
+    ]});
+    container.enableTestMode();
+    container.register('Pde_Wire_Api_Crypto$', webcrypto);
+    const [wire, createDesk] = await Promise.all([container.get('Pde_Wire_Wire$'), container.get('Pde_Desk_Core_Desk__createDesk$')]);
+    const identity = {...await wire.createIdentity(), deskId:randomUUID()};
+    const gate = await wire.createIdentity();
+    const office = randomUUID(), delivery = {office, desk:'telegram', communication:'restore-test'};
+    const account = randomUUID();
+    const makeContext = consumer => ({gate:gate.id, account, consumer, office, desk:'telegram'});
+    const first = createDesk({identity, adapters:[{operations:adapter.operations}], defaultExposition});
+    await first.attach({office, desk:'telegram', label:'Telegram Desk'});
+    await first.trustGate(gate.publicJwk);
+    first.openCommunication(delivery);
+    const nonemptyContext = makeContext(randomUUID()), emptyContext = makeContext(randomUUID());
+    const discover = async context => {
+        const request = wire.message('discovery.request', context, {deskId:identity.deskId});
+        return wire.verify(await first.receive(await wire.sign(request, gate), delivery), identity.publicJwk);
+    };
+    await discover(nonemptyContext);
+    await discover(emptyContext);
+    await first.updateConsumerPolicy(first.listConsumerPolicies().find(item => item.context.consumer === nonemptyContext.consumer).context,
+        defaultExposition, ['get_me']);
+    await first.updateConsumerPolicy(first.listConsumerPolicies().find(item => item.context.consumer === emptyContext.consumer).context,
+        defaultExposition, []);
+    await first.setDefaultExposition(office, ['get_me']);
+    const restored = createDesk({identity, adapters:[{operations:adapter.operations}], defaultExposition, state:first.snapshot()});
+    await synchronizeDefaultExposition(restored, defaultExposition);
+    first.closeCommunication(delivery);
+    restored.openCommunication(delivery);
+    try {
+        const newContext = makeContext(randomUUID());
+        const request = wire.message('discovery.request', newContext, {deskId:identity.deskId});
+        const result = await wire.verify(await restored.receive(await wire.sign(request, gate), delivery), identity.publicJwk);
+        assert.deepEqual(result.body.operations.map(operation => operation.code), [...defaultExposition].sort());
+        const policies = restored.listConsumerPolicies();
+        assert.deepEqual(policies.find(item => item.context.consumer === nonemptyContext.consumer).policy, ['get_me']);
+        assert.deepEqual(policies.find(item => item.context.consumer === emptyContext.consumer).policy, []);
+    } finally {
+        restored.closeCommunication(delivery);
     }
 });
