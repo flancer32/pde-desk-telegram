@@ -5,8 +5,8 @@
 
 /** @typedef {{remote?:boolean,user?:any,close: () => Promise<void>, logout: () => Promise<void>}} Connection */
 
-/** @param {{authorize:any,createAttemptId:()=>string,createDiagnostic:any,safeCode:any,safeErrorSummary:any,telegramClientProvider:{resolve:()=>Promise<any>}}} deps @returns {(options:any)=>Promise<Connection>} */
-export default function Connect({authorize, createAttemptId, createDiagnostic, safeCode, safeErrorSummary, telegramClientProvider}) {
+/** @param {{authorize:any,createAttemptId:()=>string,createDiagnostic:any,safeCode:any,safeErrorSummary:any,telegramClientProvider:{resolve:()=>Promise<any>},ownerHandoffTimeoutMs?:number}} deps @returns {(options:any)=>Promise<Connection>} */
+export default function Connect({authorize, createAttemptId, createDiagnostic, safeCode, safeErrorSummary, telegramClientProvider, ownerHandoffTimeoutMs=30_000}) {
 return async function connect({session, config, ui, locks = globalThis.navigator?.locks, signal, silent = false, createClient = (config, diagnostic) => browserClient(config, diagnostic, telegramClientProvider, safeErrorSummary),
     diagnostic, attempt = createAttemptId()}) {
     const log = diagnostic ?? createDiagnostic(attempt);
@@ -42,12 +42,27 @@ return async function connect({session, config, ui, locks = globalThis.navigator
     const cancel = () => {
         log('connect: cancelled', {category: 'cancelled'}, 'warn');
         controller.abort();
-        if (attached) {session.detach(); attached = false;}
+        if (attached) {session.detach({deferRelease: true}); attached = false;}
         release(); rejectCancelled(failure('cancelled'));
     };
     signal?.addEventListener('abort', cancel, {once: true});
     log('lock: requesting');
-    const task = locks.request('pde-telegram-desk', {ifAvailable: true}, async lock => {
+    let handoffTimer;
+    /** @type {(() => void)|undefined} */ let abortHandoffWait;
+    const queueForHandoff=Boolean(session.consumeOwnerHandoff?.());
+    const handoffController=queueForHandoff?new AbortController():null;
+    if(handoffController){
+        abortHandoffWait=()=>handoffController.abort();
+        controller.signal.addEventListener('abort',abortHandoffWait,{once:true});
+        handoffTimer=setTimeout(()=>handoffController.abort(),ownerHandoffTimeoutMs);
+    }
+    const clearHandoffWait=()=>{
+        if(handoffTimer)clearTimeout(handoffTimer);
+        if(abortHandoffWait)controller.signal.removeEventListener('abort',abortHandoffWait);
+    };
+    const lockOptions=handoffController?{signal:handoffController.signal}:{ifAvailable:true};
+    const task = locks.request('pde-telegram-desk', lockOptions, async lock => {
+        clearHandoffWait();
         if (!lock) {
             log('lock: unavailable', {category: 'lock_unavailable'}, 'warn');
             if (typeof session.waitForOwner === 'function') {
@@ -95,7 +110,7 @@ return async function connect({session, config, ui, locks = globalThis.navigator
             /** @returns {Promise<void>} */
             const close = async () => {
                 closing = true;
-                if (attached) {session.detach(); attached = false;}
+                if (attached) {session.detach({deferRelease: true}); attached = false;}
                 release(); rejectCancelled(failure('cancelled'));
                 try {await task;} catch (error) {logError('connect: close_failed', error, 'connection_closed'); throw failure();}
                 log('connect: closed', {category: 'connection_closed'});
@@ -103,7 +118,7 @@ return async function connect({session, config, ui, locks = globalThis.navigator
             const logout=async()=>{
                 if (closing || !client || !attached) throw failure();
                 closing = true;
-                session.detach(); attached = false;
+                session.detach({deferRelease: true}); attached = false;
                 try {await Promise.race([client.logOut(), cancelled]);} catch {throw failure('execution_failed');}
                 finally {await close();}
             };
@@ -111,11 +126,15 @@ return async function connect({session, config, ui, locks = globalThis.navigator
             resolveReady(Object.freeze({remote:false,close,logout}));
             await stopped;
         } finally {
-            if (attached) {session.detach(); attached = false;} else session.releaseOwner?.();
-            await client?.destroy();
+            if (attached) {session.detach({deferRelease: true}); attached = false;}
+            try {await client?.destroy();}
+            finally {
+                session.releaseOwner?.();
+            }
         }
     });
     void task.catch(error => {
+        clearHandoffWait();
         if (!controller.signal.aborted) logError('connect: failed', error,
             safeErrorSummary(error).code === 'unknown' ? 'unknown' : undefined);
         rejectReady(failure(controller.signal.aborted ? 'cancelled' : 'unavailable'));

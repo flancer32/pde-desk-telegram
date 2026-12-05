@@ -17,6 +17,7 @@ export default function ResourceRuntime({session,connect,preferences,createAttem
         /** @type {Promise<void>|null} */ let restoration=null;
         let ownershipHandoffAttempted=false;
         const listeners=new Set();
+        let joinToken=null;
         const state=()=>Object.freeze({status,available:status==='ready',
             ...(failureCategory?{category:failureCategory}:{})});
         const emit=()=>{const value=state();for(const listener of listeners)listener(value);};
@@ -47,14 +48,49 @@ export default function ResourceRuntime({session,connect,preferences,createAttem
             return restoration;
         };
         const ready=restoreSaved();
-        const unsubscribe=session.onChange?.(state=>{
+        const joinRemote=()=>{
+            if(status==='closed'||joinToken||!session.isRemote?.())return;
+            const token={};
+            const ownerId=session.getCoordinationState?.().ownerId;
+            joinToken=token;
+            void session.joinConnection().then(joined=>{
+                const currentOwnerId=session.getCoordinationState?.().ownerId;
+                if(status==='closed'||!session.isRemote?.()||currentOwnerId!==ownerId)return;
+                connection=joined;
+                ownershipHandoffAttempted=false;
+                setStatus('ready');
+                diagnostic('resource: joined',{phase:'shared_resource_owner'});
+            }).catch(error=>{
+                if(status==='closed')return;
+                const currentOwnerId=session.getCoordinationState?.().ownerId;
+                if(currentOwnerId===ownerId){
+                    const summary=safeErrorSummary(error);
+                    setStatus('failed',summary.code);
+                    diagnostic('resource: join_failed',{category:summary.code,errorClass:summary.errorClass},'error');
+                }
+            }).finally(()=>{
+                if(joinToken===token)joinToken=null;
+                const currentOwnerId=session.getCoordinationState?.().ownerId;
+                if(status!=='closed'&&!connection&&session.isRemote?.()&&currentOwnerId!==ownerId)joinRemote();
+            });
+        };
+        const unsubscribe=session.onChange?.(sessionState=>{
             if(status==='closed')return;
-            if(!state.ready&&connection?.remote){
+            if(sessionState.ready&&!connection&&session.isRemote?.()&&['not-configured','failed'].includes(status)){
+                joinRemote();
+            } else if(!sessionState.ready&&connection?.remote){
                 connection=null;
                 if(ownershipHandoffAttempted){setStatus('failed','unavailable');return;}
                 ownershipHandoffAttempted=true;
                 diagnostic('resource: owner_lost');
                 void restoreSaved();
+            } else if(!sessionState.ready&&connection&&!connection.remote&&sessionState.phase==='closing'){
+                setStatus('failed','unavailable');
+                diagnostic('resource: disconnecting',{category:'connection_closed'});
+            } else if(!sessionState.ready&&connection&&!connection.remote&&!sessionState.owner){
+                connection=null;
+                setStatus('not-configured');
+                diagnostic('resource: disconnected',{category:'connection_closed'});
             }
         });
 
@@ -62,6 +98,7 @@ export default function ResourceRuntime({session,connect,preferences,createAttem
             ready,
             getState:state,
             async getConnection(){
+                if(connection&&session.isReady&&!session.isReady())return null;
                 if(connection)return connection;
                 if(!session.isRemote?.())return null;
                 connection=await session.joinConnection();
@@ -75,6 +112,10 @@ export default function ResourceRuntime({session,connect,preferences,createAttem
                 await ready;
                 if(restoration)await restoration;
                 if(status==='closed')throw Object.assign(Error('Telegram Resource is closed.'),{code:'unavailable'});
+                if(connection&&session.isReady&&!session.isReady()){
+                    connection=null;
+                    setStatus('not-configured');
+                }
                 if(connection)return connection;
                 const actionDiagnostic=providedDiagnostic??createDiagnostic(attempt,undefined,actionLogger?.forSource?.('Pde_Desk_Telegram_Setup'));
                 const controller=new AbortController();activeController=controller;

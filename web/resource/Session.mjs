@@ -19,7 +19,7 @@ export default class Session {
         const failure = code => Object.assign(new Error('Telegram session unavailable.'), {code});
         const id=crypto.randomUUID();
         const channel=channelFactory(channelName);
-        let localPhase='idle',remoteOwner=null,remotePhase='idle',remoteActions=null;
+        let localPhase='idle',remoteOwner=null,remotePhase='idle',remoteActions=null,ownerClaimed=false,lastReleasedOwner=null;
         const pending=new Map();
         const listeners=new Set();
         const state=()=>Object.freeze({ready:Boolean(client)||remoteOwner!==null&&remotePhase==='connected',owner:localPhase!=='idle',ownerId:client||localPhase!=='idle'?id:remoteOwner,
@@ -57,7 +57,7 @@ export default class Session {
             } else if(message?.type==='telegram-session-state'&&(!message.to||message.to===id)&&message.owner!==id){
                 remoteOwner=message.owner;remotePhase=message.phase;notify();
             } else if(message?.type==='telegram-session-released'&&message.owner===remoteOwner){
-                remoteOwner=null;remotePhase='idle';notify();
+                lastReleasedOwner=message.owner;remoteOwner=null;remotePhase='idle';notify();
             } else if(message?.type==='telegram-session-call'&&message.owner===id&&localPhase==='connected'&&allowedMethods.has(message.method)){
                 try{const value=await calls[message.method](message.args??[]);post({type:'telegram-session-result',to:message.from,requestId:message.requestId,value});}
                 catch(error){const code=error&&typeof error==='object'&&'code'in error?String(error.code):effectMethods.has(message.method)?'unknown_outcome':'unavailable';
@@ -93,8 +93,9 @@ export default class Session {
                 listeners.add(change);signal?.addEventListener('abort',abort,{once:true});
             });
         };
-        this.claimOwner=()=>{if(!channel)return;localPhase='connecting';announce(localPhase);notify();};
-        this.releaseOwner=()=>{if(localPhase==='idle')return;post({type:'telegram-session-released',owner:id});localPhase='idle';remoteActions=null;notify();};
+        this.claimOwner=()=>{if(!channel)return;ownerClaimed=true;lastReleasedOwner=null;localPhase='connecting';announce(localPhase);notify();};
+        this.releaseOwner=()=>{if(!ownerClaimed)return;post({type:'telegram-session-released',owner:id});ownerClaimed=false;localPhase='idle';remoteActions=null;notify();};
+        this.consumeOwnerHandoff=()=>{const handoff=lastReleasedOwner!==null||localPhase==='closing';lastReleasedOwner=null;return handoff;};
         this.setRemoteActions=actions=>{remoteActions=actions;};
         this.isRemote=()=>remoteOwner!==null&&remotePhase==='connected'&&!client;
         this.joinConnection=async()=>{
@@ -105,18 +106,20 @@ export default class Session {
             return Object.freeze({remote:true,user:{id:identity.id,firstName:identity.name,username:identity.username},
                 close:()=>control('close'),logout:()=>control('logout')});
         };
-        this.closeCoordination=()=>{this.releaseOwner();channel?.close();};
+        this.closeCoordination=()=>{this.releaseOwner();lastReleasedOwner=null;channel?.close();};
         post({type:'telegram-session-discover',requester:id,requestId:crypto.randomUUID()});
 
         this.isReady = () => client !== undefined || remoteOwner!==null&&remotePhase==='connected';
         /** @param {Pde_Desk_Telegram_Client} value */
         this.attach = value => {
             if (client || !value || typeof value.getMe !== 'function') throw failure('unavailable');
-            client = value; revision += 1; port = undefined; cursors.clear();localPhase='connected';announce(localPhase);notify();
+            client = value; ownerClaimed=true; revision += 1; port = undefined; cursors.clear();localPhase='connected';announce(localPhase);notify();
         };
-        this.detach = () => {
-            if (!client) {this.releaseOwner();return;}
-            client = undefined; port = undefined; cursors.clear(); revision += 1;this.releaseOwner();
+        this.detach = ({deferRelease=false}={}) => {
+            if (!client) {if(!deferRelease)this.releaseOwner();return;}
+            client = undefined; port = undefined; cursors.clear(); revision += 1;
+            if(deferRelease){localPhase='closing';remoteActions=null;notify();}
+            else this.releaseOwner();
         };
         this.getMtcutePort = () => {
             if (!client) throw failure('unavailable');
