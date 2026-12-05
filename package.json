@@ -55,7 +55,7 @@
     "@types/node": "^24.0.0",
     "esbuild": "^0.28.2",
     "qrcode": "1.5.4",
-    "typescript": "^5.9.3"
+    "typescript": ">=5.9.3 <6.0.0"
   },
   "engines": {
     "node": ">=24"
