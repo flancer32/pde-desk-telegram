@@ -17,3 +17,11 @@ const container = new Container({namespaces:[
 export const session = await container.get('Pde_Desk_Telegram_Session$');
 export const adapter = await container.get('Pde_Desk_Telegram_Adapter$');
 export const createSetup = await container.get('Pde_Desk_Telegram_Web_app_setup$');
+const startRuntime = await container.get('Pde_Desk_Telegram_Web_app_resourceRuntime$');
+/** @type {any} */ let runtime;
+export const getResourceRuntime = () => runtime;
+export const resourceLifecycle = Object.freeze({start(options) {
+    if(runtime) return runtime;
+    runtime=startRuntime(options);
+    return runtime;
+}});

@@ -21,6 +21,7 @@ return async function authorize(client, config, ui, signal, diagnostic = () => {
         const code = errorCode(error);
         if (code === 'SESSION_PASSWORD_NEEDED') needsPassword = true;
         else if (code === 'SESSION_REVOKED' || code === 'USER_DEACTIVATED' || code === 'USER_DEACTIVATED_BAN') {
+            if (ui.allowInteractive === false) throw error;
             await client.logOut?.().catch(() => {});
         } else if (code !== 'AUTH_KEY_UNREGISTERED') {
             throw error;

@@ -1,0 +1,143 @@
+/** @namespace Pde_Desk_Telegram_Web_app_resourceRuntime
+ * @description Owns document-scoped Telegram startup, session control and teardown.
+ */
+// @ts-check
+
+/** @param {{session:any,connect:any,preferences:any,createAttemptId:()=>string,createDiagnostic:any,safeErrorSummary:any}} deps */
+export default function ResourceRuntime({session,connect,preferences,createAttemptId,createDiagnostic,safeErrorSummary}) {
+    /** @param {{view:'standalone'|'embedded',logger?:any}} options */
+    return function startResourceRuntime({view,logger}) {
+        const saved=preferences();
+        const diagnostic=createDiagnostic(createAttemptId(),undefined,logger?.forSource?.('Pde_Desk_Telegram_Resource_Runtime'));
+        /** @type {'starting'|'not-configured'|'restoring'|'ready'|'failed'|'closed'} */ let status='starting';
+        /** @type {string|undefined} */ let failureCategory;
+        /** @type {Awaited<ReturnType<typeof connect>>|null} */ let connection=null;
+        /** @type {AbortController|null} */ let activeController=null;
+        /** @type {Promise<any>|null} */ let connecting=null;
+        /** @type {Promise<void>|null} */ let restoration=null;
+        let ownershipHandoffAttempted=false;
+        const listeners=new Set();
+        const state=()=>Object.freeze({status,available:status==='ready',
+            ...(failureCategory?{category:failureCategory}:{})});
+        const emit=()=>{const value=state();for(const listener of listeners)listener(value);};
+        const setStatus=(next,category=undefined)=>{status=next;failureCategory=category;emit();};
+        diagnostic('resource: startup',{view});
+
+        const restoreSaved=()=>{
+            if(restoration)return restoration;
+            restoration=(async()=>{
+                setStatus('restoring');
+                diagnostic('resource: restoration_intent');
+                try {
+                    const config=await saved.load();
+                    if(!config){setStatus('not-configured');diagnostic('resource: restoration_skipped',{category:'unavailable'});return;}
+                    diagnostic('resource: restoration_attempt',{mode:'session_restore'});
+                    connection=await connect({session,config,ui:{status(){},connected(){}},silent:true,attempt:createAttemptId(),
+                        diagnostic:createDiagnostic(createAttemptId(),undefined,logger?.forSource?.('Pde_Desk_Telegram_Resource_Runtime'))});
+                    if(status==='closed') {if(!connection.remote) await connection.close();connection=null;return;}
+                    setStatus('ready');
+                    diagnostic(connection.remote?'resource: joined':'resource: ready',{phase:connection.remote?'shared_resource_owner':'session_finalization'});
+                } catch(error) {
+                    if(status==='closed')return;
+                    const summary=safeErrorSummary(error);
+                    setStatus('failed',summary.code);
+                    diagnostic('resource: restoration_failed',{category:summary.code,errorClass:summary.errorClass},'error');
+                } finally {restoration=null;}
+            })();
+            return restoration;
+        };
+        const ready=restoreSaved();
+        const unsubscribe=session.onChange?.(state=>{
+            if(status==='closed')return;
+            if(!state.ready&&connection?.remote){
+                connection=null;
+                if(ownershipHandoffAttempted){setStatus('failed','unavailable');return;}
+                ownershipHandoffAttempted=true;
+                diagnostic('resource: owner_lost');
+                void restoreSaved();
+            }
+        });
+
+        return Object.freeze({
+            ready,
+            getState:state,
+            async getConnection(){
+                if(connection)return connection;
+                if(!session.isRemote?.())return null;
+                connection=await session.joinConnection();
+                return connection;
+            },
+            onChange(listener){listeners.add(listener);return()=>listeners.delete(listener);},
+            async restore(){await ready;return state();},
+            async loadCredentials(){await ready;return saved.loadCredentials();},
+            /** @param {{config:any,ui:any,signal?:AbortSignal,attempt?:string,logger?:any,diagnostic?:any}} options */
+            async connectInteractive({config,ui,signal,attempt=createAttemptId(),logger:actionLogger=logger,diagnostic:providedDiagnostic}) {
+                await ready;
+                if(restoration)await restoration;
+                if(status==='closed')throw Object.assign(Error('Telegram Resource is closed.'),{code:'unavailable'});
+                if(connection)return connection;
+                const actionDiagnostic=providedDiagnostic??createDiagnostic(attempt,undefined,actionLogger?.forSource?.('Pde_Desk_Telegram_Setup'));
+                const controller=new AbortController();activeController=controller;
+                const abort=()=>controller.abort(signal?.reason);
+                if(signal?.aborted)abort();
+                else signal?.addEventListener('abort',abort,{once:true});
+                connecting=(async()=>{
+                    try {
+                        connection=await connect({session,config,ui,signal:controller.signal,silent:false,attempt,diagnostic:actionDiagnostic});
+                        if(!connection.remote)await saved.save(config);
+                        setStatus('ready');
+                        return connection;
+                    } finally {signal?.removeEventListener('abort',abort);if(activeController===controller)activeController=null;connecting=null;}
+                })();
+                return connecting;
+            },
+            async closeConnection() {
+                await ready;
+                await saved.disableRestoration();
+                const current=connection??(session.isRemote?.()?await session.joinConnection():null);
+                if(current)await current.close();
+                connection=null;
+                setStatus('not-configured');
+            },
+            async logout() {
+                await ready;
+                const current=connection??(session.isRemote?.()?await session.joinConnection():null);
+                await saved.clear();
+                if(current)await current.logout();
+                connection=null;
+                setStatus('not-configured');
+            },
+            async removeData() {
+                await ready;
+                const current=connection??(session.isRemote?.()?await session.joinConnection():null);
+                if(current)await current.close();
+                connection=null;
+                await saved.clearResourceData();
+                setStatus('not-configured');
+            },
+            async close() {
+                if(status==='closed')return;
+                await ready;
+                setStatus('closed');
+                if(restoration)await restoration;
+                activeController?.abort();
+                try {await connecting;} catch {}
+                const current=connection;connection=null;
+                if(current&&!current.remote)await current.close();
+                unsubscribe?.();
+                session.closeCoordination?.();
+                diagnostic('resource: teardown');
+                listeners.clear();
+            },
+        });
+    };
+}
+
+export const __deps__=Object.freeze({default:Object.freeze({
+    session:'Pde_Desk_Telegram_Session$',
+    connect:'Pde_Desk_Telegram_Web_app_connect$',
+    preferences:'Pde_Desk_Telegram_Web_app_preferences__preferences',
+    createAttemptId:'Pde_Desk_Telegram_Web_app_diagnostics__createAttemptId',
+    createDiagnostic:'Pde_Desk_Telegram_Web_app_diagnostics__createDiagnostic',
+    safeErrorSummary:'Pde_Desk_Telegram_Web_app_diagnostics__safeErrorSummary',
+})});

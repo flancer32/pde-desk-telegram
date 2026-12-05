@@ -3,13 +3,15 @@
  */
 // @ts-check
 
+/** @typedef {{remote?:boolean,user?:any,close:()=>Promise<void>,logout:()=>Promise<void>}} Connection */
 
-/** @param {{session:any,connect:any,countdownSeconds:any,deliveryDescription:any,resendAvailability:any,preferences:any,createAttemptId:any,createDiagnostic:any,safeCspDirective:any,safeCspResource:any,safeErrorSummary:any,qrCodeProvider:{resolve:()=>Promise<any>}}} deps @returns {(options:{root:HTMLElement,logger?:any,open?:any})=>Promise<{close:()=>Promise<void>}>} */
-export default function Setup({session, connect, countdownSeconds, deliveryDescription, resendAvailability, preferences, createAttemptId, createDiagnostic, safeCspDirective, safeCspResource, safeErrorSummary, qrCodeProvider}) {
-return async function createSetup({root, logger, open = connect}) {
+
+/** @param {{session:any,countdownSeconds:any,deliveryDescription:any,resendAvailability:any,createAttemptId:()=>string,createDiagnostic:any,safeCspDirective:any,safeCspResource:any,safeErrorSummary:any,qrCodeProvider:{resolve:()=>Promise<any>}}} deps @returns {(options:{root:HTMLElement,logger?:any,runtime:any})=>Promise<{close:()=>Promise<void>}>} */
+export default function Setup({session, countdownSeconds, deliveryDescription, resendAvailability, createAttemptId, createDiagnostic, safeCspDirective, safeCspResource, safeErrorSummary, qrCodeProvider}) {
+return async function createSetup({root, logger, runtime}) {
+    if (!runtime) throw Error('Telegram Resource Runtime is unavailable.');
     const startup = createDiagnostic('setup', undefined, logger);
     startup('setup: initializing');
-    const saved = preferences();
     const doc = root.ownerDocument;
     const view = doc.defaultView;
     /** @type {ReturnType<typeof createDiagnostic> | null} */ let activeDiagnostic = null;
@@ -85,7 +87,7 @@ return async function createSetup({root, logger, open = connect}) {
     const switchPhoneButton = /** @type {HTMLButtonElement} */ (root.querySelector('[data-tg-switch-phone]'));
     const switchQrButton = /** @type {HTMLButtonElement} */ (root.querySelector('[data-tg-switch-qr]'));
     /** @type {AbortController | null} */ let controller = null;
-    /** @type {Awaited<ReturnType<typeof connect>> | null} */ let connection = null;
+    /** @type {Connection | null} */ let connection = null;
     /** @type {Promise<void> | null} */ let work = null;
     /** @type {((value: string) => void) | null} */ let accept = null;
     /** @type {((reason: Error) => void) | null} */ let reject = null;
@@ -102,8 +104,7 @@ return async function createSetup({root, logger, open = connect}) {
     let qrRendered = 0, qrScanned = false;
     /** @type {ReturnType<typeof setInterval> | undefined} */ let qrTimer;
     let qrDraw = Promise.resolve();
-    let suspended = false, stopping = false;
-    /** @type {Promise<void> | null} */ let teardown = null;
+    let stopping = false;
     const cancelRetry = () => {};
     const clear = () => {
         valueInput.value = ''; challenge.hidden = true; configForm.reset(); delivery.hidden = true;
@@ -288,7 +289,7 @@ return async function createSetup({root, logger, open = connect}) {
     };
     /** @param {{apiId: number, apiHash: string, phone: string}|undefined} config @param {boolean} [restoring] @param {string} [attempt] @param {ReturnType<typeof createDiagnostic>} [diagnose] */
     const start = (config, restoring = false, attempt = createAttemptId(), diagnose = createDiagnostic(attempt, undefined, logger)) => {
-        if (closed || suspended || stopping || work || controller) return;
+        if (closed || stopping || work || controller) return;
         cancelRetry();
         activeDiagnostic = diagnose;
         diagnose('connect: started', {mode: restoring ? 'session_restore' : 'interactive'});
@@ -296,13 +297,8 @@ return async function createSetup({root, logger, open = connect}) {
         closeButton.hidden = false; closeButton.textContent = 'Cancel connection';
         work = (async () => {
             try {
-                connection = await open({session, config, ui, signal: controller?.signal, silent:restoring, attempt, diagnostic:diagnose});
+                connection = await runtime.connectInteractive({config, ui, signal:controller?.signal, attempt, logger, diagnostic:diagnose});
                 if (controller?.signal.aborted) return;
-                try {if(config&&!connection.remote)await saved.save(config);} catch (error) {
-                    const summary = safeErrorSummary(error);
-                    diagnose('setup: credential_persistence_failed', {category: summary.code, errorClass: summary.errorClass}, 'warn');
-                    feedback.textContent = 'Connected for this page only: local storage is unavailable. Automatic restoration cannot be saved.';
-                }
                 diagnose('setup: connection_ready');
                 status.textContent = connection.remote ? 'Connected to Telegram in another Desk view.' : (restoring ? '' : 'Connected to Telegram.');
                 closeButton.textContent = 'Close connection'; logoutForm.hidden = false; accountActions.hidden = false;
@@ -318,20 +314,22 @@ return async function createSetup({root, logger, open = connect}) {
         })();
     };
     const restore = async () => {
-        if (closed || suspended || stopping || work || controller) return;
+        if (closed || stopping || work || controller) return;
         try {
+            await runtime.ready;
             if (session.isReady()) {
-                const user = await session.readIdentity();
-                connection = {remote:false, user, close:async()=>session.detach(), logout:async()=>session.detach()};
+                connection = await runtime.getConnection();
+                if (!connection) throw Object.assign(Error('Telegram connection is unavailable.'), {code:'unavailable'});
+                const user = connection.user ?? await session.readIdentity();
                 ui.connected({id:user.id, firstName:user.name, username:user.username});
                 status.textContent = '';
                 closeButton.textContent = 'Close connection'; closeButton.hidden = false;
                 logoutForm.hidden = false; accountActions.hidden = false;
                 return;
             }
-            const config = await saved.load();
-            if (config) start(config, true);
-            else reconnectButton.hidden=!(await saved.loadCredentials());
+            const state=runtime.getState();
+            if(state.status==='failed')feedback.textContent='Saved Telegram connection could not be restored. Your saved settings were retained; review them or reconnect.';
+            reconnectButton.hidden=!(await runtime.loadCredentials());
         }
         catch (error) {
             const summary = safeErrorSummary(error);
@@ -341,7 +339,7 @@ return async function createSetup({root, logger, open = connect}) {
     };
     const onReconnect = () => {
         if(closed||work||controller||stopping) return;
-        void saved.loadCredentials().then(config=>{
+        void runtime.loadCredentials().then(config=>{
             if(config) start(config,false);
             else status.textContent='No saved Telegram application credentials are available. Enter them below to reconnect.';
         }).catch(error=>{
@@ -350,21 +348,35 @@ return async function createSetup({root, logger, open = connect}) {
             status.textContent='Saved Telegram credentials are unavailable in this browser.';
         });
     };
-    const stop = async (message = 'Connection closed. Saved Telegram settings are retained.', {preserveRemote=false} = {}) => {
+    const stop = async (message = 'Connection closed. Saved Telegram settings are retained.') => {
         cancelled(); await work;
         const current=connection;connection=null;
-        try {if(current&&!(preserveRemote&&current.remote))await current.close();} finally {idle(); status.textContent = message;}
+        try {if(current)await runtime.closeConnection();} finally {idle(); status.textContent = message;}
     };
     const onClose = () => {
         if (stopping) return;
         stopping = true; cancelRetry();
-        if (!connection) cancelled();
+        const cancelAttempt=!connection&&Boolean(work||controller);
+        if(cancelAttempt){
+            cancelled();
+            void (async()=>{
+                try {
+                    await work;
+                    idle();status.textContent='Connection cancelled.';
+                    reconnectButton.hidden=!(await runtime.loadCredentials());
+                } catch(error) {
+                    const summary=safeErrorSummary(error);
+                    startup('setup: cancellation_failed',{category:summary.code,errorClass:summary.errorClass},'warn');
+                    status.textContent='Connection cancellation could not be confirmed.';
+                } finally {stopping=false;}
+            })();
+            return;
+        }
         void (async () => {
             try {
                 await work;
-                await saved.disableRestoration();
                 await stop('Automatic reconnect disabled. Telegram authorization remains stored locally until sign out or data removal.');
-                reconnectButton.hidden=!(await saved.loadCredentials());
+                reconnectButton.hidden=!(await runtime.loadCredentials());
             } catch (error) {
                 const summary = safeErrorSummary(error);
                 startup('setup: close_failed', {category: summary.code, errorClass: summary.errorClass}, 'error');
@@ -377,7 +389,7 @@ return async function createSetup({root, logger, open = connect}) {
         event.preventDefault(); if (!connection || work || stopping || !logoutForm.reportValidity()) return;
         const current = connection; logoutForm.hidden = true; closeButton.hidden = true;
         work = (async () => {
-            try {cancelRetry(); await saved.clear(); await current.logout(); activeDiagnostic?.('setup: signed_out'); idle(); status.textContent = 'Logged out of Telegram.';}
+            try {cancelRetry(); await runtime.logout(); activeDiagnostic?.('setup: signed_out'); idle(); status.textContent = 'Logged out of Telegram.';}
             catch (error) {
                 const summary = safeErrorSummary(error);
                 startup('setup: logout_failed', {category: summary.code, errorClass: summary.errorClass}, 'error');
@@ -395,7 +407,7 @@ return async function createSetup({root, logger, open = connect}) {
                 if (!connection) cancelled();
                 await work;
                 await stop();
-                await saved.clearResourceData();
+                await runtime.removeData();
                 activeDiagnostic?.('setup: resource_data_removed');
                 status.textContent='Telegram data was removed from this browser.';
             } catch (error) {
@@ -406,21 +418,13 @@ return async function createSetup({root, logger, open = connect}) {
             } finally {stopping=false;}
         })();
     };
-    const pagehide = () => {
-        suspended = true; activeDiagnostic?.('setup: connection_paused', {phase: 'pagehide'}); cancelRetry(); clear();
-        teardown = stop(undefined,{preserveRemote:true}).catch(error => {
-            const summary = safeErrorSummary(error);
-            startup('setup: page_teardown_failed', {category: summary.code, errorClass: summary.errorClass}, 'warn');
-        });
-    };
-    const resume = () => {suspended = false; void (async () => {await teardown; await work; await restore();})();};
     const onSessionChange = state => {
-        if(!state.ready&&connection&&!work&&!stopping&&!suspended&&!closed){
+        if(!state.ready&&connection&&!work&&!stopping&&!closed){
             const wasRemote=connection.remote;connection=null;idle();status.textContent='Telegram connection closed in another view.';
-            if(wasRemote)void restore();
+            if(wasRemote)void runtime.restore().then(()=>restore());
             return;
         }
-        if(state.ready&&!state.owner&&!connection&&!work&&!stopping&&!suspended&&!closed)start(undefined,true);
+        if(state.ready&&!state.owner&&!connection&&!work&&!stopping&&!closed)void runtime.restore().then(()=>restore());
     };
     const unsubscribeSession=session.onChange?.(onSessionChange);
     configForm.addEventListener('submit', onConfig); challenge.addEventListener('submit', onChallenge);
@@ -430,13 +434,10 @@ return async function createSetup({root, logger, open = connect}) {
     resendButton.addEventListener('click', onResend);
     newCodeButton.addEventListener('click', onRequestNewCode);
     switchPhoneButton.addEventListener('click', onSwitchMethod); switchQrButton.addEventListener('click', onSwitchMethod);
-    view?.addEventListener('pagehide', pagehide);
-    view?.addEventListener('pageshow', resume);
-    view?.addEventListener('online', resume);
     await restore();
     return {async close() {
-        closed = true; cancelRetry(); view?.removeEventListener('pagehide', pagehide);
-        view?.removeEventListener('pageshow', resume); view?.removeEventListener('online', resume);
+        closed = true; cancelRetry();
+        if(controller)controller.abort();
         unsubscribeSession?.();
         view?.removeEventListener('securitypolicyviolation', onCspViolation);
         configForm.removeEventListener('submit', onConfig); challenge.removeEventListener('submit', onChallenge);
@@ -445,18 +446,16 @@ return async function createSetup({root, logger, open = connect}) {
         reconnectButton.removeEventListener('click',onReconnect);
         resendButton.removeEventListener('click', onResend); newCodeButton.removeEventListener('click', onRequestNewCode);
         switchPhoneButton.removeEventListener('click', onSwitchMethod); switchQrButton.removeEventListener('click', onSwitchMethod);
-        await stop(undefined,{preserveRemote:true});session.closeCoordination?.(); startup('setup: closed'); root.replaceChildren();
+        await work; startup('setup: closed'); root.replaceChildren();
     }};
 }
 }
 
 export const __deps__ = Object.freeze({default:Object.freeze({
     session:'Pde_Desk_Telegram_Session$',
-    connect:'Pde_Desk_Telegram_Web_app_connect$',
     countdownSeconds:'Pde_Desk_Telegram_Web_app_CodeDelivery__countdownSeconds',
     deliveryDescription:'Pde_Desk_Telegram_Web_app_CodeDelivery__deliveryDescription',
     resendAvailability:'Pde_Desk_Telegram_Web_app_CodeDelivery__resendAvailability',
-    preferences:'Pde_Desk_Telegram_Web_app_preferences__preferences',
     createAttemptId:'Pde_Desk_Telegram_Web_app_diagnostics__createAttemptId',
     createDiagnostic:'Pde_Desk_Telegram_Web_app_diagnostics__createDiagnostic',
     safeCspDirective:'Pde_Desk_Telegram_Web_app_diagnostics__safeCspDirective',

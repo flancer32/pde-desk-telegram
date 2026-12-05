@@ -4,10 +4,11 @@
  * @namespace Pde_Desk_Telegram_Web_Application
  * @description Composes Telegram's Resource presentation with common Desk Web pages.
  */
-import {adapter, session, createSetup} from './resource.mjs';
+import {adapter, session, createSetup, resourceLifecycle, getResourceRuntime} from './resource.mjs';
 
 export const adapters = Object.freeze([adapter]);
 export const defaultExposition = Object.freeze(adapter.operations.map(operation => operation.code));
+export {resourceLifecycle};
 
 /** @param {any} input @returns {any} */
 function mountPresentation(input) {
@@ -64,14 +65,19 @@ function mountPresentation(input) {
         resource:{name:'Telegram Desk', version:'0.3.0', operations:adapter.operations}, officeContext, resourceRoot});
     pages.render({route});
     ready();
-    void createSetup({root:setupRoot, logger:logger?.forSource?.('Pde_Desk_Telegram_Setup')}).catch(() => {
+    /** @type {{close:()=>Promise<void>}|null} */ let setupHandle=null;
+    let presentationClosed=false;
+    void createSetup({root:setupRoot, logger:logger?.forSource?.('Pde_Desk_Telegram_Setup'), runtime:getResourceRuntime()}).then(handle=>{
+        setupHandle=handle;
+        if(presentationClosed)void handle.close();
+    }).catch(() => {
         state.textContent = 'Telegram setup could not be initialized in this browser context.';
     });
 
     return Object.freeze({...pages, render(change) {
         pages.render(change);
         if (change?.route === null) updateState();
-    }, close() {unsubscribe?.();}});
+    }, close() {presentationClosed=true;unsubscribe?.();pages.close?.();void setupHandle?.close();}});
 }
 
 export const presentation = Object.freeze({mount:mountPresentation});

@@ -17,7 +17,7 @@ export const HELP_PAGES = Object.freeze({
     '/help/getting-started': page('Getting started', `
         <p>Telegram Desk lets an authorized AI use your Telegram account through your PDE Office. You stay in control of which operations each AI access may use.</p>
         <ol>
-            <li>Open <a href="/pde/settings">Settings</a>, enter your Telegram application credentials and connect your account using QR or phone login. Follow Telegram's prompts. A login code or two-step password is used only for that login.</li>
+            <li>Open <a href="/telegram">Telegram settings</a>, enter your Telegram application credentials and connect your account using QR or phone login. Follow Telegram's prompts. A login code or two-step password is used only for that login.</li>
             <li>Open <a href="/pde/connect">Connect</a> and add this Desk to your Office using its address.</li>
             <li>Authorize your AI through your Gate and Office. Review the access offered and approve only if you intend to use it.</li>
             <li>Return to <a href="/pde/settings">Settings</a> to review the AI's Access Policy. See <a href="/help/ai-access">Managing AI access</a>.</li>
@@ -25,8 +25,9 @@ export const HELP_PAGES = Object.freeze({
         <p>These are separate steps. Connecting Telegram alone does not authorize an AI; an Office attachment or saved Policy alone does not prove that the AI is authorized or that Telegram is ready. See <a href="/help/troubleshooting">Troubleshooting</a>.</p>
     `),
     '/help/connect': page('Connecting Telegram and Office', `
-        <p>In <a href="/pde/settings">Settings</a>, provide your Telegram API ID and hash and choose QR or phone login. For QR login, scan the displayed code with Telegram and complete any two-step verification prompt. For phone login, use the delivery method Telegram reports and enter the code; a request for a code does not confirm delivery. Your application credentials and session are stored in this browser's effective storage context. Trusted scripts in that context can access them; use a browser and device you trust.</p>
-        <p>In <a href="/pde/connect">Connect</a>, copy the Desk address. In your existing Office, choose Resources and Desks → Add Desk, paste the address and review the attachment. Gate trust is a separate local action in Settings. A saved relationship does not prove a live connection. A different browser storage partition may be a different Desk installation.</p>
+        <p>In <a href="/telegram">Telegram settings</a>, provide your Telegram API ID and hash and choose QR or phone login. For QR login, scan the displayed code with Telegram and complete any two-step verification prompt. For phone login, use the delivery method Telegram reports and enter the code; a request for a code does not confirm delivery. Your application credentials and session are stored in this browser's effective storage context. Trusted scripts in that context can access them; use a browser and device you trust.</p>
+        <p>The first Telegram authorization requires your interaction. With a previously authorized session and restoration enabled, the Telegram Resource can restore when Office starts in the same browser storage context. The standalone Telegram Desk page does not need to remain open while Office uses Telegram. Closing that page is different from explicitly closing the connection or logging out. A saved session alone does not prove that Telegram is ready.</p>
+        <p>In <a href="/pde/connect">Connect</a>, copy the Desk address. In your existing Office, choose Resources and Desks → Add Desk, paste the address and review the attachment. Gate trust is a separate local action in <a href="/pde/settings">PDE Settings</a>. A saved relationship does not prove a live connection. A different browser storage partition may be a different Desk installation.</p>
         <p>Close or reconnect the session, log out, remove Telegram data, detach Office and reset PDE data only when you intend their distinct effects. Resetting PDE data creates a new Desk identity and removes its relationships and Policies but keeps Telegram settings and session. Read the control's warning before confirming.</p>
         <p><a href="/help/getting-started">Getting started</a> · <a href="/help/troubleshooting">Troubleshooting</a></p>
     `),
@@ -39,13 +40,13 @@ export const HELP_PAGES = Object.freeze({
     `),
     '/help/troubleshooting': page('Troubleshooting', `
         <ul>
-            <li><strong>Telegram is not ready:</strong> Open <a href="/pde/settings">Settings</a>, inspect the session status and follow its next step. Check credentials and connectivity. For QR problems, retry or use phone login; for a code, follow the reported delivery method and wait if Telegram reports a rate limit.</li>
+            <li><strong>Telegram is not ready:</strong> Open <a href="/telegram">Telegram settings</a>, inspect the session status and follow its next step. Check credentials and connectivity. For QR problems, retry or use phone login; for a code, follow the reported delivery method and wait if Telegram reports a rate limit.</li>
             <li><strong>No AI enrollment appears:</strong> Complete the Gate and Office authorization journey first. The Policy editor cannot create an authorization. Check that you are viewing the intended browser installation and Office context.</li>
             <li><strong>An operation is refused:</strong> Check the selected enrollment's saved Policy and the Gate Permission separately. A cached tool list may be stale; optionally refresh it in your AI application. Check Telegram readiness independently.</li>
             <li><strong>Office or local information is unavailable:</strong> Use <a href="/pde/connect">Connect</a> and <a href="/pde/monitor">Monitor</a> to inspect the available scoped evidence. A saved attachment is not a live channel, and unavailable information is not an empty Policy. Refresh when available.</li>
             <li><strong>An action has an unknown outcome:</strong> Check Telegram before deciding whether to try again; it may already have taken effect. The Desk does not automatically repeat an uncertain effect.</li>
         </ul>
-        <p>For technical details, use the scoped diagnostics in Settings or Monitor. Do not share login codes, passwords, API hashes or session material. <a href="/help/getting-started">Getting started</a> · <a href="/help/ai-access">Managing AI access</a></p>
+        <p>For technical details, use scoped Telegram diagnostics on the Telegram page and common PDE diagnostics in Settings or Monitor. Do not share login codes, passwords, API hashes or session material. <a href="/help/getting-started">Getting started</a> · <a href="/help/ai-access">Managing AI access</a></p>
     `),
 });
 

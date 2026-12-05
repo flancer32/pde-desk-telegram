@@ -19,6 +19,7 @@ const SAFE_SUBPHASES = new Set([
 ]);
 const SAFE_CHALLENGES = new Set(['phone', 'code', 'password']);
 const SAFE_MODES = new Set(['session_restore', 'interactive']);
+const SAFE_VIEWS = new Set(['standalone', 'embedded']);
 const SAFE_SESSIONS = new Set(['attached']);
 const SAFE_CSP_DIRECTIVES = new Set(['script-src', 'script-src-elem', 'script-src-attr', 'connect-src', 'default-src', 'worker-src', 'other']);
 const SAFE_CSP_RESOURCES = new Set(['webassembly', 'script', 'network', 'other']);
@@ -89,6 +90,7 @@ export function createDiagnostic(attempt, startedAt = now(), logger) {
             ...(typeof details.available === 'boolean' ? {available: details.available} : {}),
             ...(typeof details.challenge === 'string' && SAFE_CHALLENGES.has(details.challenge) ? {challenge: details.challenge} : {}),
             ...(typeof details.mode === 'string' && SAFE_MODES.has(details.mode) ? {mode: details.mode} : {}),
+            ...(typeof details.view === 'string' && SAFE_VIEWS.has(details.view) ? {view: details.view} : {}),
             ...(typeof details.session === 'string' && SAFE_SESSIONS.has(details.session) ? {session: details.session} : {}),
             ...(typeof details.directive === 'string' && SAFE_CSP_DIRECTIVES.has(details.directive) ? {directive: details.directive} : {}),
             ...(typeof details.resource === 'string' && SAFE_CSP_RESOURCES.has(details.resource) ? {resource: details.resource} : {}),
@@ -117,9 +119,9 @@ function diagnosticOutcome(stage, level) {
     if (stage === 'credentials: invalid') return 'refused';
     if (stage === 'credentials: valid') return 'accepted';
     if (stage.includes('cancelled')) return 'cancelled';
-    if (stage.endsWith(': closed')) return 'closed';
+    if (stage.endsWith(': closed') || stage === 'resource: teardown') return 'closed';
     if (stage.endsWith(': refused')) return 'refused';
-    if (stage.endsWith(': established') || stage.endsWith(': attached') || stage.endsWith(': joined') ||
+    if (stage.endsWith(': established') || stage.endsWith(': attached') || stage.endsWith(': joined') || stage === 'resource: ready' ||
         stage.endsWith(': connection_ready') || stage === 'auth: authorized') return 'connected';
     if (stage.endsWith(': initialized')) return 'initialized';
     if (stage.endsWith(': mounted') || stage.endsWith(': starting') || stage.endsWith(': initializing') ||
