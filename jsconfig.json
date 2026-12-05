@@ -6,21 +6,22 @@
     "moduleResolution": "nodenext",
     "noEmit": true,
     "skipLibCheck": true,
+    "strict": true,
     "target": "ESNext",
     "types": [
       "node"
     ]
   },
   "include": [
+    "bootstrap",
     "src",
-    "web",
     "test",
     "types.d.ts",
-    "node_modules/@teqfw/*/types.d.ts",
-    "node_modules/@flancer32/pde-desk-api/types.d.ts",
-    "node_modules/@flancer32/pde-desk-core/types.d.ts",
-    "node_modules/@flancer32/pde-desk-app-web/types.d.ts",
-    "node_modules/@flancer32/pde-wire/types.d.ts"
+    "web"
   ],
-  "exclude": ["web/vendor/Mtcute.mjs"]
+  "exclude": [
+    "ctx",
+    "node_modules",
+    "web/vendor/Mtcute.mjs"
+  ]
 }

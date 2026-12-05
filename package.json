@@ -2,15 +2,6 @@
   "name": "@flancer32/pde-desk-telegram",
   "version": "0.3.0-dev.1",
   "description": "Standalone Telegram Browser Desk Resource for PDE.",
-  "type": "module",
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/flancer32/pde-desk-telegram.git"
-  },
-  "homepage": "https://github.com/flancer32/pde-desk-telegram",
-  "bugs": {
-    "url": "https://github.com/flancer32/pde-desk-telegram/issues"
-  },
   "keywords": [
     "personal-digital-embassy",
     "desk",
@@ -18,7 +9,10 @@
     "browser",
     "mtproto"
   ],
-  "types": "types.d.ts",
+  "homepage": "https://github.com/flancer32/pde-desk-telegram",
+  "bugs": {
+    "url": "https://github.com/flancer32/pde-desk-telegram/issues"
+  },
   "files": [
     "src/",
     "web/",
@@ -30,8 +24,44 @@
     "CHANGELOG.md",
     "types.d.ts"
   ],
+  "types": "types.d.ts",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/flancer32/pde-desk-telegram.git"
+  },
+  "scripts": {
+    "build:web": "node scripts/build-web.mjs",
+    "prepack": "npm run build:web",
+    "start": "teq web:start",
+    "test": "npm run test:unit && npm run test:browser && npm run test:composition && npm run test:package",
+    "test:browser": "node --test test/browser/*.test.mjs",
+    "test:composition": "node --test test/unit/application.test.mjs test/integration/composition.test.mjs test/integration/consumer-execution.test.mjs",
+    "test:package": "node --test test/package/*.test.mjs",
+    "test:unit": "node --test test/unit/*.test.mjs test/unit/Server/*.test.mjs",
+    "typecheck": "tsc -p jsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@flancer32/pde-desk-api": "github:flancer32/pde-desk-api",
+    "@flancer32/pde-desk-app-web": "github:flancer32/pde-desk-app-web#d523edd",
+    "@flancer32/teq-cms": "^0.10.1",
+    "@flancer32/teq-tmpl": "^0.6.1",
+    "@mtcute/web": "0.32.3",
+    "@teqfw/cli": "latest",
+    "@teqfw/di": "latest",
+    "@teqfw/web": "latest",
+    "nunjucks": "^3.2.4"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "esbuild": "^0.28.2",
+    "qrcode": "1.5.4",
+    "typescript": "^5.9.3"
+  },
   "engines": {
-    "node": ">=24.0.0"
+    "node": ">=24"
+  },
+  "overrides": {
+    "@teqfw/di": "latest"
   },
   "teqfw": {
     "fw": {
@@ -63,35 +93,5 @@
       "desk": "telegram"
     }
   },
-  "scripts": {
-    "start": "teq web:start",
-    "build:web": "node scripts/build-web.mjs",
-    "prepack": "npm run build:web",
-    "test:unit": "node --test test/unit/*.test.mjs test/unit/Server/*.test.mjs",
-    "test:browser": "node --test test/browser/*.test.mjs",
-    "test:composition": "node --test test/unit/application.test.mjs test/integration/composition.test.mjs test/integration/consumer-execution.test.mjs",
-    "test:package": "node --test test/package/*.test.mjs",
-    "test": "npm run test:unit && npm run test:browser && npm run test:composition && npm run test:package",
-    "typecheck": "tsc -p jsconfig.json --noEmit"
-  },
-  "dependencies": {
-    "@flancer32/pde-desk-api": "github:flancer32/pde-desk-api",
-    "@flancer32/pde-desk-app-web": "github:flancer32/pde-desk-app-web#d523edd",
-    "@flancer32/teq-cms": "^0.10.1",
-    "@flancer32/teq-tmpl": "^0.6.1",
-    "@mtcute/web": "0.32.3",
-    "@teqfw/cli": "^2.5.0",
-    "@teqfw/di": "github:teqfw/di#semver:^2.12.1",
-    "@teqfw/web": "^2.1.1",
-    "nunjucks": "^3.2.4"
-  },
-  "devDependencies": {
-    "@types/node": "^24.0.0",
-    "esbuild": "^0.28.2",
-    "qrcode": "1.5.4",
-    "typescript": "^5.9.3"
-  },
-  "overrides": {
-    "@teqfw/di": "$@teqfw/di"
-  }
+  "type": "module"
 }
