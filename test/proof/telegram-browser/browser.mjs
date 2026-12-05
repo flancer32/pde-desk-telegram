@@ -8,6 +8,13 @@ try {
     const {adapters,defaultExposition,presentation} = application;
     const {validateResourceComposition} = await import('/pde/desk/resource-composition.mjs');
     const {createDeskCapabilities} = await import('/pde/desk/capabilities.mjs');
+    const {createDashboardReader} = await import('/pde/desk/dashboard.mjs');
+    const {mountPdePages} = await import('/pde/desk/pdePages.mjs');
+    const {resolveOfficeContext} = await import('/pde/desk/officeContext.mjs');
+    const {getAdminAvailability} = await import('/pde/desk/adminAvailability.mjs');
+    const {mountPolicyEditor} = await import('/pde/desk/policyEditor.mjs');
+    const {mountDeskDiagnostics} = await import('/pde/desk/diagnosticsView.mjs');
+    const {renderResourceSettingsMount} = await import('/pde/desk/resourceSettingsMount.mjs');
     const {session} = await import('/own/app/resource.mjs');
     if (!validateResourceComposition(application)) throw Error('Desk Web rejected the Resource composition');
     if (adapters.length !== 1)
@@ -93,50 +100,62 @@ try {
     };
     const ownerApplication = {desk,sendPolicySnapshot:async()=>{}};
     const lifecycle = {status:'available'};
-    const capabilities = createDeskCapabilities({getLifecycle:() => lifecycle,getApplication:() => ownerApplication,
+    const createTemplateRoot = document => {
+        const root = document.createElement('div');
+        root.innerHTML = '<nav aria-label="PDE Desk"></nav><main>' +
+            ['/pde/about','/pde/dashboard','/pde/connect','/pde/settings','/pde/monitor']
+                .map(route => `<section data-pde-page="${route}"></section>`).join('') + '</main>';
+        return root;
+    };
+    const presentPdePages = options => mountPdePages({...options,templateRoot:createTemplateRoot(options.document)});
+    const capabilities = createDeskCapabilities({createDashboardReader,mountPdePages:presentPdePages,resolveOfficeContext,
+        getAdminAvailability,mountPolicyEditorView:mountPolicyEditor,mountDeskDiagnostics,renderResourceSettingsMount,
+        getLifecycle:() => lifecycle,getApplication:() => ownerApplication,
         getAdapters:() => adapters,getPresentationWindow:() => null,trustedOfficeOrigins:[],windowObject:iframe.contentWindow,
         presentation:null,getPresentation:() => null,settingsState:{mounted:false,mounting:false}});
-    const embeddedPresentation = presentation.mount({document:ownerDocument,container:ownerDocument.querySelector('#desk-app'),capabilities,
+    const embeddedPresentation = presentation.mount({document:ownerDocument,container:ownerDocument.querySelector('#desk-app'),capabilities,mountPdePages:presentPdePages,
         route:'/pde/settings',ready:() => {}});
     await new Promise(resolve => setTimeout(resolve,0));
-    const section = ownerDocument.querySelector('.telegram-settings section[aria-label="Consumer Access Policy editor"]');
+    const section = ownerDocument.querySelector('section[aria-label="Consumer Access Policy editor"]');
     if (!section) throw Error('Shared Operation Policy editor did not mount in Settings');
     const selects = [...section.querySelectorAll('input[type="checkbox"]')];
     if (selects.length !== 11 || !ownerDocument.body.textContent.includes('Access applies across chats available to this Telegram account'))
         throw Error('Policy editor did not show the complete catalog and Telegram consequences');
     if (!section.textContent.includes('Write actions can send, edit or forward messages')) throw Error('Effect consequences are not visible');
-    if (!ownerDocument.body.textContent.includes('Office identities attached to this Desk') ||
+    if (!ownerDocument.body.textContent.includes('Office relationships') ||
         !ownerDocument.body.textContent.includes('Inspect Office public key') ||
-        !ownerDocument.body.textContent.includes('Gate identities trusted by this Desk') ||
+        !ownerDocument.body.textContent.includes('Trusted Gate identities') ||
         !ownerDocument.body.textContent.includes('Inspect Gate public key'))
         throw Error('Telegram Settings did not expose complete Office and Gate identity inspection');
     if (!selects.find(input => input.value === 'get_me')?.checked || !selects.find(input => input.value === 'send_text')?.checked || !section.textContent.includes('Saved: 11 of 11 allowed.'))
         throw Error('The first enrollment did not start with its complete saved Policy');
 
-    const enrollment = section.querySelector('select');
-    const send = section.querySelector('input[value="send_text"]'); send.click();
-    section.querySelector('button')?.click();
-    [...section.querySelectorAll('button')].find(button => button.textContent === 'Review changes')?.click();
-    [...section.querySelectorAll('button')].find(button => button.textContent === 'Save changes')?.click();
+    const standaloneRoot = document.createElement('main');
+    document.body.append(standaloneRoot);
+    const standaloneCapabilities = createDeskCapabilities({createDashboardReader,mountPdePages:presentPdePages,resolveOfficeContext,
+        getAdminAvailability,mountPolicyEditorView:mountPolicyEditor,mountDeskDiagnostics,renderResourceSettingsMount,
+        getLifecycle:() => lifecycle,getApplication:() => ownerApplication,
+        getAdapters:() => adapters,getPresentationWindow:() => null,trustedOfficeOrigins:[],windowObject:window,
+        presentation:null,getPresentation:() => null,settingsState:{mounted:false,mounting:false}});
+    const standalonePresentation = presentation.mount({document,container:standaloneRoot,capabilities:standaloneCapabilities,mountPdePages:presentPdePages,route:'/pde/settings',ready:() => {}});
+    await new Promise(resolve => setTimeout(resolve,0));
+    const standaloneSection = standaloneRoot.querySelector('section[aria-label="Consumer Access Policy editor"]');
+    if (!standaloneSection || standaloneRoot.textContent.includes('This document is not the active Desk Runtime Owner'))
+        throw Error('Standalone owner could not mount the shared Policy editor');
+    const enrollment = standaloneSection.querySelector('select');
+    standaloneSection.querySelector('input[value="send_text"]').click();
+    [...standaloneSection.querySelectorAll('button')].find(button => button.textContent === 'Review changes')?.click();
+    [...standaloneSection.querySelectorAll('button')].find(button => button.textContent === 'Save changes')?.click();
     await new Promise(resolve => setTimeout(resolve,0));
     if (records[0].policy.includes('send_text') || records[0].policy.length !== 10) throw Error('Reviewed send_text removal did not save');
     enrollment.value = '1'; enrollment.dispatchEvent(new Event('change'));
-    if (!section.querySelector('input[value="send_text"]').checked || records[1].policy.length !== 11) throw Error('The second Consumer Access did not retain its saved Policy');
-    embeddedPresentation.render({route:'/pde/monitor'});
-    embeddedPresentation.render({route:'/pde/settings'});
+    if (!standaloneSection.querySelector('input[value="send_text"]').checked || records[1].policy.length !== 11) throw Error('The second Consumer Access did not retain its saved Policy');
+    standalonePresentation.render({route:'/pde/monitor'});
+    standalonePresentation.render({route:'/pde/settings'});
     await new Promise(resolve => setTimeout(resolve,0));
     enrollment.value = '0'; enrollment.dispatchEvent(new Event('change'));
-    if (section.textContent.includes('Saved: 11 of 11 allowed.') || !section.textContent.includes('Saved: 10 of 11 allowed.'))
+    if (standaloneSection.textContent.includes('Saved: 11 of 11 allowed.') || !standaloneSection.textContent.includes('Saved: 10 of 11 allowed.'))
         throw Error('Reopening Settings did not show the owner-confirmed saved Policy');
-
-    const standaloneRoot = document.createElement('main');
-    document.body.append(standaloneRoot);
-    const standaloneCapabilities = createDeskCapabilities({getLifecycle:() => lifecycle,getApplication:() => ownerApplication,
-        getAdapters:() => adapters,getPresentationWindow:() => null,trustedOfficeOrigins:[],windowObject:window,
-        presentation:null,getPresentation:() => null,settingsState:{mounted:false,mounting:false}});
-    presentation.mount({document,container:standaloneRoot,capabilities:standaloneCapabilities,route:'/pde/settings',ready:() => {}});
-    if (!standaloneRoot.querySelector('.pde-policy-editor') || standaloneRoot.textContent.includes('This document is not the active Desk Runtime Owner'))
-        throw Error('Standalone owner could not mount the shared Policy editor');
 
     const viewer = document.createElement('iframe');
     document.body.append(viewer);
@@ -144,12 +163,15 @@ try {
     if (!viewerDocument) throw Error('Synthetic non-owner document is unavailable');
     viewerDocument.body.innerHTML = '<main id="desk-app"></main>';
     const viewerLifecycle = {status:'another-runtime-owner'};
-    const viewerCapabilities = createDeskCapabilities({getLifecycle:() => viewerLifecycle,getApplication:() => null,
+    const viewerCapabilities = createDeskCapabilities({createDashboardReader,mountPdePages:presentPdePages,resolveOfficeContext,
+        getAdminAvailability,mountPolicyEditorView:mountPolicyEditor,mountDeskDiagnostics,renderResourceSettingsMount,
+        getLifecycle:() => viewerLifecycle,getApplication:() => null,
         getAdapters:() => adapters,getPresentationWindow:() => null,trustedOfficeOrigins:[],windowObject:viewer.contentWindow,
         presentation:null,getPresentation:() => null,settingsState:{mounted:false,mounting:false}});
-    presentation.mount({document:viewerDocument,container:viewerDocument.querySelector('#desk-app'),capabilities:viewerCapabilities,
+    presentation.mount({document:viewerDocument,container:viewerDocument.querySelector('#desk-app'),capabilities:viewerCapabilities,mountPdePages:presentPdePages,
         route:'/pde/settings',ready:() => {}});
-    if (viewerDocument.querySelector('.pde-policy-editor') || !viewerDocument.body.textContent.includes('cannot inspect or edit its Access Policies'))
+    await new Promise(resolve => setTimeout(resolve,0));
+    if (viewerDocument.querySelector('.pde-policy-editor') || !viewerDocument.body.textContent.includes('Consumer Policy administration is unavailable'))
         throw Error('A non-owner document did not refuse Policy access');
     if (iframe.contentDocument !== ownerDocument || effectCalls !== 2)
         throw Error('Policy editing reloaded the owner document or called Telegram');
