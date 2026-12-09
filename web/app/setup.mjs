@@ -28,7 +28,7 @@ return async function createSetup({root, logger, runtime}) {
     root.innerHTML = `<section aria-label="Telegram account setup">
         <h3>Connect Telegram</h3>
         <h3 data-tg-step>1 · Application credentials</h3>
-        <p data-tg-status role="status" aria-live="polite">Not connected.</p>
+        <p data-tg-status role="status" aria-live="polite">Telegram readiness is shown above.</p>
         <form data-tg-config>
             <label for="tg-api-id">Telegram application API ID</label>
             <input id="tg-api-id" name="apiId" type="number" min="1" step="1" required autocomplete="off">
@@ -58,12 +58,16 @@ return async function createSetup({root, logger, runtime}) {
         </form>
         <p data-tg-feedback role="alert"></p>
         <details data-tg-account hidden><summary>Account details</summary><dl data-tg-identity hidden></dl></details>
-        <button type="button" data-tg-close hidden>Cancel connection</button>
-        <details data-tg-actions hidden><summary>Sign out of Telegram</summary><form data-tg-logout hidden>
-            <label><input name="confirm" type="checkbox" required> Revoke this browser's Telegram authorization. Office attachment, Gate Trust, and Consumer Access remain separate.</label>
-            <button class="danger">Log out of Telegram</button>
-        </form></details>
-        <details><summary>Remove Telegram data from this browser</summary><p>This removes saved application credentials and the local Telegram session and chat cache. It does not change Desk installation, Office attachment, Gate Trust, or Consumer Access.</p><button type="button" data-tg-clear>Remove local Telegram data</button></details>
+        <button type="button" data-tg-cancel hidden>Cancel connection</button>
+        <details data-tg-management><summary>Account management</summary>
+            <p>These controls affect Telegram account data only. They do not change the Desk identity, Office attachment, Gate trust, or AI access Policy.</p>
+            <button type="button" data-tg-close hidden>Close connection</button>
+            <details data-tg-actions hidden><summary>Sign out of Telegram</summary><form data-tg-logout hidden>
+                <label><input name="confirm" type="checkbox" required> Revoke this browser's Telegram authorization. Other Desk and Gate relationships remain separate.</label>
+                <button class="danger">Log out of Telegram</button>
+            </form></details>
+            <details><summary>Remove Telegram data from this browser</summary><p>This removes saved application credentials and the local Telegram session and chat cache. The action cannot be undone.</p><button type="button" data-tg-clear>Remove local Telegram data</button></details>
+        </details>
     </section>`;
     startup('setup: mounted');
     const configForm = /** @type {HTMLFormElement} */ (root.querySelector('[data-tg-config]'));
@@ -75,6 +79,7 @@ return async function createSetup({root, logger, runtime}) {
     const status = /** @type {HTMLElement} */ (root.querySelector('[data-tg-status]'));
     const feedback = /** @type {HTMLElement} */ (root.querySelector('[data-tg-feedback]'));
     const identity = /** @type {HTMLElement} */ (root.querySelector('[data-tg-identity]'));
+    const cancelButton = /** @type {HTMLButtonElement} */ (root.querySelector('[data-tg-cancel]'));
     const closeButton = /** @type {HTMLButtonElement} */ (root.querySelector('[data-tg-close]'));
     const clearButton = /** @type {HTMLButtonElement} */ (root.querySelector('[data-tg-clear]'));
     const reconnectButton = /** @type {HTMLButtonElement} */ (root.querySelector('[data-tg-reconnect]'));
@@ -92,6 +97,7 @@ return async function createSetup({root, logger, runtime}) {
     /** @type {((value: string) => void) | null} */ let accept = null;
     /** @type {((reason: Error) => void) | null} */ let reject = null;
     let step = '', closed = false;
+    let restoreGeneration = 0;
     /** @type {(() => Promise<void>) | null} */ let resendCode = null;
     /** @type {(() => Promise<void>) | null} */ let requestNewCode = null;
     /** @type {number | null} */ let codeDeadline = null;
@@ -126,7 +132,7 @@ return async function createSetup({root, logger, runtime}) {
     const idle = () => {
         controller = null; connection = null; clear(); configForm.hidden = false; reconnectButton.hidden = true;
         setupHeading.hidden = false; stepTitle.textContent = '1 · Application credentials'; accountDetails.hidden = true; accountActions.hidden = true; accountActions.open = false;
-        logoutForm.hidden = true; closeButton.hidden = true; identity.hidden = true;
+        logoutForm.hidden = true; closeButton.hidden = true; cancelButton.hidden = true; identity.hidden = true;
     };
     const ui = {
         /** @param {string} next @param {string} [initial] @param {AbortSignal} [signal] @returns {Promise<string>} */
@@ -163,6 +169,7 @@ return async function createSetup({root, logger, runtime}) {
                 signal?.addEventListener('abort', onAbort, {once: true});
             });
         },
+        /** @param {(() => void)|null} callback */
         setMethodSwitch(callback) {
             switchMethod = callback;
             const visible = Boolean(callback);
@@ -170,6 +177,7 @@ return async function createSetup({root, logger, runtime}) {
             switchQrButton.hidden = !visible || !qrPanel.hidden || step === 'password';
         },
         qrStarted() {qrPanel.hidden = false; challenge.hidden = true; qrStatus.textContent = 'Preparing a secure QR code…'; switchPhoneButton.hidden = !switchMethod; switchQrButton.hidden = true;},
+        /** @param {string} url @param {Date} expires */
         async qrCode(url, expires) {
             const revision = ++qrRendered;
             qrExpiry = expires.getTime(); qrValidity.hidden = false; updateQrValidity();
@@ -294,14 +302,18 @@ return async function createSetup({root, logger, runtime}) {
         activeDiagnostic = diagnose;
         diagnose('connect: started', {mode: restoring ? 'session_restore' : 'interactive'});
         clear(); configForm.hidden = true; feedback.textContent = ''; controller = new AbortController();
-        closeButton.hidden = false; closeButton.textContent = 'Cancel connection';
+        cancelButton.hidden = false;
+        closeButton.hidden = true;
         work = (async () => {
             try {
                 connection = await runtime.connectInteractive({config, ui, signal:controller?.signal, attempt, logger, diagnostic:diagnose});
                 if (controller?.signal.aborted) return;
+                const connected = connection;
+                if (!connected) throw Error('Telegram connection is unavailable.');
                 diagnose('setup: connection_ready');
-                status.textContent = connection.remote ? 'Connected to Telegram in another Desk view.' : (restoring ? '' : 'Connected to Telegram.');
-                closeButton.textContent = 'Close connection'; logoutForm.hidden = false; accountActions.hidden = false;
+                status.textContent = '';
+                cancelButton.hidden = true; closeButton.hidden = false;
+                logoutForm.hidden = false; accountActions.hidden = false;
             } catch (error) {
                 const wasCancelled = controller?.signal.aborted;
                 const summary = safeErrorSummary(error);
@@ -315,23 +327,30 @@ return async function createSetup({root, logger, runtime}) {
     };
     const restore = async () => {
         if (closed || stopping || work || controller) return;
+        const generation = ++restoreGeneration;
         try {
             await runtime.ready;
-            if (session.isReady()) {
+            if (closed || generation !== restoreGeneration) return;
+            if (runtime.getState?.().status === 'ready') {
                 connection = await runtime.getConnection();
+                if (closed || generation !== restoreGeneration) return;
                 if (!connection) throw Object.assign(Error('Telegram connection is unavailable.'), {code:'unavailable'});
                 const user = connection.user ?? await session.readIdentity();
+                if (closed || generation !== restoreGeneration) return;
                 ui.connected({id:user.id, firstName:user.name, username:user.username});
                 status.textContent = '';
-                closeButton.textContent = 'Close connection'; closeButton.hidden = false;
+                closeButton.hidden = false;
                 logoutForm.hidden = false; accountActions.hidden = false;
                 return;
             }
             const state=runtime.getState();
             if(state.status==='failed')feedback.textContent='Saved Telegram connection could not be restored. Your saved settings were retained; review them or reconnect.';
-            reconnectButton.hidden=!(await runtime.loadCredentials());
+            const credentials=await runtime.loadCredentials();
+            if (closed || generation !== restoreGeneration) return;
+            reconnectButton.hidden=!credentials;
         }
         catch (error) {
+            if (closed || generation !== restoreGeneration) return;
             const summary = safeErrorSummary(error);
             startup('setup: restoration_failed', {category: summary.code, errorClass: summary.errorClass}, 'warn');
             feedback.textContent = 'Saved Telegram connection unavailable. Local storage requires review.';
@@ -339,10 +358,10 @@ return async function createSetup({root, logger, runtime}) {
     };
     const onReconnect = () => {
         if(closed||work||controller||stopping) return;
-        void runtime.loadCredentials().then(config=>{
+        void runtime.loadCredentials().then((/** @type {{apiId:number,apiHash:string,phone:string}|null} */ config)=>{
             if(config) start(config,false);
             else status.textContent='No saved Telegram application credentials are available. Enter them below to reconnect.';
-        }).catch(error=>{
+        }).catch((/** @type {unknown} */ error)=>{
             const summary = safeErrorSummary(error);
             startup('setup: saved_credentials_unavailable', {category: summary.code, errorClass: summary.errorClass}, 'warn');
             status.textContent='Saved Telegram credentials are unavailable in this browser.';
@@ -353,25 +372,28 @@ return async function createSetup({root, logger, runtime}) {
         const current=connection;connection=null;
         try {if(current)await runtime.closeConnection();} finally {idle(); status.textContent = message;}
     };
+    const onCancel = () => {
+        if (stopping || !work && !controller) return;
+        stopping = true;
+        cancelRetry();
+        cancelled();
+        void (async()=>{
+            try {
+                await work;
+                idle();
+                status.textContent = 'Connection cancelled.';
+                reconnectButton.hidden = !(await runtime.loadCredentials());
+            } catch(error) {
+                const summary=safeErrorSummary(error);
+                startup('setup: cancellation_failed',{category:summary.code,errorClass:summary.errorClass},'warn');
+                status.textContent='Connection cancellation could not be confirmed.';
+            } finally {stopping=false;}
+        })();
+    };
     const onClose = () => {
         if (stopping) return;
+        if (!connection || work || !view?.confirm('Close the Telegram connection in this browser? This disables automatic restoration but keeps the Telegram authorization and saved application credentials.')) return;
         stopping = true; cancelRetry();
-        const cancelAttempt=!connection&&Boolean(work||controller);
-        if(cancelAttempt){
-            cancelled();
-            void (async()=>{
-                try {
-                    await work;
-                    idle();status.textContent='Connection cancelled.';
-                    reconnectButton.hidden=!(await runtime.loadCredentials());
-                } catch(error) {
-                    const summary=safeErrorSummary(error);
-                    startup('setup: cancellation_failed',{category:summary.code,errorClass:summary.errorClass},'warn');
-                    status.textContent='Connection cancellation could not be confirmed.';
-                } finally {stopping=false;}
-            })();
-            return;
-        }
         void (async () => {
             try {
                 await work;
@@ -418,17 +440,25 @@ return async function createSetup({root, logger, runtime}) {
             } finally {stopping=false;}
         })();
     };
+    /** @param {{ready:boolean;owner:boolean}} state */
     const onSessionChange = state => {
-        if(!state.ready&&connection&&!work&&!stopping&&!closed){
+        const resourceState=runtime.getState?.();
+        if(resourceState?.status!=='ready'&&connection&&!work&&!stopping&&!closed){
             const wasRemote=connection.remote;connection=null;idle();status.textContent='Telegram connection closed in another view.';
             if(wasRemote)void runtime.restore().then(()=>restore());
             return;
         }
-        if(state.ready&&!state.owner&&!connection&&!work&&!stopping&&!closed)void runtime.restore().then(()=>restore());
+        if(resourceState?.status==='ready'&&state.ready&&!state.owner&&!connection&&!work&&!stopping&&!closed)void runtime.restore().then(()=>restore());
     };
     const unsubscribeSession=session.onChange?.(onSessionChange);
+    /** @param {{status:string}} state */
+    const onRuntimeChange = state => {
+        if (closed || stopping || work || controller) return;
+        if (state.status === 'ready') void restore();
+    };
+    const unsubscribeRuntime=runtime.onChange?.(onRuntimeChange);
     configForm.addEventListener('submit', onConfig); challenge.addEventListener('submit', onChallenge);
-    closeButton.addEventListener('click', onClose); logoutForm.addEventListener('submit', onLogout);
+    cancelButton.addEventListener('click', onCancel); closeButton.addEventListener('click', onClose); logoutForm.addEventListener('submit', onLogout);
     clearButton.addEventListener('click', onClear);
     reconnectButton.addEventListener('click',onReconnect);
     resendButton.addEventListener('click', onResend);
@@ -437,11 +467,13 @@ return async function createSetup({root, logger, runtime}) {
     await restore();
     return {async close() {
         closed = true; cancelRetry();
+        restoreGeneration++;
         if(controller)controller.abort();
         unsubscribeSession?.();
+        unsubscribeRuntime?.();
         view?.removeEventListener('securitypolicyviolation', onCspViolation);
         configForm.removeEventListener('submit', onConfig); challenge.removeEventListener('submit', onChallenge);
-        closeButton.removeEventListener('click', onClose); logoutForm.removeEventListener('submit', onLogout);
+        cancelButton.removeEventListener('click', onCancel); closeButton.removeEventListener('click', onClose); logoutForm.removeEventListener('submit', onLogout);
         clearButton.removeEventListener('click', onClear);
         reconnectButton.removeEventListener('click',onReconnect);
         resendButton.removeEventListener('click', onResend); newCodeButton.removeEventListener('click', onRequestNewCode);

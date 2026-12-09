@@ -1,7 +1,7 @@
 # Telegram Browser Desk Architecture
 
 - Path: `ctx/docs/architecture/overview.md`
-- Changed: `20261125`
+- Changed: `20261209`
 
 Apply the canonical [owner-controlled threat governance](https://github.com/flancer32/pde-skill/blob/main/skills/pde-skill/references/threat-governance.md).
 
@@ -23,4 +23,4 @@ Standalone Desk routes support an optional Office UUID selector for locally veri
 
 ## Route composition
 
-The host owns `/telegram` and the Resource-first root, and composes Desk Web's five standard PDE pages. Resource session, settings, local-data removal and diagnostics stay on `/telegram`; shared PDE administration and Monitor are provided once by Desk Web. Host template adaptation uses the existing TeqCMS/TeqTmpl resolver without changing common semantics or authority. See [interface handoff](interface-handoff.md).
+The host owns `/telegram` and the Resource-first root, and composes Desk Web's five standard PDE pages. Public and Resource routes do not initialize or require PDE Runtime; Telegram-owned clients, workers and session lifecycle operate independently. Public content and help remain readable without JavaScript and when PDE startup fails. Resource session, settings, local-data removal and diagnostics stay on `/telegram`; shared PDE administration and Monitor are provided once by Desk Web. Host template adaptation uses the existing TeqCMS/TeqTmpl resolver without changing common semantics or authority. See [interface handoff](interface-handoff.md).

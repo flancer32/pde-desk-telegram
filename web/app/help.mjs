@@ -10,10 +10,21 @@ export const DESK_NAVIGATION = Object.freeze([
     Object.freeze(['/pde/monitor', 'Monitor']),
 ]);
 
+/** @param {string} heading @param {string} content */
 const page = (heading, content) => Object.freeze({heading, content});
 
 /** Accepted local help content. Keep links local so the pages work without login or Office attachment. */
 export const HELP_PAGES = Object.freeze({
+    '/help': page('Help', `
+        <p>These guides explain Telegram account setup, using Telegram through a PDE Office, and managing AI access.</p>
+        <ul>
+            <li><a href="/help/getting-started">Getting started</a></li>
+            <li><a href="/help/connect">Connecting Telegram and Office</a></li>
+            <li><a href="/help/ai-access">Managing AI access</a></li>
+            <li><a href="/help/troubleshooting">Troubleshooting</a></li>
+        </ul>
+        <p><a href="/">Telegram Desk home</a> · <a href="/telegram">Telegram account</a></p>
+    `),
     '/help/getting-started': page('Getting started', `
         <p>Telegram Desk lets an authorized AI use your Telegram account through your PDE Office. You stay in control of which operations each AI access may use.</p>
         <ol>
@@ -53,17 +64,15 @@ export const HELP_PAGES = Object.freeze({
 export const HELP_ROUTES = Object.freeze(Object.keys(HELP_PAGES));
 export function HelpRoutes() { return HELP_ROUTES; }
 
-/** @param {string} route @returns {{route:string,title:string,html:string}} */
+/** @param {string} route @returns {{route:string,title:string,heading:string,html:string}} */
 export function renderHelpPage(route) {
-    const value = HELP_PAGES[route];
+    const value = Object.hasOwn(HELP_PAGES, route) ? HELP_PAGES[/** @type {keyof typeof HELP_PAGES} */ (route)] : undefined;
     if (!value) throw Error(`Unknown help route: ${route}`);
-    return Object.freeze({route, title: `${value.heading} · Telegram Desk`, html: `<main class="telegram-help"><h1>Telegram Desk user help</h1><h2>${value.heading}</h2>${value.content}</main>`});
+    return Object.freeze({route, title: `${value.heading} · Telegram Desk`, heading:value.heading, html:value.content});
 }
 
 /** @param {string} route @returns {string} */
 export function renderHelpDocument(route) {
     const pageData = renderHelpPage(route);
-    const links = DESK_NAVIGATION.map(([href, label]) => `<a href="${href}">${label}</a>`).join('');
-    const helpLinks = HELP_ROUTES.map(path => `<a href="${path}">${HELP_PAGES[path].heading}</a>`).join('');
-    return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${pageData.title}</title><link rel="stylesheet" href="/own/assets/application.css"></head><body><div id="desk-app"><header class="telegram-header"><img class="telegram-mark" src="/own/assets/application-mark.png" alt=""><div><h1>Telegram Desk</h1><p class="telegram-association">An independent application in the PDE Network</p></div></header><nav class="telegram-navigation" aria-label="Telegram Desk">${links}</nav><nav class="telegram-help-navigation" aria-label="Help">${helpLinks}</nav><div class="telegram-content">${pageData.html}</div></div></body></html>`;
+    return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${pageData.title}</title><link rel="stylesheet" href="/pde/desk/desk.css"></head><body><main class="desk-public"><h1>${pageData.heading}</h1>${pageData.html}</main></body></html>`;
 }

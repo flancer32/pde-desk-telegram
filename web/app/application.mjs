@@ -2,21 +2,67 @@
 
 /**
  * @namespace Pde_Desk_Telegram_Web_Application
- * @description Composes Telegram's Resource presentation with common Desk Web pages.
+ * @description Composes Telegram's Resource presentation and common Desk metadata.
  */
-import {adapter, session, createSetup, resourceLifecycle, getResourceRuntime} from './resource.mjs';
+import {adapter, createSetup, resourceLifecycle, getResourceRuntime} from './resource.mjs';
+import {readDiagnostics, onDiagnosticsChange} from './diagnostics.mjs';
 
 export const adapters = Object.freeze([adapter]);
-export const defaultExposition = Object.freeze(adapter.operations.map(operation => operation.code));
+export const defaultExposition = Object.freeze(adapter.operations.map((/** @type {any} */ operation) => operation.code));
+export const resourceName = 'Telegram Desk';
+export const resourceVersion = '0.3.0';
+export const resourceEntryPoint = '/telegram';
+
+const operationLabels = Object.freeze({
+    get_me: 'Read account identity',
+    get_peer: 'Read a peer',
+    find_peers: 'Find peers',
+    list_dialogs: 'List chats',
+    list_messages: 'List messages',
+    get_messages: 'Get messages',
+    search_messages: 'Search messages',
+    send_text: 'Send text',
+    edit_message: 'Edit a message',
+    forward_messages: 'Forward text messages',
+    mark_read: 'Mark history as read',
+});
+const operationGroups = Object.freeze(Object.fromEntries(defaultExposition.map((/** @type {string} */ code) => [
+    code, ['send_text', 'edit_message', 'forward_messages', 'mark_read'].includes(code) ? 'write' : 'read',
+])));
+const operationEffects = Object.freeze({
+    send_text: 'Sends a Telegram text message.',
+    edit_message: 'Changes the text of a Telegram message.',
+    forward_messages: 'Forwards inspected text-only messages.',
+    mark_read: 'Marks Telegram history as read.',
+});
+const operationNotes = Object.freeze({
+    get_me: 'Returns the connected Telegram account identity.',
+    get_peer: 'Resolves one exact peer available to this Telegram account.',
+    find_peers: 'Searches this account’s contacts and supported public usernames.',
+    list_dialogs: 'Lists chats available to this account.',
+    list_messages: 'Reads bounded message history for one peer.',
+    get_messages: 'Reads selected messages from one peer.',
+    search_messages: 'Searches Telegram messages; provider coverage is not exhaustive.',
+    send_text: 'Can send a message to any peer available to this Telegram account.',
+    edit_message: 'Can edit a message available to this Telegram account.',
+    forward_messages: 'Can forward text-only messages available to this Telegram account.',
+    mark_read: 'Can mark history as read for a peer available to this Telegram account.',
+});
+export const policyPresentation = Object.freeze({
+    scopeDescription:'Allowed operations can access any chat available to this Telegram account; there is no per-chat restriction.',
+    effectsDescription:'Write operations can send or edit text, forward text-only messages, and mark history as read.',
+    reviewWarning:'Review account-wide access and write effects before saving.',
+    operationLabels, operationGroups, operationEffects, operationNotes,
+});
+export {operationLabels, operationGroups, operationEffects, operationNotes};
 export {resourceLifecycle};
 
 /** @param {any} input @returns {any} */
-function mountPresentation(input) {
-    const {document, container, capabilities, mountPdePages, route, officeContext, ready, logger} = input;
-    if (typeof ready !== 'function') throw Error('Desk loading readiness callback is unavailable');
-    if (typeof mountPdePages !== 'function') throw Error('Common PDE page presenter is unavailable');
+function mountResourcePresentation(input) {
+    const {document, container, logger} = input;
+    if (!document?.createElement || !container?.append) throw Error('Telegram Resource presentation mount is unavailable');
 
-    document.title = 'Telegram Desk';
+    document.title = 'Telegram Account · Telegram Desk';
     const stylesheet = document.createElement('link');
     stylesheet.rel = 'stylesheet';
     stylesheet.href = '/own/assets/application.css';
@@ -30,11 +76,11 @@ function mountPresentation(input) {
     const resourceRoot = document.createElement('section');
     resourceRoot.className = 'telegram-resource';
     resourceRoot.setAttribute('aria-labelledby', 'telegram-resource-heading');
-    const heading = document.createElement('h2');
+    const heading = document.createElement('h1');
     heading.id = 'telegram-resource-heading';
     heading.textContent = 'Telegram account';
     const description = document.createElement('p');
-    description.textContent = 'Connect and manage the Telegram account used by this Resource. Telegram setup and session state are independent of Office attachment and AI access.';
+    description.textContent = 'Connect this browser’s Telegram account. An AI can use only the operations allowed by the separate saved Policy for its enrollment.';
     const state = document.createElement('p');
     state.className = 'telegram-resource-state';
     state.setAttribute('role', 'status');
@@ -46,38 +92,78 @@ function mountPresentation(input) {
     helpLink.href = '/help/connect';
     helpLink.textContent = 'Read Telegram setup and connection help';
     help.append(helpLink);
-    resourceRoot.append(heading, description, state, setupRoot, help);
+    const diagnosticsPanel = document.createElement('details');
+    diagnosticsPanel.className = 'telegram-diagnostics';
+    const diagnosticsHeading = document.createElement('summary');
+    diagnosticsHeading.textContent = 'Telegram diagnostics';
+    const diagnosticsDescription = document.createElement('p');
+    diagnosticsDescription.textContent = 'Recent Resource lifecycle and connection events from this browser document. Credentials, login input, messages and Telegram objects are not included.';
+    const diagnosticsList = document.createElement('ol');
+    diagnosticsList.setAttribute('aria-live', 'polite');
+    diagnosticsPanel.append(diagnosticsHeading, diagnosticsDescription, diagnosticsList);
+    resourceRoot.append(heading, description, state, setupRoot, help, diagnosticsPanel);
+    container.append(resourceRoot);
 
-    /** @returns {void} */
-    const updateState = () => {
-        try {
-            state.textContent = session.getCoordinationState().ready
-                ? 'Telegram is ready in this Resource session.'
-                : 'Telegram is not connected. Use the controls below to connect or restore the saved account.';
-        } catch {
-            state.textContent = 'Telegram session status is unavailable.';
+    const runtime = input.runtime ?? getResourceRuntime();
+    let stopped = false;
+    let setupHandle = /** @type {{close:()=>Promise<void>}|null} */ (null);
+    let unsubscribe = /** @type {(()=>void)|undefined} */ (undefined);
+    const renderDiagnostics = (/** @type {readonly any[]} */ records = readDiagnostics()) => {
+        diagnosticsList.replaceChildren();
+        if (!records.length) {
+            const empty = document.createElement('li');
+            empty.textContent = 'No Telegram diagnostics recorded in this page yet.';
+            diagnosticsList.append(empty);
+            return;
+        }
+        for (const record of records.slice(-50)) {
+            const item = document.createElement('li');
+            item.dataset.level = record.level;
+            item.textContent = [record.phase, record.outcome, record.reason, `${record.elapsedMs} ms`].filter(Boolean).join(' · ');
+            diagnosticsList.append(item);
         }
     };
-    const unsubscribe = session.onChange?.(updateState);
-    updateState();
-
-    const pages = mountPdePages({document, container, capabilities,
-        resource:{name:'Telegram Desk', version:'0.3.0', operations:adapter.operations}, officeContext, resourceRoot});
-    pages.render({route});
-    ready();
-    /** @type {{close:()=>Promise<void>}|null} */ let setupHandle=null;
-    let presentationClosed=false;
-    void createSetup({root:setupRoot, logger:logger?.forSource?.('Pde_Desk_Telegram_Setup'), runtime:getResourceRuntime()}).then(handle=>{
-        setupHandle=handle;
-        if(presentationClosed)void handle.close();
+    /** @param {{status?:string}|null|undefined} value */
+    const updateState = value => {
+        if (stopped) return;
+        switch (value?.status) {
+            case 'ready': state.textContent = 'Telegram is ready.'; break;
+            case 'not-configured':
+            case 'failed': state.textContent = 'Telegram is not connected. Use the controls below to connect or retry.'; break;
+            case 'starting':
+            case 'restoring': state.textContent = 'Checking Telegram connection…'; break;
+            default: state.textContent = 'Telegram status unavailable.';
+        }
+    };
+    if (runtime) {
+        unsubscribe = runtime.onChange?.(updateState);
+        updateState(runtime.getState?.());
+    } else {
+        state.textContent = 'Telegram status unavailable.';
+    }
+    renderDiagnostics();
+    const unsubscribeDiagnostics = onDiagnosticsChange(renderDiagnostics);
+    const setupPromise = createSetup({root:setupRoot, logger:logger?.forSource?.('Pde_Desk_Telegram_Setup'), runtime});
+    void setupPromise.then((/** @type {{close:()=>Promise<void>}} */ handle) => {
+        setupHandle = handle;
+        if (stopped) return handle.close();
     }).catch(() => {
-        state.textContent = 'Telegram setup could not be initialized in this browser context.';
+        if (!stopped) state.textContent = 'Telegram setup could not be initialized in this browser context.';
     });
 
-    return Object.freeze({...pages, render(change) {
-        pages.render(change);
-        if (change?.route === null) updateState();
-    }, close() {presentationClosed=true;unsubscribe?.();pages.close?.();void setupHandle?.close();}});
+    return Object.freeze({
+        async close() {
+            if (stopped) return;
+            stopped = true;
+            unsubscribe?.();
+            unsubscribeDiagnostics();
+            const handle = setupHandle ?? await setupPromise.catch(() => null);
+            await handle?.close();
+            resourceRoot.remove();
+        },
+    });
 }
 
-export const presentation = Object.freeze({mount:mountPresentation});
+export const resourcePresentation = Object.freeze({mount:mountResourcePresentation});
+
+export const __deps__ = Object.freeze({resourceLifecycle:Object.freeze({start:'Pde_Desk_Telegram_Web_app_resourceRuntime$'})});

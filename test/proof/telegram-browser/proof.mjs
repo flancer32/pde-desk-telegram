@@ -82,6 +82,6 @@ try {
     await rm(profile,{recursive:true,force:true});
 }
 const browserErrors = Buffer.concat(stderr).toString('utf8');
-assert.match(browserOutput,/PASS browser Resource composition, eleven Operations and complete Default Exposition, unavailable-session refusal, synthetic identity\/peer read, acknowledged effect, shared Session read\/effect over native BroadcastChannel, and standalone\/embedded owner-local Policy editing with non-owner refusal/,`${browserOutput}\n${browserErrors}\n404 paths: ${missing.join(', ')}`);
+assert.match(browserOutput,/PASS browser Resource composition, eleven Operations and Default Exposition, synthetic identity\/peer read, acknowledged effect, shared Session read\/effect over native BroadcastChannel, and Resource-first presentation without PDE page composition/,`${browserOutput}\n${browserErrors}\n404 paths: ${missing.join(', ')}`);
 const version = spawnSync(chromium,['--version'],{encoding:'utf8',timeout:10000});
 console.log(`PASS: ${version.stdout.trim()} loaded the actual Browser Resource modules with synthetic mtcute responses; no Telegram network was used.`);

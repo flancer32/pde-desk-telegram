@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createDiagnostic} from '../../web/app/diagnostics.mjs';
+import {createDiagnostic, readDiagnostics} from '../../web/app/diagnostics.mjs';
 
 test('Telegram diagnostics use the selected logger and emit a bounded correlation envelope',()=>{
     const records=[];
@@ -50,6 +50,14 @@ test('safe Telegram lifecycle and CSP facts survive while arbitrary details are 
     assert.equal(JSON.stringify(records).includes('marker'),false);
 });
 
-test('diagnostic helper has no console fallback when the host logger is unavailable',()=>{
-    assert.doesNotThrow(()=>createDiagnostic('attempt-no-logger',0)('setup: initializing'));
+test('diagnostic helper retains sanitized local observations when no host logger is supplied',()=>{
+    const before=readDiagnostics().length;
+    assert.doesNotThrow(()=>createDiagnostic('attempt-no-logger',0)('setup: initializing',{private:'secret-marker'}));
+    const record=readDiagnostics().at(-1);
+    if (!record) throw new Error('Expected the diagnostic to be retained.');
+    assert.equal(readDiagnostics().length,before+1);
+    assert.equal(record.diagnosticId,'attempt-no-logger');
+    assert.equal(record.phase,'setup: initializing');
+    assert.equal(record.level,'info');
+    assert.equal(JSON.stringify(record).includes('secret-marker'),false);
 });

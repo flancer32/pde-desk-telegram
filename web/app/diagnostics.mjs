@@ -24,6 +24,20 @@ const SAFE_SESSIONS = new Set(['attached']);
 const SAFE_CSP_DIRECTIVES = new Set(['script-src', 'script-src-elem', 'script-src-attr', 'connect-src', 'default-src', 'worker-src', 'other']);
 const SAFE_CSP_RESOURCES = new Set(['webassembly', 'script', 'network', 'other']);
 let sequence = 0;
+const MAX_DIAGNOSTICS = 100;
+/** @type {Array<Record<string, string | number | boolean>>} */
+const diagnosticRecords = [];
+const diagnosticListeners = new Set();
+
+export function readDiagnostics() {
+    return Object.freeze([...diagnosticRecords]);
+}
+
+/** @param {(records:readonly object[])=>void} listener @returns {()=>void} */
+export function onDiagnosticsChange(listener) {
+    diagnosticListeners.add(listener);
+    return () => diagnosticListeners.delete(listener);
+}
 
 /** @returns {string} */
 export function createAttemptId() {
@@ -79,7 +93,6 @@ export function createDiagnostic(attempt, startedAt = now(), logger) {
     /** @param {string} stage @param {Record<string, string | number | boolean | undefined>} [details] @param {'info'|'warn'|'error'} [level] */
     return (stage, details = {}, level = 'info') => {
         const method = logger?.[level];
-        if (typeof method !== 'function') return;
         const record = {
             stage: 'telegram.resource',
             outcome: diagnosticOutcome(stage, level),
@@ -98,7 +111,14 @@ export function createDiagnostic(attempt, startedAt = now(), logger) {
             ...(typeof details.category === 'string' ? {reason: safeCode(details.category)} : {}),
             ...(typeof details.errorClass === 'string' && ERROR_CLASSES.has(details.errorClass) ? {errorName: details.errorClass} : {}),
         };
-        method.call(logger, `[TelegramDesk] ${stage}`, record);
+        const entry = Object.freeze({...record, level});
+        diagnosticRecords.push(entry);
+        if (diagnosticRecords.length > MAX_DIAGNOSTICS) diagnosticRecords.shift();
+        const snapshot = Object.freeze([...diagnosticRecords]);
+        for (const listener of diagnosticListeners) {
+            try {listener(snapshot);} catch {}
+        }
+        if (typeof method === 'function') method.call(logger, `[TelegramDesk] ${stage}`, record);
     };
 }
 

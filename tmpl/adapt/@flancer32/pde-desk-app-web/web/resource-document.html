@@ -1,0 +1,9 @@
+{% extends "layout.html" %}
+{% block document_title %}Telegram Account · Telegram Desk{% endblock %}
+{% block brand_label %}Telegram Desk{% endblock %}
+{% block document_head %}<meta name="theme-color" content="#174b73"><link rel="stylesheet" href="/own/assets/application.css"><script type="importmap">{"imports":{"@mtcute/web":"/own/vendor/Mtcute.mjs","@mtcute/wasm":"/vendor/mtcute/index.js"}}</script>{% endblock %}
+{% block document_body %}<div id="resource-loading" class="desk-loading" aria-labelledby="resource-loading-title">
+<h1 id="resource-loading-title">Opening Telegram account</h1><p role="status" aria-live="polite">Starting the Telegram Resource…</p>
+<p id="resource-loading-failure" role="alert" tabindex="-1" hidden></p>
+<noscript><p>Telegram account setup requires JavaScript. Public information and help remain available without JavaScript.</p></noscript>
+</div><main id="resource-app" hidden></main><script type="module" src="/pde/desk/resource-entry.mjs"></script>{% endblock %}

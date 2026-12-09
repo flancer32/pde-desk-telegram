@@ -23,9 +23,13 @@ test('Desk CLI plugin configures the TeqFW Web pipeline for web:start', async t 
     const tmplConfig = await container.get('Fl32_Tmpl_Back_Config$');
     const render = await container.get('Fl32_Tmpl_Back_Service_Render_Web$');
     const locale = tmplConfig.getDefaultLocale();
-    const rendered = await render.perform({name: 'index.html', pkg: '@flancer32/pde-desk-app-web',
-        locales: {user: locale, app: locale}, data: {}});
-    assert.equal(rendered.resultCode, 'SUCCESS');
+    /** @param {string} name @param {string} route @param {Record<string, any>} [extra] */
+    const renderDeskDocument = async(name, route, extra = {}) => {
+        const rendered = await render.perform({name, pkg: '@flancer32/pde-desk-app-web',
+            locales: {user: locale, app: locale}, data: {currentRoute:route, resourceEntryPoint:'/telegram', resourceLabel:'Account', ...extra}});
+        assert.equal(rendered.resultCode, 'SUCCESS');
+        return rendered.content;
+    };
 
     await (await container.get('Pde_Desk_Telegram_Cli_Plugin$')).onStartup();
     const runtime = await container.get('TeqFw_Web_Back_Config_Runtime__Factory$');
@@ -38,16 +42,21 @@ test('Desk CLI plugin configures the TeqFW Web pipeline for web:start', async t 
     assert.ok(address && typeof address !== 'string');
     const origin = `http://127.0.0.1:${address.port}`;
 
-    const rootPage = await fetch(origin, {redirect:'manual'});
-    assert.equal(rootPage.status, 302);
-    assert.equal(rootPage.headers.get('location'), '/telegram');
+    const rootPage = await fetch(origin);
+    assert.equal(rootPage.status, 200);
+    const rootMarkup = await rootPage.text();
+    assert.match(rootMarkup, /Use your Telegram account through your PDE Office/);
+    assert.match(rootMarkup, /href="\/telegram"/);
+    assert.match(rootMarkup, /href="\/help\/getting-started"/);
+    assert.doesNotMatch(rootMarkup, /resource-entry\.mjs|desk-entry\.mjs|pde-pages-template/);
 
     let markup, pdePage;
     for (const route of ['/pde/about', '/pde/dashboard', '/pde/connect', '/pde/settings', '/pde/monitor']) {
         const page = await fetch(`${origin}${route}`);
         assert.equal(page.status, 200, route);
         const body = await page.text();
-        assert.equal(body, rendered.content, route);
+        assert.equal(body, await renderDeskDocument('index.html', route, {pageContext:'pde'}), route);
+        assert.match(body, /<template id="pde-pages-template">/);
         if (route === '/pde/about') {markup = body; pdePage = page;}
     }
     assert.match(markup, /"@mtcute\/web":"\/own\/vendor\/Mtcute\.mjs"/);
@@ -60,15 +69,24 @@ test('Desk CLI plugin configures the TeqFW Web pipeline for web:start', async t 
 
     const resourcePage = await fetch(`${origin}/telegram`);
     assert.equal(resourcePage.status, 200);
-    assert.equal(await resourcePage.text(), rendered.content);
+    const resourceMarkup = await resourcePage.text();
+    assert.match(resourceMarkup, /id="resource-app"/);
+    assert.match(resourceMarkup, /resource-entry\.mjs/);
+    assert.doesNotMatch(resourceMarkup, /desk-entry\.mjs|pde-pages-template|id="desk-app"/);
+    assert.match(resourceMarkup, /href="\/pde\/desk\/desk\.css"/);
+
+    const helpIndex = await fetch(`${origin}/help`);
+    assert.equal(helpIndex.status, 200);
+    assert.match(await helpIndex.text(), /Getting started/);
 
     for (const route of ['/help/getting-started', '/help/connect', '/help/ai-access', '/help/troubleshooting']) {
         const help = await fetch(`${origin}${route}`);
         assert.equal(help.status, 200);
         assert.match(help.headers.get('content-type'), /text\/html/);
         const helpMarkup = await help.text();
-        assert.match(helpMarkup, /<main class="telegram-help">/);
+        assert.match(helpMarkup, /<main class="desk-public">/);
         assert.match(helpMarkup, /href="\/pde\/(settings|connect|monitor)"/);
+        assert.doesNotMatch(helpMarkup, /desk-entry\.mjs|resource-entry\.mjs/);
     }
 
     const deskEntry = await fetch(`${origin}/pde/desk/desk-entry.mjs`);
@@ -86,7 +104,7 @@ test('Desk CLI plugin configures the TeqFW Web pipeline for web:start', async t 
     assert.equal(application.status, 200);
     assert.match(application.headers.get('content-type'), /javascript/);
     const applicationMarkup = await application.text();
-    assert.match(applicationMarkup, /mountPdePages/);
+    assert.match(applicationMarkup, /resourcePresentation/);
     assert.match(applicationMarkup, /Telegram account/);
     assert.match(applicationMarkup, /createSetup/);
     const wasmLoader = await fetch(`${origin}/vendor/mtcute/index.js`);

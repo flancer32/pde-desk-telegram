@@ -1,0 +1,5 @@
+{% extends "layout.html" %}
+{% block document_title %}{{ helpHeading }} · Telegram Desk Help{% endblock %}
+{% block brand_label %}Telegram Desk{% endblock %}
+{% block context_links %}<span class="desk-nav-heading">Help topics</span><a href="/help">Help index</a><a href="/help/getting-started">Getting started</a><a href="/help/connect">Connection</a><a href="/help/ai-access">AI access</a><a href="/help/troubleshooting">Troubleshooting</a>{% endblock %}
+{% block document_body %}<main class="desk-public"><h1>{{ helpHeading }}</h1>{{ helpContent | safe }}</main>{% endblock %}

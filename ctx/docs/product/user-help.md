@@ -1,13 +1,15 @@
 # Telegram Desk User Help
 
 - Path: `ctx/docs/product/user-help.md`
-- Changed: `20261203`
+- Changed: `20261209`
 
 This English copy is the accepted content for local help pages. It must be readable before Telegram login and without an Office attachment. Links below are local target URLs; the implementation must serve them directly and link back to the functional pages. They do not grant authority.
 
 ## Getting started — `/help/getting-started`
 
 Telegram Desk lets an authorized AI use your Telegram account through your PDE Office. You stay in control of which operations each AI access may use.
+
+An authorized AI can read and search available chats and, when allowed, send text, edit or forward text messages, and mark history as read. Access applies across chats available to your account, subject to Telegram's own restrictions; it cannot be limited to individual chats here. Search coverage depends on Telegram and may be incomplete. Session material stays in this browser's effective storage context and can be accessed by trusted scripts in that context. Browser suspension can interrupt background execution.
 
 1. Open [Telegram settings](/telegram), enter your Telegram application credentials and connect your account using QR or phone login. Follow Telegram's prompts. A login code or two-step password is used only for that login.
 2. Open [Connect](/pde/connect) and add this Desk to your Office using its address.
@@ -24,7 +26,7 @@ The first Telegram authorization requires your interaction. With a previously au
 
 In [Connect](/pde/connect), copy the Desk address. In your existing Office, choose Resources and Desks → Add Desk, paste the address and review the attachment. Gate trust is a separate local action in [PDE Settings](/pde/settings). A saved relationship does not prove a live connection. A different browser storage partition may be a different Desk installation.
 
-Close or reconnect the session, log out, remove Telegram data, detach Office and reset PDE data only when you intend their distinct effects. Resetting PDE data creates a new Desk identity and removes its relationships and Policies but keeps Telegram settings and session. Read the control's warning before confirming. [Getting started](/help/getting-started) · [Troubleshooting](/help/troubleshooting)
+Account management offers separate actions to close the connection, log out, and remove Telegram data. Close or reconnect the session, log out, remove Telegram data, detach Office and reset PDE data only when you intend their distinct effects. Resetting PDE data creates a new Desk identity and removes its relationships and Policies but keeps Telegram settings and session. Read the control's warning before confirming. [Getting started](/help/getting-started) · [Troubleshooting](/help/troubleshooting)
 
 ## Managing AI access — `/help/ai-access`
 

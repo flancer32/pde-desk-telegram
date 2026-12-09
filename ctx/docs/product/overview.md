@@ -1,7 +1,7 @@
 # Telegram Browser Desk Product Scope
 
 - Path: `ctx/docs/product/overview.md`
-- Changed: `20261126`
+- Changed: `20261209`
 
 The accepted target is an independently installable PDE v3 Browser Desk for a Person's Telegram account. It starts and remains administrable without Telegram configuration, Telegram authorization, Office attachment or Gate connectivity. Telegram setup and authentication are independent of Office attachment, Gate Trust and Consumer enrollment.
 
@@ -11,7 +11,7 @@ Effects return confirmed success only when the provider acknowledges the request
 
 The browser owns local account configuration and session material; trusted scripts in its effective storage context can access them. Login codes and passwords are transient setup inputs. Installing a Browser Desk does not guarantee uninterrupted background execution. Explicit close, automatic reconnection intent, Telegram logout, clearing Resource data, resetting PDE installation and Desk detachment are distinct actions. Settings lets an eligible standalone presentation reset PDE data while preserving Telegram application settings and mtcute session; this creates a new Desk identity and requires Office relationships, Gate trust, Consumer Access and Policies to be established again.
 
-The Resource-first Telegram page at `/telegram` leads with one observed Telegram Resource readiness status and its relevant action; common PDE Settings at `/pde/settings` provides per-Consumer AI access. Its single editable operation list makes account-wide scope and write effects visible, while descriptions and technical detail are available on demand. Office relationships, Gate trust, common diagnostics and PDE reset are provided by Desk Web; Telegram session and local data actions remain on `/telegram`. A saved session is not evidence of a current connection. The [Settings handoff](../architecture/interface-handoff.md#policy-presentation-and-resource-status) specifies presentation and verification without changing Policy authority.
+The independent Resource application offers a public product home and help that explain reading, searching and sending through an authorized AI, browser-held session material, limitations and owner-controlled Operation access. Public content remains readable without JavaScript or PDE Runtime. The Account section at `/telegram` leads with observed Telegram readiness and its state-appropriate action; close connection, logout and local data removal are secondary management actions with distinct effects and confirmations. A saved session is not evidence of a current connection. Common PDE Settings at `/pde/settings` provides per-Consumer AI access. Its single editable operation list makes account-wide scope and write effects visible, while descriptions and technical detail are available on demand. Office relationships, Gate trust, common diagnostics and PDE reset are provided by Desk Web. The [Settings handoff](../architecture/interface-handoff.md#policy-presentation-and-resource-status) specifies presentation and verification without changing Policy authority.
 
 History returns text content without reaction facts. No reaction operation is promised. Real Telegram authorization and message sending need separate human permission; controlled tests do not establish live acceptance.
 

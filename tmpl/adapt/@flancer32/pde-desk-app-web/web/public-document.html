@@ -1,0 +1,11 @@
+{% extends "layout.html" %}
+{% block document_title %}Telegram Desk · Telegram Resource for PDE{% endblock %}
+{% block brand_label %}Telegram Desk{% endblock %}
+{% block document_body %}<main class="desk-public"><h1>Use your Telegram account through your PDE Office</h1>
+<p>Connect Telegram once in this browser, then let an AI use only the operations allowed by the saved Policy for its enrollment. Telegram sign-in, Office attachment, Gate trust and AI access are separate.</p>
+<h2>Read, search and send through AI</h2>
+<p>Telegram Desk can expose account identity, chats and text message history, and can search Telegram. When you allow write operations, an AI can send or edit text, forward text-only messages and mark history as read. There is no per-chat restriction: allowed operations can access peers available to your Telegram account. Telegram's own restrictions still apply.</p>
+<h2>Session and limits</h2>
+<p>Your Telegram application credentials and session stay in this browser's storage context. Trusted scripts in that context can access them, so use a browser and device you trust. Search coverage depends on Telegram and is not an exhaustive archive. Media is not returned as content, reads do not mark messages read, and interrupted write actions may have an unknown outcome.</p>
+<p><a href="/telegram">Open Telegram account settings</a> · <a href="/help/getting-started">Read the getting started guide</a></p>
+ </main>{% endblock %}

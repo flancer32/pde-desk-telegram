@@ -26,7 +26,7 @@ export default class Plugin {
      * @param {typeof import('node:crypto').createHash} deps.createHash
      * @param {TeqFw_Cfg_Reader} deps.reader
      * @param {string[]} deps.helpRoutes
-     * @param {(route: string) => string} deps.renderHelpDocument
+     * @param {(route: string) => {heading:string,html:string}} deps.renderHelpPage
      */
     constructor({
         cli,
@@ -46,7 +46,7 @@ export default class Plugin {
         createHash,
         reader,
         helpRoutes,
-        renderHelpDocument,
+        renderHelpPage,
     }) {
         /** @returns {Promise<void>} */
         this.onStartup = async() => {
@@ -54,16 +54,30 @@ export default class Plugin {
             const logPolicyRules = logger.policy.getRules();
             const root = pathToFileURL(path.resolve(cli.applicationRoot) + path.sep);
             const locale = tmplConfig.getDefaultLocale();
-            const result = await render.perform({
-                name: 'index.html',
-                pkg: '@flancer32/pde-desk-app-web',
-                locales: {user: locale, app: locale},
-                data: {},
-            });
-            if (result.resultCode !== 'SUCCESS' || typeof result.content !== 'string') {
-                throw new Error(`Required Desk template failed to render: ${result.resultCode}`);
+            /** @param {string} name @param {string} route @param {Record<string, any>} [extra] */
+            const renderDocument = async(name, route, extra = {}) => {
+                const result = await render.perform({
+                    name,
+                    pkg: '@flancer32/pde-desk-app-web',
+                    locales: {user: locale, app: locale},
+                    data: {currentRoute:route, resourceEntryPoint:'/telegram', resourceLabel:'Account', ...extra},
+                });
+                if (result.resultCode !== 'SUCCESS' || typeof result.content !== 'string') {
+                    throw new Error(`Required Desk template failed to render (${name}, ${route}): ${result.resultCode}`);
+                }
+                return Buffer.from(result.content, 'utf8');
+            };
+            const documents = new Map();
+            for (const route of ['/pde/about', '/pde/dashboard', '/pde/connect', '/pde/settings', '/pde/monitor'])
+                documents.set(route, await renderDocument('index.html', route, {pageContext:'pde'}));
+            documents.set('/', await renderDocument('public-document.html', '/', {pageContext:'public'}));
+            documents.set('/telegram', await renderDocument('resource-document.html', '/telegram'));
+            for (const route of helpRoutes) {
+                const page = renderHelpPage(route);
+                documents.set(route, await renderDocument('help-document.html', route, {
+                    helpHeading:page.heading, helpContent:page.html, pageContext:'help',
+                }));
             }
-            const document = Buffer.from(result.content, 'utf8');
             let release = 'unpackaged';
             try {
                 const manifest = JSON.parse(await readFile(new URL('release.json', root), 'utf8'));
@@ -72,11 +86,15 @@ export default class Plugin {
                 }
                 release = manifest.release;
             } catch (error) {
-                if (error?.code !== 'ENOENT') throw error;
+                if (!(error && typeof error === 'object' && 'code' in error && error.code === 'ENOENT')) throw error;
             }
 
             /** @param {string} name @returns {string} */
-            const packageRoot = name => path.dirname(findPackageJSON(name, import.meta.url));
+            const packageRoot = name => {
+                const manifestPath = findPackageJSON(name, import.meta.url);
+                if (!manifestPath) throw new Error(`Package manifest is unavailable: ${name}`);
+                return path.dirname(manifestPath);
+            };
             const browserSources = new Map();
             for (const [url, file] of assetProvider.assetUrls()) {
                 if (!url.startsWith('/pde/desk/') || url.startsWith('/pde/desk/src/') || url.startsWith('/pde/desk/di/')) continue;
@@ -109,12 +127,15 @@ export default class Plugin {
                     } catch { return true; }
                 })) throw new Error('TRUSTED_OFFICE_ORIGINS must contain exact HTTPS origins');
 
-            const markup = result.content;
-            const scripts = [...markup.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)]
-                .filter(([, attributes]) => !/\bsrc\s*=/i.test(attributes))
-                .map(([, , content]) => content);
-            const hashes = [...new Set(scripts.map(content => `'sha256-${createHash('sha256')
-                .update(Buffer.from(content, 'utf8')).digest('base64')}'`))].join(' ');
+            const documentHashes = new Map([...documents].map(([route, document]) => {
+                const markup = document.toString('utf8');
+                const scripts = [...markup.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)]
+                    .filter(([, attributes]) => !/\bsrc\s*=/i.test(attributes))
+                    .map(([, , content]) => content);
+                const hashes = [...new Set(scripts.map(content => `'sha256-${createHash('sha256')
+                    .update(Buffer.from(content, 'utf8')).digest('base64')}'`))].join(' ');
+                return [route, hashes];
+            }));
             const socketOrigins = [
                 'wss://pluto.web.telegram.org', 'wss://venus.web.telegram.org', 'wss://aurora.web.telegram.org',
                 'wss://vesta.web.telegram.org', 'wss://flora.web.telegram.org',
@@ -130,6 +151,7 @@ export default class Plugin {
                     response.setHeader('Cache-Control', 'no-store');
                     response.setHeader('X-Content-Type-Options', 'nosniff');
                     response.setHeader('Referrer-Policy', 'origin');
+                    const hashes = documentHashes.get((request.url ?? '').split('?')[0]) ?? '';
                     response.setHeader('Content-Security-Policy', `default-src 'none'; script-src 'self' 'wasm-unsafe-eval' ${hashes}; worker-src 'self'; style-src 'self'; img-src 'self'; manifest-src 'self'; connect-src 'self' ${socketOrigins}; frame-ancestors ${trustedOfficeOrigins.join(' ') || "'none'"}; base-uri 'none'; form-action 'none'`);
                     if (request.headers.host !== localHost || !['GET', 'HEAD'].includes(request.method)) {
                         response.writeHead(403);
@@ -138,22 +160,10 @@ export default class Plugin {
                         return;
                     }
                     const pathname = (request.url ?? '').split('?')[0];
-                    if (pathname === '/') {
-                        response.writeHead(302, {Location: '/telegram'});
-                        response.end();
-                        context.completed = true;
-                        return;
-                    }
-                    if (pathname === '/telegram' || ['/pde/about', '/pde/dashboard', '/pde/connect', '/pde/settings', '/pde/monitor'].includes(pathname)) {
+                    const document = documents.get(pathname);
+                    if (document) {
                         response.writeHead(200, {'Content-Type': 'text/html; charset=utf-8', 'Content-Length': document.length});
                         response.end(request.method === 'HEAD' ? undefined : document);
-                        context.completed = true;
-                        return;
-                    }
-                    if (helpRoutes.includes(pathname)) {
-                        const helpDocument = Buffer.from(renderHelpDocument(pathname), 'utf8');
-                        response.writeHead(200, {'Content-Type': 'text/html; charset=utf-8', 'Content-Length': helpDocument.length});
-                        response.end(request.method === 'HEAD' ? undefined : helpDocument);
                         context.completed = true;
                         return;
                     }
@@ -203,5 +213,5 @@ export const __deps__ = Object.freeze({default:Object.freeze({
     createHash: 'node:crypto__createHash',
     reader: 'TeqFw_Cfg_Reader$',
     helpRoutes: 'Pde_Desk_Telegram_Web_app_help__HelpRoutes$',
-    renderHelpDocument: 'Pde_Desk_Telegram_Web_app_help__renderHelpDocument',
+    renderHelpPage: 'Pde_Desk_Telegram_Web_app_help__renderHelpPage',
 })});

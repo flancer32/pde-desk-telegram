@@ -2,10 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {adapter, session} from '../../web/app/resource.mjs';
 import ResourceRuntime from '../../web/app/resourceRuntime.mjs';
-import {presentation} from '../../web/app/application.mjs';
+import {resourcePresentation} from '../../web/app/application.mjs';
 
 function element() {
-    return {append(){}, setAttribute(){}, textContent:'', className:'', hidden:false};
+    return {append(){}, replaceChildren(){}, setAttribute(){}, remove(){}, dataset:{}, textContent:'', className:'', hidden:false};
 }
 
 test('execution Resource restores once before presentation and survives standalone presentation close', async() => {
@@ -34,9 +34,8 @@ test('execution Resource restores once before presentation and survives standalo
         assert.equal(first.data.id,'user:321');
 
         const document = {title:'', head:element(), createElement:()=>element()};
-        const mounted = presentation.mount({document, container:element(), capabilities:{},
-            mountPdePages:()=>({render(){}, close(){}}), route:'/telegram', ready(){}});
-        mounted.close();
+        const mounted = await resourcePresentation.mount({document, container:element(), runtime, logger:{}});
+        await mounted.close();
 
         const second = await getMe.execute({});
         assert.equal(second.outcome,'execution-success');
