@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {fileURLToPath, pathToFileURL} from 'node:url';
@@ -45,6 +46,12 @@ test('Desk CLI plugin configures the TeqFW Web pipeline for web:start', async t 
     const rootPage = await fetch(origin);
     assert.equal(rootPage.status, 200);
     const rootMarkup = await rootPage.text();
+    const styles = [...rootMarkup.matchAll(/<style>([\s\S]*?)<\/style>/g)];
+    assert.equal(styles.length, 2, 'landing includes shared and application styles inline');
+    assert.doesNotMatch(rootMarkup, /<link rel="stylesheet"/);
+    const policy = rootPage.headers.get('content-security-policy');
+    for (const [,css] of styles) assert.ok(policy.includes(`'sha256-${createHash('sha256').update(css).digest('base64')}'`));
+    assert.doesNotMatch(policy, /unsafe-inline/);
     assert.match(rootMarkup, /Use your Telegram account through your PDE Office/);
     assert.match(rootMarkup, /href="\/telegram"/);
     assert.match(rootMarkup, /href="\/help\/getting-started"/);
@@ -95,10 +102,12 @@ test('Desk CLI plugin configures the TeqFW Web pipeline for web:start', async t 
     const deskStyles = await fetch(`${origin}/pde/desk/desk.css`);
     assert.equal(deskStyles.status, 200);
     assert.match(deskStyles.headers.get('content-type'), /text\/css/);
-    const deskBackground = await fetch(`${origin}/pde/desk/img/bg.webp`);
-    assert.equal(deskBackground.status, 200);
-    assert.match(deskBackground.headers.get('content-type'), /image\/webp/);
-    assert.equal(Buffer.from(await deskBackground.arrayBuffer()).toString('ascii', 0, 4), 'RIFF');
+    for (const name of ['bg-light.webp', 'bg-dark.webp']) {
+        const deskBackground = await fetch(`${origin}/pde/desk/img/${name}`);
+        assert.equal(deskBackground.status, 200);
+        assert.match(deskBackground.headers.get('content-type'), /image\/webp/);
+        assert.equal(Buffer.from(await deskBackground.arrayBuffer()).toString('ascii', 0, 4), 'RIFF');
+    }
     const logPolicy = await fetch(`${origin}/pde/desk/log-policy.mjs`);
     assert.equal(logPolicy.status, 200);
     assert.match(logPolicy.headers.get('content-type'), /javascript/);

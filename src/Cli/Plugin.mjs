@@ -80,6 +80,20 @@ export default class Plugin {
                     helpHeading:page.heading, helpContent:page.html, documentTitle:`${page.heading} · ${deskName} Help`, pageContext:'help',
                 }));
             }
+            let landing = documents.get('/').toString('utf8');
+            for (const [url, file] of [
+                ['/pde/desk/desk.css', new Map(assetProvider.assetUrls()).get('/pde/desk/desk.css')],
+                ['/own/assets/application.css', new URL('web/assets/application.css', root)],
+            ]) {
+                if (!file) throw Error(`Missing landing stylesheet: ${url}`);
+                const css = await readFile(file, 'utf8');
+                if (!css || /<\/style/i.test(css)) throw Error(`Invalid landing stylesheet: ${url}`);
+                const link = `<link rel="stylesheet" href="${url}">`;
+                if (!landing.includes(link)) throw Error(`Missing landing stylesheet: ${url}`);
+                landing = landing.replace(link, `<style>${css}</style>`);
+            }
+            documents.set('/', Buffer.from(landing, 'utf8'));
+
             let release = 'unpackaged';
             try {
                 const manifest = JSON.parse(await readFile(new URL('release.json', root), 'utf8'));
@@ -136,7 +150,10 @@ export default class Plugin {
                     .map(([, , content]) => content);
                 const hashes = [...new Set(scripts.map(content => `'sha256-${createHash('sha256')
                     .update(Buffer.from(content, 'utf8')).digest('base64')}'`))].join(' ');
-                return [route, hashes];
+                const styles = [...markup.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style\s*>/gi)].map(([, content]) => content);
+                const styleHashes = [...new Set(styles.map(content => `'sha256-${createHash('sha256')
+                    .update(Buffer.from(content, 'utf8')).digest('base64')}'`))].join(' ');
+                return [route, {hashes, styleHashes}];
             }));
             const socketOrigins = [
                 'wss://pluto.web.telegram.org', 'wss://venus.web.telegram.org', 'wss://aurora.web.telegram.org',
@@ -153,8 +170,8 @@ export default class Plugin {
                     response.setHeader('Cache-Control', 'no-store');
                     response.setHeader('X-Content-Type-Options', 'nosniff');
                     response.setHeader('Referrer-Policy', 'origin');
-                    const hashes = documentHashes.get((request.url ?? '').split('?')[0]) ?? '';
-                    response.setHeader('Content-Security-Policy', `default-src 'none'; script-src 'self' 'wasm-unsafe-eval' ${hashes}; worker-src 'self'; style-src 'self'; img-src 'self'; manifest-src 'self'; connect-src 'self' ${socketOrigins}; frame-ancestors ${trustedOfficeOrigins.join(' ') || "'none'"}; base-uri 'none'; form-action 'none'`);
+                    const {hashes = '', styleHashes = ''} = documentHashes.get((request.url ?? '').split('?')[0]) ?? {};
+                    response.setHeader('Content-Security-Policy', `default-src 'none'; script-src 'self' 'wasm-unsafe-eval' ${hashes}; worker-src 'self'; style-src 'self'${styleHashes ? ' '+styleHashes : ''}; img-src 'self'; manifest-src 'self'; connect-src 'self' ${socketOrigins}; frame-ancestors ${trustedOfficeOrigins.join(' ') || "'none'"}; base-uri 'none'; form-action 'none'`);
                     if (request.headers.host !== localHost || !['GET', 'HEAD'].includes(request.method)) {
                         response.writeHead(403);
                         response.end();
