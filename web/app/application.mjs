@@ -62,16 +62,6 @@ function mountResourcePresentation(input) {
     const {document, container, logger} = input;
     if (!document?.createElement || !container?.append) throw Error('Telegram Resource presentation mount is unavailable');
 
-    document.title = 'Telegram Desk · Account';
-    const stylesheet = document.createElement('link');
-    stylesheet.rel = 'stylesheet';
-    stylesheet.href = '/own/assets/application.css';
-    document.head.append(stylesheet);
-    const icon = document.createElement('link');
-    icon.rel = 'icon';
-    icon.type = 'image/png';
-    icon.href = '/own/assets/application-mark.png';
-    document.head.append(icon);
 
     const resourceRoot = document.createElement('section');
     resourceRoot.className = 'telegram-resource';

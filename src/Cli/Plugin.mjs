@@ -60,7 +60,7 @@ export default class Plugin {
                     name,
                     pkg: '@flancer32/pde-desk-app-web',
                     locales: {user: locale, app: locale},
-                    data: {currentRoute:route, resourceEntryPoint:'/telegram', resourceLabel:'Account', ...extra},
+                    data: {deskName:'Telegram Desk', currentRoute:route, resourceEntryPoint:'/telegram', resourceLabel:'Account', ...extra},
                 });
                 if (result.resultCode !== 'SUCCESS' || typeof result.content !== 'string') {
                     throw new Error(`Required Desk template failed to render (${name}, ${route}): ${result.resultCode}`);

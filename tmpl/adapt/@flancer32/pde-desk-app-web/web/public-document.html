@@ -1,9 +1,8 @@
 {% extends "layout.html" %}
 {% block document_title %}Telegram Desk · Telegram Resource for PDE{% endblock %}
-{% block brand_label %}Telegram Desk{% endblock %}
 {% block brand_mark %}<img class="desk-brand-mark" src="/favicon.ico" alt="">{% endblock %}
 {% block document_head %}{{ super() }}<meta name="theme-color" content="#174b73"><link rel="stylesheet" href="/own/assets/application.css">{% endblock %}
-{% block footer_links %}<a href="/help">Help</a><a href="/help/getting-started">Getting started</a>{% endblock %}
+{% block footer_links %}{% include "footer-links.html" %}{% endblock %}
 {% block document_body %}<main class="desk-public"><h1>Use your Telegram account through your PDE Office</h1>
 <p>Connect Telegram once in this browser, then let an AI use only the operations allowed by the saved Policy for its enrollment. Telegram sign-in, Office attachment, Gate trust and AI access are separate.</p>
 <h2>Read, search and send through AI</h2>
