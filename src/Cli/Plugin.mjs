@@ -54,13 +54,15 @@ export default class Plugin {
             const logPolicyRules = logger.policy.getRules();
             const root = pathToFileURL(path.resolve(cli.applicationRoot) + path.sep);
             const locale = tmplConfig.getDefaultLocale();
+            const deskName = 'Telegram Desk';
+            const title = suffix => `${deskName} · ${suffix}`;
             /** @param {string} name @param {string} route @param {Record<string, any>} [extra] */
             const renderDocument = async(name, route, extra = {}) => {
                 const result = await render.perform({
                     name,
                     pkg: '@flancer32/pde-desk-app-web',
                     locales: {user: locale, app: locale},
-                    data: {deskName:'Telegram Desk', currentRoute:route, resourceEntryPoint:'/telegram', resourceLabel:'Account', ...extra},
+                    data: {deskName, currentRoute:route, resourceEntryPoint:'/telegram', resourceLabel:'Account', ...extra},
                 });
                 if (result.resultCode !== 'SUCCESS' || typeof result.content !== 'string') {
                     throw new Error(`Required Desk template failed to render (${name}, ${route}): ${result.resultCode}`);
@@ -69,13 +71,13 @@ export default class Plugin {
             };
             const documents = new Map();
             for (const route of ['/pde/about', '/pde/dashboard', '/pde/connect', '/pde/settings', '/pde/monitor'])
-                documents.set(route, await renderDocument('index.html', route, {documentTitle:'Telegram Desk · PDE', pageContext:'pde'}));
-            documents.set('/', await renderDocument('public-document.html', '/', {documentTitle:'Telegram Desk · Telegram Resource for PDE', pageContext:'public'}));
-            documents.set('/telegram', await renderDocument('resource-document.html', '/telegram', {documentTitle:'Telegram Desk · Account'}));
+                documents.set(route, await renderDocument('index.html', route, {documentTitle:title('PDE'), pageContext:'pde'}));
+            documents.set('/', await renderDocument('public-document.html', '/', {documentTitle:title('Telegram Resource for PDE'), pageContext:'public'}));
+            documents.set('/telegram', await renderDocument('resource-document.html', '/telegram', {documentTitle:title('Account')}));
             for (const route of helpRoutes) {
                 const page = renderHelpPage(route);
                 documents.set(route, await renderDocument('help-document.html', route, {
-                    helpHeading:page.heading, helpContent:page.html, documentTitle:`${page.heading} · Telegram Desk Help`, pageContext:'help',
+                    helpHeading:page.heading, helpContent:page.html, documentTitle:`${page.heading} · ${deskName} Help`, pageContext:'help',
                 }));
             }
             let release = 'unpackaged';
