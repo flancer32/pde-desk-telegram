@@ -93,7 +93,7 @@ jobs:
           HOST: ${{ vars.HOST }}
           SSH_HOST_FINGERPRINT: ${{ vars.SSH_HOST_FINGERPRINT }}
           SSH_KEY: ${{ secrets.SSH_KEY }}
-          PREFLIGHT_ONLY: ${{ inputs.preflight_only }}
+          PREFLIGHT_ONLY: ${{ inputs.preflight_only || 'false' }}
           DESK_ID: ${{ github.event_name == 'push' && 'telegram2' || inputs.desk || 'telegram' }}
         shell: bash
         run: |
