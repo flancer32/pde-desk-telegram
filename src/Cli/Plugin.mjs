@@ -174,6 +174,13 @@ export default class Plugin {
                         context.completed = true;
                         return;
                     }
+                    if (pathname === '/favicon.ico') {
+                        const body = await readFile(new URL('web/favicon.ico', root));
+                        response.writeHead(200, {'Content-Type': 'image/x-icon', 'Content-Length': body.length});
+                        response.end(request.method === 'HEAD' ? undefined : body);
+                        context.completed = true;
+                        return;
+                    }
                     if (pathname === '/pde/desk/desk-config.mjs') {
                         const body = `export default ${JSON.stringify({trustedOfficeOrigins})};`;
                         response.writeHead(200, {'Content-Type': 'text/javascript; charset=utf-8', 'Content-Length': Buffer.byteLength(body)});

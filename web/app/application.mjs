@@ -62,7 +62,7 @@ function mountResourcePresentation(input) {
     const {document, container, logger} = input;
     if (!document?.createElement || !container?.append) throw Error('Telegram Resource presentation mount is unavailable');
 
-    document.title = 'Telegram Account · Telegram Desk';
+    document.title = 'Telegram Desk · Account';
     const stylesheet = document.createElement('link');
     stylesheet.rel = 'stylesheet';
     stylesheet.href = '/own/assets/application.css';
@@ -78,7 +78,7 @@ function mountResourcePresentation(input) {
     resourceRoot.setAttribute('aria-labelledby', 'telegram-resource-heading');
     const heading = document.createElement('h1');
     heading.id = 'telegram-resource-heading';
-    heading.textContent = 'Telegram account';
+    heading.textContent = 'Telegram account setup';
     const description = document.createElement('p');
     description.textContent = 'Connect this browser’s Telegram account. An AI can use only the operations allowed by the separate saved Policy for its enrollment.';
     const state = document.createElement('p');

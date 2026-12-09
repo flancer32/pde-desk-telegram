@@ -1,7 +1,9 @@
 {% extends "layout.html" %}
-{% block document_title %}Telegram Account · Telegram Desk{% endblock %}
+{% block document_title %}Telegram Desk · Account{% endblock %}
 {% block brand_label %}Telegram Desk{% endblock %}
-{% block document_head %}<meta name="theme-color" content="#174b73"><link rel="stylesheet" href="/own/assets/application.css"><script type="importmap">{"imports":{"@mtcute/web":"/own/vendor/Mtcute.mjs","@mtcute/wasm":"/vendor/mtcute/index.js"}}</script>{% endblock %}
+{% block brand_mark %}<img class="desk-brand-mark" src="/favicon.ico" alt="">{% endblock %}
+{% block document_head %}{{ super() }}<meta name="theme-color" content="#174b73"><link rel="stylesheet" href="/own/assets/application.css"><script type="importmap">{"imports":{"@mtcute/web":"/own/vendor/Mtcute.mjs","@mtcute/wasm":"/vendor/mtcute/index.js"}}</script>{% endblock %}
+{% block footer_links %}<a href="/help">Help</a><a href="/help/connect">Connection help</a>{% endblock %}
 {% block document_body %}<div id="resource-loading" class="desk-loading" aria-labelledby="resource-loading-title">
 <h1 id="resource-loading-title">Opening Telegram account</h1><p role="status" aria-live="polite">Starting the Telegram Resource…</p>
 <p id="resource-loading-failure" role="alert" tabindex="-1" hidden></p>

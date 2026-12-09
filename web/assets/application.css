@@ -1,3 +1,5 @@
+:root {--desk-accent:#174b73;--desk-accent-border:#4c83a5;--desk-focus:#145b88;--desk-hover:#dbeaf2;--desk-control:#e4eef3;}
+@media (prefers-color-scheme: dark) {:root {--desk-accent:#8bc9ec;--desk-accent-border:#70b4d7;--desk-focus:#b9e5ff;--desk-hover:#244b62;--desk-control:#244b62;}}
 .telegram-resource {
     box-sizing: border-box;
     max-width: 58rem;
