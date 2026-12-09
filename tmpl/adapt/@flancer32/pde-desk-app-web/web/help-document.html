@@ -1,6 +1,6 @@
 {% extends "layout.html" %}
-{% block document_title %}{{ helpHeading }} · Telegram Desk Help{% endblock %}
-{% block brand_mark %}<img class="desk-brand-mark" src="/favicon.ico" alt="">{% endblock %}
+{% block document_title %}{{ documentTitle }}{% endblock %}
+{% block brand_mark %}{% include "brand-mark.html" %}{% endblock %}
 {% block document_head %}{{ super() }}<meta name="theme-color" content="#174b73"><link rel="stylesheet" href="/own/assets/application.css">{% endblock %}
 {% block context_links %}<span class="desk-nav-heading">Help topics</span><a href="/help">Help index</a><a href="/help/getting-started">Getting started</a><a href="/help/connect">Connection</a><a href="/help/ai-access">AI access</a><a href="/help/troubleshooting">Troubleshooting</a>{% endblock %}
 {% block footer_links %}{% include "footer-links.html" %}{% endblock %}

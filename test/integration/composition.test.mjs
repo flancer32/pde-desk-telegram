@@ -26,7 +26,7 @@ test('Desk CLI plugin configures the TeqFW Web pipeline for web:start', async t 
     /** @param {string} name @param {string} route @param {Record<string, any>} [extra] */
     const renderDeskDocument = async(name, route, extra = {}) => {
         const rendered = await render.perform({name, pkg: '@flancer32/pde-desk-app-web',
-            locales: {user: locale, app: locale}, data: {deskName:'Telegram Desk', currentRoute:route, resourceEntryPoint:'/telegram', resourceLabel:'Account', ...extra}});
+            locales: {user: locale, app: locale}, data: {deskName:'Telegram Desk', documentTitle:name === 'index.html' ? 'Telegram Desk · PDE' : name === 'public-document.html' ? 'Telegram Desk · Telegram Resource for PDE' : name === 'resource-document.html' ? 'Telegram Desk · Account' : 'Help · Telegram Desk Help', currentRoute:route, resourceEntryPoint:'/telegram', resourceLabel:'Account', ...extra}});
         assert.equal(rendered.resultCode, 'SUCCESS');
         return rendered.content;
     };

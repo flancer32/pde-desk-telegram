@@ -69,13 +69,13 @@ export default class Plugin {
             };
             const documents = new Map();
             for (const route of ['/pde/about', '/pde/dashboard', '/pde/connect', '/pde/settings', '/pde/monitor'])
-                documents.set(route, await renderDocument('index.html', route, {pageContext:'pde'}));
-            documents.set('/', await renderDocument('public-document.html', '/', {pageContext:'public'}));
-            documents.set('/telegram', await renderDocument('resource-document.html', '/telegram'));
+                documents.set(route, await renderDocument('index.html', route, {documentTitle:'Telegram Desk · PDE', pageContext:'pde'}));
+            documents.set('/', await renderDocument('public-document.html', '/', {documentTitle:'Telegram Desk · Telegram Resource for PDE', pageContext:'public'}));
+            documents.set('/telegram', await renderDocument('resource-document.html', '/telegram', {documentTitle:'Telegram Desk · Account'}));
             for (const route of helpRoutes) {
                 const page = renderHelpPage(route);
                 documents.set(route, await renderDocument('help-document.html', route, {
-                    helpHeading:page.heading, helpContent:page.html, pageContext:'help',
+                    helpHeading:page.heading, helpContent:page.html, documentTitle:`${page.heading} · Telegram Desk Help`, pageContext:'help',
                 }));
             }
             let release = 'unpackaged';
