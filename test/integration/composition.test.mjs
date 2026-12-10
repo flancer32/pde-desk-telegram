@@ -47,7 +47,7 @@ test('Desk CLI plugin configures the TeqFW Web pipeline for web:start', async t 
     assert.equal(rootPage.status, 200);
     const rootMarkup = await rootPage.text();
     const styles = [...rootMarkup.matchAll(/<style>([\s\S]*?)<\/style>/g)];
-    assert.equal(styles.length, 2, 'landing includes shared and application styles inline');
+    assert.equal(styles.length, 3, 'landing includes the critical canvas, shared and application styles inline');
     assert.doesNotMatch(rootMarkup, /<link rel="stylesheet"/);
     const policy = rootPage.headers.get('content-security-policy');
     for (const [,css] of styles) assert.ok(policy.includes(`'sha256-${createHash('sha256').update(css).digest('base64')}'`));
