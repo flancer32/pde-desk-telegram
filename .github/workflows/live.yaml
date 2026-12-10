@@ -1,11 +1,6 @@
 name: LIVE - Build and deploy Telegram Desk
 
 on:
-  push:
-    branches:
-      - main
-    paths:
-      - .deploy-telegram2
   workflow_dispatch:
     inputs:
       preflight_only:
@@ -26,16 +21,16 @@ permissions:
   contents: read
 
 concurrency:
-  group: live-pde-desk-${{ github.event_name == 'push' && 'telegram2' || inputs.desk || 'telegram' }}
+  group: live-pde-desk-${{ inputs.desk || 'telegram' }}
   cancel-in-progress: false
 
 env:
   RELEASE_ID: ${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
-  DESK_ID: ${{ github.event_name == 'push' && 'telegram2' || inputs.desk || 'telegram' }}
+  DESK_ID: ${{ inputs.desk || 'telegram' }}
 
 jobs:
   build:
-    if: github.repository == 'flancer32/pde-desk-telegram' && (github.event_name != 'push' || github.event.head_commit.message == 'Deploy Telegram2 development only')
+    if: github.repository == 'flancer32/pde-desk-telegram'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -94,7 +89,7 @@ jobs:
           SSH_HOST_FINGERPRINT: ${{ vars.SSH_HOST_FINGERPRINT }}
           SSH_KEY: ${{ secrets.SSH_KEY }}
           PREFLIGHT_ONLY: ${{ inputs.preflight_only }}
-          DESK_ID: ${{ env.DESK_ID }}
+          DESK_ID: ${{ inputs.desk || 'telegram' }}
         shell: bash
         run: |
           set -euo pipefail
