@@ -179,6 +179,8 @@ export default class Plugin {
                         return;
                     }
                     const pathname = (request.url ?? '').split('?')[0];
+                    const cacheControl = assetProvider.cacheControl(pathname);
+                    if (cacheControl) response.setHeader('Cache-Control', cacheControl);
                     const document = documents.get(pathname);
                     if (document) {
                         response.writeHead(200, {'Content-Type': 'text/html; charset=utf-8', 'Content-Length': document.length});
