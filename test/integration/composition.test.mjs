@@ -78,7 +78,8 @@ test('Desk CLI plugin configures the TeqFW Web pipeline for web:start', async t 
         const page=await fetch(`${origin}${route}`);
         assert.equal(page.status,200,route);
         const html=await page.text();
-        assert.match(html,/Alex Gusev/);
+        assert.match(html,/SIA F\. Lancer/);
+        assert.match(html,/company\.lursoft\.lv\/lv\/f-lancer\/40103303120/);
         assert.doesNotMatch(html,/desk-entry\.mjs|resource-entry\.mjs|pde-pages-template/);
         assert.match(html,/href="\/legal"/);assert.match(html,/href="\/contacts"/);
         if (route === '/contacts') assert.match(html,/alex@wiredgeese\.com/);
