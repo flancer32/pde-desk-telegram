@@ -19,6 +19,21 @@ test('each help page renders the approved local links and English content', () =
     }
 });
 
+test('Telegram setup and operation help describe the current owner-controlled route', () => {
+    const gettingStarted = renderHelpPage('/help/getting-started').html;
+    assert.match(gettingStarted, /Resources and Desks → Add Desk/);
+    assert.match(gettingStarted, /origin \(scheme and host\) from the browser address bar/);
+
+    const connect = renderHelpPage('/help/connect').html;
+    assert.match(connect, /origin \(scheme and host\) from the browser address bar/);
+    assert.doesNotMatch(connect, /Installation.*copy the Desk address/);
+
+    const access = renderHelpPage('/help/ai-access').html;
+    assert.match(access, /new attachment initially defaults to all eleven operations/);
+    assert.match(access, /New Consumer Policies use its current Default Exposition, including the Person's saved selection, when their first valid request arrives/);
+    assert.doesNotMatch(access, /A new enrollment starts with all eleven operations/);
+});
+
 test('unknown help routes are rejected without producing a page', () => {
     assert.throws(() => renderHelpPage('/help/unknown'), /Unknown help route/);
 });
