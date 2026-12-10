@@ -4,7 +4,6 @@ import {randomUUID, webcrypto} from 'node:crypto';
 import Container from '@teqfw/di';
 import {adapter, session} from '../../web/app/resource.mjs';
 import {defaultExposition} from '../../web/app/application.mjs';
-import {synchronizeDefaultExposition} from '../../node_modules/@flancer32/pde-desk-app-web/web/default-exposition.mjs';
 
 const deskCore = new URL('../../node_modules/@flancer32/pde-desk-core/src/', import.meta.url).href;
 const wireSource = new URL('../../node_modules/@flancer32/pde-wire/src/', import.meta.url).href;
@@ -89,7 +88,9 @@ test('current Desk Core passes consumerId and lets an unrelated invocation compl
         assert.deepEqual(policy.policy, sortedExposition);
         await desk.updateConsumerPolicy(policy.context, defaultExposition, ['get_me', 'get_peer']);
         assert.deepEqual(desk.listConsumerPolicies()[0].policy, ['get_me', 'get_peer']);
-        await desk.setDefaultExposition(office, defaultExposition);
+        const attachment=desk.snapshot().attachments.find(item=>item.office===office);
+        await desk.setDefaultExposition(office,defaultExposition,{expectedRelationshipRevision:attachment.relationshipRevision,
+            expectedDefaultExposition:attachment.defaultExposition});
         assert.deepEqual(desk.listConsumerPolicies()[0].policy, ['get_me', 'get_peer']);
 
         const fastRequest = invocation('get_peer', {peerId:'user:42'});
@@ -161,16 +162,17 @@ test('restored attachment uses current default catalog for new Consumers and pre
         defaultExposition, ['get_me']);
     await first.updateConsumerPolicy(first.listConsumerPolicies().find(item => item.context.consumer === emptyContext.consumer).context,
         defaultExposition, []);
-    await first.setDefaultExposition(office, ['get_me']);
+    const savedAttachment=first.snapshot().attachments.find(item=>item.office===office);
+    await first.setDefaultExposition(office,['get_me'],{expectedRelationshipRevision:savedAttachment.relationshipRevision,
+        expectedDefaultExposition:savedAttachment.defaultExposition});
     const restored = createDesk({identity, adapters:[{operations:adapter.operations}], defaultExposition, state:first.snapshot()});
-    await synchronizeDefaultExposition(restored, defaultExposition, true);
     first.closeCommunication(delivery);
     restored.openCommunication(delivery);
     try {
         const newContext = makeContext(randomUUID());
         const request = wire.message('discovery.request', newContext, {deskId:identity.deskId});
         const result = await wire.verify(await restored.receive(await wire.sign(request, gate), delivery), identity.publicJwk);
-        assert.deepEqual(result.body.operations.map(operation => operation.code), [...defaultExposition].sort());
+        assert.deepEqual(result.body.operations.map(operation => operation.code), ['get_me']);
         const policies = restored.listConsumerPolicies();
         assert.deepEqual(policies.find(item => item.context.consumer === nonemptyContext.consumer).policy, ['get_me']);
         assert.deepEqual(policies.find(item => item.context.consumer === emptyContext.consumer).policy, []);
