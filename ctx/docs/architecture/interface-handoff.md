@@ -3,11 +3,11 @@
 - Path: `ctx/docs/architecture/interface-handoff.md`
 - Changed: `20261209`
 
-The [product contract](../product/overview.md) and [complete user-help copy](../product/user-help.md) govern this target. Keep the existing standard routes and resource/session management. Functional pages lead with current state, actions, concise effect warnings, short next steps and contextual help links. Detailed explanations move to help. Keep diagnostics and informed consent accessible; use the approved responsive navigation without introducing a new authority model.
+The [product contract](../product/overview.md) and [complete user-help copy](../product/user-help.md) govern this target. Keep Resource/session management and the first-party administration routes. Functional pages lead with current state, actions, concise effect warnings, short next steps and contextual help links. Detailed explanations move to help. Keep diagnostics and informed consent accessible; use the approved responsive navigation without introducing a new authority model.
 
 ## Allocation and delivery
 
-`/` presents the public product home; `/telegram` is the Resource Account page containing Telegram readiness, credentials, QR/phone login, session lifecycle, local data removal and Resource-specific diagnostics and actions. Keep close connection, logout and local data removal in secondary account management with distinct effects and confirmations. Desk Web supplies `/pde/about`, `/pde/dashboard`, `/pde/connect`, `/pde/settings` and `/pde/monitor` and all common Office relationship, trust, Policy/default exposition where supported, installation/reset and PDE diagnostic UI. Preserve existing controls, safe owner capabilities and warnings; do not duplicate shared functional logic. Telegram provides bounded metadata and Operation descriptions, including account-wide access and write-effect warnings, without embedding Resource executable UI on PDE routes.
+`/` presents the public product home; `/telegram` is the Resource Account page containing Telegram readiness, credentials, QR/phone login, session lifecycle, local data removal and Resource-specific diagnostics and actions. Keep close connection, logout and local data removal in secondary account management with distinct effects and confirmations. Desk Web supplies `/pde/bridge`, `/pde/access`, `/pde/connections`, `/pde/activity` and `/pde/installation` and all common Office relationship, trust, Policy/default exposition where supported, installation/reset and PDE diagnostic UI. Preserve existing controls, safe owner capabilities and warnings; do not duplicate shared functional logic. Telegram provides bounded metadata and Operation descriptions, including account-wide access and write-effect warnings, without embedding Resource executable UI on PDE routes.
 
 Compose the shared shell with a top-right hierarchical hamburger for primary and contextual navigation on mobile and desktop, without a fixed bottom navigation bar. Adapt templates and styles for the application while retaining common behavior and meaningful destinations.
 
@@ -15,7 +15,7 @@ Serve `/help` as an index and `/help/getting-started`, `/help/connect`, `/help/a
 
 ## Policy presentation and Resource status
 
-On `/telegram`, show Resource readiness and account controls. On common PDE Settings, present the Policy controls and warnings below through the shared editor (brackets indicate controls):
+On `/telegram`, show Resource readiness and account controls. On common PDE Access, present the Policy controls and warnings below through the shared editor (brackets indicate controls):
 
 ```text
 AI access
@@ -44,10 +44,10 @@ The status is the current authoritative Resource Runtime's readiness observation
 
 Presentation calls the Resource owner's actions and observes its state; it owns transient interactive authentication input, not the connection handle or automatic restoration. Closing a presentation releases its local UI resources without requesting disconnect or logout of a running execution Resource.
 
-Common Settings contains Office relationships and removal, Gate trust inspection/approval/removal, common technical identifiers and diagnostics, Consumer relationship removal and PDE reset. Telegram local-data removal stays on `/telegram`. Opening it does not authorize an action. Show the existing scope-specific warnings and confirmations beside each destructive action; do not hide an error or required next action in a collapsed section.
+Connections provides Office relationship and Gate trust inspection and removal; Access provides Consumer Policies and removal; Installation provides identifiers and PDE reset; Activity provides available PDE diagnostics. Telegram local-data removal stays on `/telegram`. Opening it does not authorize an action. Show the existing scope-specific warnings and confirmations beside each destructive action; do not hide an error or required next action in a collapsed section.
 
 Telegram supplies its Resource status, help copy and bounded operation metadata; Desk Web owns the common page layout, reusable editor and bounded administration integration; Desk Core owns Policy and enforcement. Use or adapt the public editor/capability boundary and owner-confirmed observations; add a supported boundary in its owner if needed, not a parallel store or direct storage access. Generic Desks are not required to use Telegram's grouping. No Policy semantics, Default Exposition, Gate Permission or session contract changes follow from this presentation.
 
 ## Focused acceptance and sequence
 
-Integrate after Desk Web and Echo. With a controlled ready Resource observation and saved Consumer Policy, open `/telegram`, navigate the five shared routes and reload direct links; verify a shared observation or Policy operation through the existing owner fixture, and confirm the Resource setup controls and session/data actions remain on `/telegram`. Verify local help links and manifest launch preserve the installation. Keep existing session, trust, Policy and destructive-action safeguards; use no live Telegram writes. This is a bounded integration path, not evidence of live provider acceptance.
+Integrate after Desk Web and Echo. With a controlled ready Resource observation and saved Consumer Policy, open `/telegram`, navigate the four shared administration routes and reload direct links; verify a shared observation or Policy operation through the existing owner fixture, and confirm the Resource setup controls and session/data actions remain on `/telegram`. Verify local help links and manifest launch preserve the installation. Keep existing session, trust, Policy and destructive-action safeguards; use no live Telegram writes. This is a bounded integration path, not evidence of live provider acceptance.
