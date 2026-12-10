@@ -58,21 +58,30 @@ test('Desk CLI plugin configures the TeqFW Web pipeline for web:start', async t 
     assert.doesNotMatch(rootMarkup, /resource-entry\.mjs|desk-entry\.mjs|pde-pages-template/);
 
     let markup, pdePage;
-    for (const route of ['/pde/about', '/pde/dashboard', '/pde/connect', '/pde/settings', '/pde/monitor']) {
+    for (const route of ['/pde/access', '/pde/connections', '/pde/activity', '/pde/installation']) {
         const page = await fetch(`${origin}${route}`);
         assert.equal(page.status, 200, route);
         const body = await page.text();
         assert.equal(body, await renderDeskDocument('index.html', route, {pageContext:'pde'}), route);
         assert.match(body, /<template id="pde-pages-template">/);
-        if (route === '/pde/about') {markup = body; pdePage = page;}
+        if (route === '/pde/access') {markup = body; pdePage = page;}
     }
     assert.match(markup, /"@mtcute\/web":"\/own\/vendor\/Mtcute\.mjs"/);
     assert.match(markup, /<template id="pde-pages-template">/);
-    for (const route of ['/pde/about', '/pde/dashboard', '/pde/connect', '/pde/settings', '/pde/monitor'])
+    for (const route of ['/pde/access', '/pde/connections', '/pde/activity', '/pde/installation'])
         assert.match(markup, new RegExp(`<section[^>]*data-pde-page="${route}"`), route);
     assert.match(pdePage.headers.get('content-security-policy'), /script-src.*sha256-/);
     assert.match(pdePage.headers.get('content-security-policy'), /(?:^|;\s*)worker-src 'self'(?:;|$)/);
     assert.match(pdePage.headers.get('content-security-policy'), /connect-src 'self' wss:\/\/pluto\.web\.telegram\.org/);
+
+    const bridgePage = await fetch(`${origin}/pde/bridge`);
+    assert.equal(bridgePage.status, 200);
+    const bridgeMarkup = await bridgePage.text();
+    assert.match(bridgeMarkup, /"@mtcute\/web":"\/own\/vendor\/Mtcute\.mjs"/);
+    assert.match(bridgeMarkup, /"@mtcute\/wasm":"\/vendor\/mtcute\/index\.js"/);
+    assert.match(bridgeMarkup, /<script type="module" src="\/pde\/desk\/desk-entry\.mjs"><\/script>/);
+    assert.doesNotMatch(bridgeMarkup, /pde-pages-template|id="desk-app"|data-pde-page=/);
+    assert.match(bridgePage.headers.get('content-security-policy'), /script-src.*sha256-/);
 
     for (const route of ['/legal','/contacts']) {
         const page=await fetch(`${origin}${route}`);
@@ -104,7 +113,7 @@ test('Desk CLI plugin configures the TeqFW Web pipeline for web:start', async t 
         assert.match(help.headers.get('content-type'), /text\/html/);
         const helpMarkup = await help.text();
         assert.match(helpMarkup, /<main class="desk-public">/);
-        assert.match(helpMarkup, /href="\/pde\/(settings|connect|monitor)"/);
+        assert.match(helpMarkup, /href="\/pde\/(access|installation|connections|activity)"/);
         assert.doesNotMatch(helpMarkup, /desk-entry\.mjs|resource-entry\.mjs/);
     }
 

@@ -70,8 +70,16 @@ export default class Plugin {
                 return Buffer.from(result.content, 'utf8');
             };
             const documents = new Map();
-            for (const route of ['/pde/about', '/pde/dashboard', '/pde/connect', '/pde/settings', '/pde/monitor'])
+            for (const route of ['/pde/access', '/pde/connections', '/pde/activity', '/pde/installation'])
                 documents.set(route, await renderDocument('index.html', route, {documentTitle:title('PDE'), pageContext:'pde'}));
+            const bridgeMarkup = Buffer.from(await assetProvider.bridgeDocument()).toString('utf8');
+            const bridgeHead = '</head>';
+            const bridgeHeadIndex = bridgeMarkup.indexOf(bridgeHead);
+            if (bridgeHeadIndex < 0 || bridgeMarkup.indexOf(bridgeHead, bridgeHeadIndex + bridgeHead.length) >= 0)
+                throw new Error('Desk bridge document must contain exactly one closing head element');
+            const importMap = '<script type="importmap">{"imports":{"@mtcute/web":"/own/vendor/Mtcute.mjs","@mtcute/wasm":"/vendor/mtcute/index.js"}}</script>';
+            documents.set('/pde/bridge', Buffer.from(
+                bridgeMarkup.slice(0, bridgeHeadIndex) + importMap + bridgeMarkup.slice(bridgeHeadIndex), 'utf8'));
             documents.set('/', await renderDocument('public-document.html', '/', {documentTitle:title('Telegram Resource for PDE'), pageContext:'public'}));
             documents.set('/telegram', await renderDocument('resource-document.html', '/telegram', {documentTitle:title('Account')}));
             documents.set('/legal', await renderDocument('legal.html', '/legal', {documentTitle:title('Legal')}));
