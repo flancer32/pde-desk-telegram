@@ -18,3 +18,5 @@ Use the shared Desk shell and controls, identifying the application as Telegram 
 History returns text content without reaction facts. No reaction operation is promised. Real Telegram authorization and message sending need separate human permission; controlled tests do not establish live acceptance.
 
 See [Resource integration](../architecture/migration/v3-baseline.md) and the [canonical Desk contract](https://github.com/flancer32/pde-skill/blob/main/skills/pde-skill/references/components/desk.md).
+
+Telegram Desk owns its Legal and Contacts content and operator details, using the shared Desk footer and informational page templates. These pages are available without JavaScript or PDE Runtime.

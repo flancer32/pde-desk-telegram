@@ -74,6 +74,17 @@ test('Desk CLI plugin configures the TeqFW Web pipeline for web:start', async t 
     assert.match(pdePage.headers.get('content-security-policy'), /(?:^|;\s*)worker-src 'self'(?:;|$)/);
     assert.match(pdePage.headers.get('content-security-policy'), /connect-src 'self' wss:\/\/pluto\.web\.telegram\.org/);
 
+    for (const route of ['/legal','/contacts']) {
+        const page=await fetch(`${origin}${route}`);
+        assert.equal(page.status,200,route);
+        const html=await page.text();
+        assert.match(html,/Alex Gusev/);
+        assert.doesNotMatch(html,/desk-entry\.mjs|resource-entry\.mjs|pde-pages-template/);
+        assert.match(html,/href="\/legal"/);assert.match(html,/href="\/contacts"/);
+        if (route === '/contacts') assert.match(html,/alex@wiredgeese\.com/);
+    }
+    const icon=await fetch(`${origin}/pde/desk/img/teqcms.ico`);
+    assert.equal(icon.status,200);assert.match(icon.headers.get('content-type'),/image\/(?:x-icon|vnd\.microsoft\.icon)/);
     const resourcePage = await fetch(`${origin}/telegram`);
     assert.equal(resourcePage.status, 200);
     const resourceMarkup = await resourcePage.text();

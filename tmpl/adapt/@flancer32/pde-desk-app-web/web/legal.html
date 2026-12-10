@@ -1,0 +1,10 @@
+{% extends "legal-document.html" %}
+{% block document_title %}{{ documentTitle }}{% endblock %}
+{% block brand_mark %}{% include "brand-mark.html" %}{% endblock %}
+{% block document_head %}{{ super() }}<meta name="theme-color" content="#073b35"><link rel="stylesheet" href="/own/assets/application.css">{% endblock %}
+{% block legal_content %}<p>This Desk is operated by Alex Gusev, working as Wired Geese.</p>
+<h2>Terms of use</h2><p>This Desk is experimental and used at your own risk. The operator aims to be useful and avoid harm, but software can have unforeseen consequences despite reasonable care.</p>
+<h2>Data handling</h2><p>The operator keeps data collection to a minimum and does not share collected data with third parties.</p>
+<p>When you use Telegram operations, the Desk communicates with Telegram to carry out your requests. Telegram’s own terms and data practices apply.</p>
+<h2>Limitations and third-party components</h2><p>The Desk is unfinished; its availability, functionality and results are not guaranteed. It depends on libraries and services developed by others, whose behavior is outside the operator’s control.</p>
+<p>To the extent permitted by applicable law, the operator accepts no responsibility for data loss, disruption or other consequences of using the Desk, including consequences involving third-party components. Nothing here limits rights or responsibilities that cannot be excluded under applicable law.</p>{% endblock %}

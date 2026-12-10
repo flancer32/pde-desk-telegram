@@ -1,0 +1,6 @@
+{% extends "contacts-document.html" %}
+{% block document_title %}{{ documentTitle }}{% endblock %}
+{% block brand_mark %}{% include "brand-mark.html" %}{% endblock %}
+{% block document_head %}{{ super() }}<meta name="theme-color" content="#073b35"><link rel="stylesheet" href="/own/assets/application.css">{% endblock %}
+{% block contacts_content %}<p>This Desk is operated by Alex Gusev, working as Wired Geese.</p>
+<h2>Contact and support</h2><p>For questions or support, email <a href="mailto:alex@wiredgeese.com">alex@wiredgeese.com</a> or message <a href="https://t.me/wiredgeese">@wiredgeese on Telegram</a>.</p>{% endblock %}

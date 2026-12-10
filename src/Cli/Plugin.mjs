@@ -74,6 +74,8 @@ export default class Plugin {
                 documents.set(route, await renderDocument('index.html', route, {documentTitle:title('PDE'), pageContext:'pde'}));
             documents.set('/', await renderDocument('public-document.html', '/', {documentTitle:title('Telegram Resource for PDE'), pageContext:'public'}));
             documents.set('/telegram', await renderDocument('resource-document.html', '/telegram', {documentTitle:title('Account')}));
+            documents.set('/legal', await renderDocument('legal.html', '/legal', {documentTitle:title('Legal')}));
+            documents.set('/contacts', await renderDocument('contacts.html', '/contacts', {documentTitle:title('Contacts')}));
             for (const route of helpRoutes) {
                 const page = renderHelpPage(route);
                 documents.set(route, await renderDocument('help-document.html', route, {
