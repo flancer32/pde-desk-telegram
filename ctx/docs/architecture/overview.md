@@ -1,7 +1,7 @@
 # Telegram Browser Desk Architecture
 
 - Path: `ctx/docs/architecture/overview.md`
-- Changed: `20261209`
+- Changed: `20261211`
 
 Apply the canonical [owner-controlled threat governance](https://github.com/flancer32/pde-skill/blob/main/skills/pde-skill/references/threat-governance.md).
 
@@ -19,7 +19,7 @@ Execution results must express observed evidence. A send is dispatched once at R
 
 The Resource Adapter exposes seven read Operations and four text-effect Operations through closed JSON Schema Definitions. It validates and resolves before dispatch, inspects every forwarding source as text-only, and invokes each effect once at Resource level. It reports confirmed success only from a matching provider acknowledgment; a lost or incomplete acknowledgment remains `unknown-outcome`. Desk Core Operation Policy is the Desk-local Operation authorization boundary; Gate independently enforces Consumer Gate Permissions, and the current eleven Operations comprise the initial attachment Default Exposition. Current method and retry behavior is recorded in the [text-effects report](../../assets/reports/issue-14-telegram-text-effects.md). The accepted API contract and implementation sequence remain in the [Agent API proposal](../../agent/proposals/telegram-agent-api.md) and its [implementation plan](../../agent/proposals/telegram-agent-plan.md).
 
-Standalone Desk routes support an optional Office UUID selector for locally verified context; the selector grants no authority and needs no opener. Telegram owns any Resource-specific coordination between its iframe and standalone instances; PDE does not compensate for cross-site storage partitioning.
+Office opens standalone `/pde/access#office=<current Office UUID>` without an opener. Desk Web matches the optional fragment against Desk-owned attachment evidence; absence is unscoped, and invalid or unknown selection is reported without broadening scope or creating authority. Preserve the fragment through PDE navigation. The Resource root remains independent. Telegram owns any Resource-specific coordination between its iframe and standalone instances; PDE does not compensate for cross-site storage partitioning.
 
 ## Route composition
 

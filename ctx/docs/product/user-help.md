@@ -1,7 +1,7 @@
 # Telegram Desk User Help
 
 - Path: `ctx/docs/product/user-help.md`
-- Changed: `20261209`
+- Changed: `20261211`
 
 This English copy is the accepted content for local help pages. It must be readable before Telegram login and without an Office attachment. Links below are local target URLs; the implementation must serve them directly and link back to the functional pages. They do not grant authority.
 
@@ -30,7 +30,7 @@ Account management offers separate actions to close the connection, log out, and
 
 ## Managing AI access — `/help/ai-access`
 
-After you explicitly approve an AI through Gate, open [Access](/pde/access) → AI access and select its Consumer. Check the Office and Account shown, change the operations, then choose Review changes and Save changes. Until the Desk confirms the save, the saved access remains in effect. This changes only that enrollment on this Desk. A new attachment initially defaults to all eleven operations currently available: seven read operations and four actions that send text, edit a message, forward text-only messages, or mark history read. Read and search can expose information across chats available to your connected account. There is no per-chat restriction. Telegram's own restrictions still apply. A new enrollment uses the attachment's current Default Exposition; you can change it in Access, and the saved choice persists. Open operation details for descriptions and technical information.
+After you explicitly approve an AI through Gate, open standalone [Access](/pde/access) → AI access and select its Consumer. Check the Office and Account shown, change the operations, then choose Review changes and Save changes. Until the Desk confirms the save, the saved access remains in effect. This changes only that enrollment on this Desk. A new attachment initially defaults to all eleven operations currently available: seven read operations and four actions that send text, edit a message, forward text-only messages, or mark history read. Read and search can expose information across chats available to your connected account. There is no per-chat restriction. Telegram's own restrictions still apply. A new enrollment uses the attachment's current Default Exposition; you can change it in Access, and the saved choice persists. Open operation details for descriptions and technical information.
 
 Existing selections, including an empty selection, stay as saved. New operations added later are not automatically allowed. For an existing enrollment, choose Allow all deliberately if you want the current complete catalog, or Deny all to clear the selection; review and save to apply either choice. Denying all keeps the enrollment. Removing the enrollment deletes its Policy; a later valid request can recreate it with the then-current default. To stop Gate admission, manage the relevant Permission in Gate as well. If the saved state is stale or unavailable, refresh and review it before retrying; an unconfirmed save is not proof of success.
 
@@ -45,3 +45,5 @@ A saved change governs new invocation admissions immediately; work already admit
 - **An action has an unknown outcome:** Check Telegram before deciding whether to try again; it may already have taken effect. The Desk does not automatically repeat an uncertain effect.
 
 For technical details, use scoped Telegram diagnostics on the Telegram page and common PDE diagnostics in Connections or Activity. Do not share login codes, passwords, API hashes or session material. [Getting started](/help/getting-started) · [Managing AI access](/help/ai-access)
+
+When Office opens Access for a Desk, it selects the Office locally in a separate tab. If that selection is invalid or unknown, check the intended Desk attachment; it does not grant access or silently select all Offices. Closing this tab does not itself close the Office's Desk execution channel.
