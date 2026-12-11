@@ -30,7 +30,10 @@ test('Telegram setup and operation help describe the current owner-controlled ro
 
     const access = renderHelpPage('/help/ai-access').html;
     assert.match(access, /new attachment initially defaults to all eleven operations/);
-    assert.match(access, /New Consumer Policies use its current Default Exposition, including the Person's saved selection, when their first valid request arrives/);
+    assert.match(access, /select the Office, then choose the AI under Policy/);
+    assert.match(access, /Review changes/);
+    assert.match(access, /New Consumer Policies use the saved Default policy/);
+    assert.match(access, /existing Policies, including empty ones, remain unchanged/);
     assert.doesNotMatch(access, /A new enrollment starts with all eleven operations/);
 });
 
