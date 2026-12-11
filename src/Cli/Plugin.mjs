@@ -123,7 +123,10 @@ export default class Plugin {
             };
             const browserSources = new Map();
             for (const [url, file] of assetProvider.assetUrls()) {
-                if (!url.startsWith('/pde/desk/') || url.startsWith('/pde/desk/src/') || url.startsWith('/pde/desk/di/')) continue;
+                const deskBrowserAsset = url.startsWith('/pde/desk/') &&
+                    !url.startsWith('/pde/desk/src/') && !url.startsWith('/pde/desk/di/');
+                const routeManifest = url === '/pde/src/Routes.mjs';
+                if (!deskBrowserAsset && !routeManifest) continue;
                 const prefix = url.slice(0, url.lastIndexOf('/') + 1);
                 const root = path.dirname(fileURLToPath(file));
                 const key = `${prefix}\0${root}`;

@@ -120,6 +120,10 @@ test('Desk CLI plugin configures the TeqFW Web pipeline for web:start', async t 
     const deskEntry = await fetch(`${origin}/pde/desk/desk-entry.mjs`);
     assert.equal(deskEntry.status, 200);
     assert.match(deskEntry.headers.get('content-type'), /javascript/);
+    const deskRoutes = await fetch(`${origin}/pde/src/Routes.mjs`);
+    assert.equal(deskRoutes.status, 200);
+    assert.match(deskRoutes.headers.get('content-type'), /javascript/);
+    assert.match(await deskRoutes.text(), /PDE_ADMIN_ROUTE/);
     const deskStyles = await fetch(`${origin}/pde/desk/desk.css`);
     assert.equal(deskStyles.status, 200);
     assert.match(deskStyles.headers.get('content-type'), /text\/css/);
