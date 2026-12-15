@@ -2,4 +2,5 @@
 {% block document_title %}{{ documentTitle }}{% endblock %}
 {% block brand_mark %}{% include "brand-mark.html" %}{% endblock %}
 {% block document_head %}{{ super() }}<meta name="theme-color" content="#073b35"><link rel="stylesheet" href="/own/assets/application.css"><script type="importmap">{"imports":{"@mtcute/web":"/own/vendor/Mtcute.mjs","@mtcute/wasm":"/vendor/mtcute/index.js"}}</script>{% endblock %}
+{% block context_links %}{% include "telegram-page-links.html" %}{% endblock %}
 {% block footer_network %}{% include "telegram-footer-links.html" %}{% endblock %}

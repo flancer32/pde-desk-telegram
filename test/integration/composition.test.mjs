@@ -71,6 +71,7 @@ test('Desk CLI plugin configures the TeqFW Web pipeline for web:start', async t 
         const page = await fetch(`${origin}${route}`);
         assert.equal(page.status, 200, route);
         const body = await page.text();
+        assert.match(body, /href="\/help">Help<\/a>/, `${route} has a direct contextual help link`);
         assert.equal(body, await renderDeskDocument('index.html', route, {pageContext:'pde'}), route);
         assert.match(body, /<template id="pde-pages-template">/);
         if (route === '/pde/access') {markup = body; pdePage = page;}
