@@ -16,7 +16,8 @@
 .telegram-diagram .diagram-browser {stroke:var(--desk-accent-border)}
 .telegram-diagram .diagram-office,.telegram-diagram .diagram-credentials {fill:#07533f;stroke:#07533f}
 .telegram-diagram .diagram-office-label,.telegram-diagram .diagram-credentials-label,.telegram-diagram .diagram-telegram-label {fill:#fff}
-.telegram-diagram .diagram-desk,.telegram-diagram .diagram-telegram {fill:var(--desk-control);stroke:var(--desk-accent-border)}
+.telegram-diagram .diagram-desk {fill:var(--desk-control);stroke:var(--desk-accent-border)}
+.telegram-diagram .diagram-telegram {fill:#087cae;stroke:#075b85}
 .telegram-diagram .diagram-browser-label {fill:var(--desk-accent)}
 .telegram-home section h2 {font-size:clamp(1.65rem,3vw,2.2rem);line-height:1.2}
 .telegram-examples>p,.telegram-delegation>p,.telegram-limits li {max-width:67ch}

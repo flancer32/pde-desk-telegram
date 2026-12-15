@@ -64,6 +64,7 @@ test('Desk CLI plugin configures the TeqFW Web pipeline for web:start', async t 
     assert.match(rootMarkup, /class="desk-public telegram-home"/);
     assert.match(rootMarkup, /\.telegram-home-hero \{display:grid;grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
     assert.match(rootMarkup, /\.telegram-diagram \{display:block;width:100%;height:auto/);
+    assert.match(rootMarkup, /\.telegram-diagram \.diagram-telegram \{fill:#087cae;stroke:#075b85\}/);
     assert.match(rootMarkup, /delegate capabilities/i);
     for (const principle of ['Define access','Observe activity','Withdraw access']) assert.ok(rootMarkup.includes(`<h3>${principle}</h3>`));
     assert.match(rootMarkup, /all 11 currently supported operations are selected by default/);
