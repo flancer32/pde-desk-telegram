@@ -7,7 +7,7 @@ This English copy is the accepted content for local help pages. It must be reada
 
 ## Getting started — `/help/getting-started`
 
-Telegram Desk lets an authorized AI use your Telegram account through your PDE Office. You stay in control of which operations each AI access may use.
+Telegram Desk lets an authorized AI use your Telegram account through your PDE Office. You stay in control of which operations each AI access may use. Access is experimental and invitation-only: [request an invitation](/contacts) to obtain access to your personal Office before following these steps.
 
 An authorized AI can read and search available chats and, when allowed, send text, edit or forward text messages, and mark history as read. Access applies across chats available to your account, subject to Telegram's own restrictions; it cannot be limited to individual chats here. Search coverage depends on Telegram and may be incomplete. Session material stays in this browser's effective storage context and can be accessed by trusted scripts in that context. Browser suspension can interrupt background execution.
 

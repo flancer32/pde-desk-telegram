@@ -27,7 +27,7 @@ test('Desk CLI plugin configures the TeqFW Web pipeline for web:start', async t 
     /** @param {string} name @param {string} route @param {Record<string, any>} [extra] */
     const renderDeskDocument = async(name, route, extra = {}) => {
         const rendered = await render.perform({name, pkg: '@flancer32/pde-desk-app-web',
-            locales: {user: locale, app: locale}, data: {deskName:'Telegram Desk', documentTitle:name === 'index.html' ? 'Telegram Desk · PDE' : name === 'public-document.html' ? 'Telegram Desk · Telegram Desk' : name === 'resource-document.html' ? 'Telegram Desk · Telegram Account' : 'Help · Telegram Desk Help', currentRoute:route, resourceEntryPoint:'/account', resourceLabel:'Telegram account', ...extra}});
+            locales: {user: locale, app: locale}, data: {deskName:'Telegram Desk', documentTitle:name === 'index.html' ? 'Telegram Desk · PDE' : name === 'public-document.html' ? 'Telegram Desk · Telegram Desk' : name === 'resource-document.html' ? 'Telegram Desk · Telegram Account' : 'Help · Telegram Desk Help', currentRoute:route, resourceEntryPoint:'/account', brandHref:'/', resourceLabel:'Telegram account', ...extra}});
         assert.equal(rendered.resultCode, 'SUCCESS');
         return rendered.content;
     };
@@ -53,16 +53,23 @@ test('Desk CLI plugin configures the TeqFW Web pipeline for web:start', async t 
     for (const [,css] of styles) assert.ok(policy.includes(`'sha256-${createHash('sha256').update(css).digest('base64')}'`));
     assert.doesNotMatch(policy, /unsafe-inline/);
     assert.match(rootMarkup, /Let your AI work with your Telegram\. Stay in control of access\./);
-    assert.match(rootMarkup, /Your Office/);
-    assert.match(rootMarkup, /the AI reaches it through PDE Gate/);
-    assert.match(rootMarkup, /your Office communicates with this Desk/);
-    assert.doesNotMatch(rootMarkup, /<strong>Your Office<\/strong><span>via PDE Gate/);
-    assert.doesNotMatch(rootMarkup, /which connects through PDE Gate to a Telegram Desk/);
-    assert.match(rootMarkup, /Telegram credentials/);
+    assert.match(rootMarkup, /Personal Digital Embassy/);
+    assert.match(rootMarkup, /Your Telegram credentials stay in your browser/);
+    assert.match(rootMarkup, /class="telegram-diagram"[^>]+role="img" aria-labelledby="diagram-title diagram-desc"/);
+    assert.match(rootMarkup, /<title id="diagram-title">Your AI, your Office and Telegram Desk<\/title>/);
+    for (const label of ['You','Your AI','via PDE Gate','Your browser','Your Office','Telegram Desk','Your credentials','Control','Telegram'])
+        assert.ok(rootMarkup.includes(`>${label}</text>`), `diagram includes ${label}`);
+    assert.match(rootMarkup, /Your personal Office connects your AI to your digital resources through specialized Desks/);
+    assert.match(rootMarkup, /existing Telegram account, not a bot account/);
     assert.match(rootMarkup, /class="desk-public telegram-home"/);
-    assert.match(rootMarkup, /\.telegram-flow figcaption \{grid-column:1\/-1/);
+    assert.match(rootMarkup, /\.telegram-home-hero \{display:grid;grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
+    assert.match(rootMarkup, /\.telegram-diagram \{display:block;width:100%;height:auto/);
     assert.match(rootMarkup, /delegate capabilities/i);
-    assert.match(rootMarkup, /all eleven current operations/);
+    for (const principle of ['Define access','Observe activity','Withdraw access']) assert.ok(rootMarkup.includes(`<h3>${principle}</h3>`));
+    assert.match(rootMarkup, /all 11 currently supported operations are selected by default/);
+    assert.match(rootMarkup, /does not give AI access or change existing AI permissions/);
+    assert.match(rootMarkup, /records are limited and incomplete/);
+    assert.match(rootMarkup, /does not undo completed work or necessarily stop an operation already underway/);
     assert.match(rootMarkup, /Invitation-only experiment/);
     assert.doesNotMatch(rootMarkup, /<main id="resource-app"|<script[^>]*(?:resource-entry|desk-entry)\.mjs|<script type="importmap"|Starting the Telegram Resource/);
     for (const image of [
@@ -73,9 +80,10 @@ test('Desk CLI plugin configures the TeqFW Web pipeline for web:start', async t 
         assert.ok(rootMarkup.includes(image), image);
         assert.ok(rootMarkup.includes(`<a href="${image}"><img src="${image}"`), `original image is linked: ${image}`);
     }
-    assert.equal((rootMarkup.match(/<article\b/g) ?? []).length, 3);
-    assert.equal((rootMarkup.match(/<img[^>]+alt="[^"]+"[^>]+loading="lazy"/g) ?? []).length, 3);
-    assert.match(rootMarkup, /\.telegram-example-grid img \{display:block;width:100%;height:auto;object-fit:contain/);
+    const exampleMarkup = rootMarkup.match(/<section class="telegram-examples"[\s\S]*?<\/section>/)?.[0] ?? '';
+    assert.equal((exampleMarkup.match(/<article\b/g) ?? []).length, 3);
+    assert.equal((exampleMarkup.match(/<img[^>]+alt="[^"]+"[^>]+loading="lazy"/g) ?? []).length, 3);
+    assert.match(rootMarkup, /\.telegram-example-grid img \{display:block;width:100%;height:100%;object-fit:contain/);
     assert.doesNotMatch(rootMarkup, /aspect-ratio:16\/10|object-fit:cover|max-height:22rem/);
     assert.match(rootMarkup, /ChatGPT reading test messages and comparing three proposals/);
     assert.match(rootMarkup, /Codex reports its own progress and readiness/);
@@ -102,6 +110,7 @@ test('Desk CLI plugin configures the TeqFW Web pipeline for web:start', async t 
     const accountPage = await fetch(`${origin}/account`);
     assert.equal(accountPage.status, 200);
     const accountMarkup = await accountPage.text();
+    assert.match(accountMarkup, /<a class="desk-brand" href="\/"/);
     assert.match(accountMarkup, /id="resource-app"/);
     assert.match(accountMarkup, /resource-entry\.mjs/);
     assert.match(accountMarkup, /Starting the Telegram Resource/);
@@ -112,11 +121,18 @@ test('Desk CLI plugin configures the TeqFW Web pipeline for web:start', async t 
     assert.equal(accountReload.status, 200);
     assert.equal(await accountReload.text(), accountMarkup, 'account reload serves the same Resource entry document');
 
+    const sharedLayoutFallback = await render.perform({name:'index.html', pkg:'@flancer32/pde-desk-app-web',
+        locales:{user:locale,app:locale}, data:{deskName:'Other Desk',resourceEntryPoint:'/resource',resourceLabel:'Resource'}});
+    assert.equal(sharedLayoutFallback.resultCode, 'SUCCESS');
+    assert.match(sharedLayoutFallback.content, /class="desk-brand" href="\/resource"/,
+        'hosts without a brand override retain the resource entry point as their brand destination');
+
     let markup, pdePage;
     for (const route of ['/pde/overview', '/pde/access', '/pde/connections', '/pde/activity', '/pde/installation']) {
         const page = await fetch(`${origin}${route}`);
         assert.equal(page.status, 200, route);
         const body = await page.text();
+        assert.match(body, /<a class="desk-brand" href="\/"/);
         assert.match(body, /href="\/help">Help<\/a>/, `${route} has a direct contextual help link`);
         assert.equal(body, await renderDeskDocument('index.html', route, {pageContext:'pde'}), route);
         assert.match(body, /<template id="pde-pages-template">/);
@@ -143,6 +159,7 @@ test('Desk CLI plugin configures the TeqFW Web pipeline for web:start', async t 
         const page=await fetch(`${origin}${route}`);
         assert.equal(page.status,200,route);
         const html=await page.text();
+        assert.match(html,/class="desk-brand" href="\/"/);
         assert.match(html,/SIA F\. Lancer/);
         assert.match(html,/company\.lursoft\.lv\/lv\/f-lancer\/40103303120/);
         assert.doesNotMatch(html,/desk-entry\.mjs|resource-entry\.mjs|pde-pages-template/);
@@ -163,6 +180,7 @@ test('Desk CLI plugin configures the TeqFW Web pipeline for web:start', async t 
         assert.equal(help.status, 200);
         assert.match(help.headers.get('content-type'), /text\/html/);
         const helpMarkup = await help.text();
+        assert.match(helpMarkup,/class="desk-brand" href="\/"/);
         assert.match(helpMarkup, /<main class="desk-public">/);
         assert.match(helpMarkup, /href="\/pde\/(access|installation|connections|activity)"/);
         assert.doesNotMatch(helpMarkup, /desk-entry\.mjs|resource-entry\.mjs/);
