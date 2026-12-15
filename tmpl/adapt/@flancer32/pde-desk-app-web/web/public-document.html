@@ -1,58 +1,24 @@
 {% extends "layout.html" %}
 {% block document_title %}{{ documentTitle }}{% endblock %}
 {% block brand_mark %}{% include "brand-mark.html" %}{% endblock %}
-{% block document_head %}{{ super() }}<meta name="theme-color" content="#073b35"><meta name="description" content="Use your Telegram account through your PDE Office. Keep control of access while your AI works with allowed operations."><link rel="stylesheet" href="/own/assets/application.css">{% endblock %}
+{% block document_head %}{{ super() }}<meta name="theme-color" content="#073b35"><meta name="description" content="Bring your Telegram conversations into your daily AI workflow while keeping control of access."><link rel="stylesheet" href="/own/assets/application.css">{% endblock %}
 {% block context_links %}{% include "telegram-page-links.html" %}{% endblock %}
 {% block footer_network %}{% include "telegram-footer-links.html" %}{% endblock %}
 {% block document_body %}<main class="desk-public telegram-home">
 <section class="telegram-home-hero" aria-labelledby="home-title">
-<div><p class="telegram-brand-name">Personal Digital Embassy</p><p class="telegram-eyebrow">Your Telegram Desk</p><h1 id="home-title">Let your AI work with your Telegram. Stay in control of access.</h1>
-<p>Let your AI read conversations, find information and send messages on your behalf. Your Telegram credentials stay in your browser. You decide what your AI can do.</p>
-<p>Your personal Office connects your AI to your digital resources through specialized Desks. Telegram Desk uses your existing Telegram account, not a bot account.</p>
-<div class="telegram-home-actions"><a class="telegram-primary-action" href="#principle">See how it works</a><a class="telegram-secondary-action" href="/account">Get started</a></div>
-<p><a href="/help/getting-started">Setup guide</a> · <a href="/account">Already using Telegram Desk? Open your account</a></p></div>
-<svg class="telegram-diagram" xmlns="http://www.w3.org/2000/svg" width="340" height="234" viewBox="0 0 340 234" role="img" aria-labelledby="diagram-title diagram-desc">
-  <title id="diagram-title">Your AI, your Office and Telegram Desk</title>
-  <desc id="diagram-desc">You control access. Your AI reaches your Office via PDE Gate. Office and Telegram Desk run in your browser. The Desk retains your Telegram credentials and uses your existing Telegram account.</desc>
-  <g font-family="system-ui,sans-serif">
-    <rect x="5" y="6" width="100" height="36" rx="5" fill="#ffffff" fill-opacity=".07" stroke="#7ab5a6"/>
-    <text x="55" y="28" fill="#ffffff" text-anchor="middle" font-size="12">You</text>
-    <rect x="135" y="6" width="145" height="36" rx="5" fill="#ffffff" fill-opacity=".07" stroke="#7ab5a6"/>
-    <text x="207" y="28" fill="#ffffff" text-anchor="middle" font-size="12">Your AI</text>
-    <path d="M105 24 H132 M127 20 L132 24 L127 28" stroke="#b3d5ca" fill="none"/>
-    <path d="M207 42 V73 H120 V109 M116 104 L120 109 L124 104" stroke="#b3d5ca" stroke-width="1.5" fill="none"/>
-    <text x="216" y="60" font-size="11" fill="#b3d5ca">via PDE Gate</text>
-    <rect class="diagram-browser" x="5" y="83" width="330" height="112" rx="7" fill="none" stroke="#64bd9f" stroke-dasharray="5 3"/>
-    <text class="diagram-browser-label" x="16" y="99" font-size="11">Your browser</text>
-    <rect class="diagram-office" x="16" y="112" width="126" height="67" rx="5" fill="#17634f" stroke="#64bd9f"/>
-    <text class="diagram-office-label" x="79" y="140" font-size="15" font-weight="600" text-anchor="middle" fill="#ffffff">Your Office</text>
-    <text class="diagram-office-label" x="79" y="155" font-size="11" fill="#d0e7e0" text-anchor="middle">Organizes access</text>
-    <rect class="diagram-desk" x="181" y="112" width="142" height="67" rx="5" fill="#ffffff" fill-opacity=".07" stroke="#64bd9f"/>
-    <text x="252" y="130" font-size="13" font-weight="600" text-anchor="middle">Telegram Desk</text>
-    <rect class="diagram-credentials" x="191" y="141" width="122" height="27" rx="3" fill="#17634f"/>
-    <text class="diagram-credentials-label" x="252" y="158" font-size="11" text-anchor="middle" fill="#ffffff">Your credentials</text>
-    <path d="M55 42 V82" stroke="#64bd9f" stroke-dasharray="4 3"/>
-    <text x="17" y="60" font-size="10" fill="#b3d5ca">Control</text>
-    <path class="diagram-route" d="M142 145 H178 M173 141 L178 145 L173 149" fill="none" stroke="#b3d5ca"/>
-    <path d="M252 179 V204 M248 199 L252 204 L256 199" fill="none" stroke="#b3d5ca"/>
-    <rect class="diagram-telegram" x="194" y="204" width="116" height="27" rx="4" fill="#229ED9" fill-opacity=".15" stroke="#229ED9"/>
-    <text class="diagram-telegram-label" x="252" y="221" font-size="12" text-anchor="middle">Telegram</text>
-  </g>
-</svg>
+<p class="telegram-eyebrow">Your Telegram Desk</p><h1 id="home-title">Let your AI see Telegram through your eyes.</h1>
+<p><strong>Your conversations. Your groups. Your channels.</strong></p><p>Give your AI access to your existing Telegram account, not a separate bot. Find information, prepare replies and send messages on your behalf — from your AI chat.</p>
+<div class="telegram-home-actions"><a class="telegram-primary-action" href="/help/getting-started">Try Telegram Desk</a><a class="telegram-secondary-action" href="/account">Open your account</a></div>
+<p>Experimental, invitation-only early access. <a href="/contacts">Request an invitation</a>.</p>
 </section>
-<section class="telegram-examples" aria-labelledby="examples-title"><h2 id="examples-title">Examples of delegated work</h2><p>These examples show an AI working with messages and reporting what it did.</p>
+<section aria-labelledby="your-telegram"><h2 id="your-telegram">Your Telegram, not a bot's</h2><p>An ordinary Telegram bot has its own identity and sees the conversations it is part of. Telegram Desk lets your AI work with the conversations, groups and channels available to your own account, within the actions you allow.</p></section>
+<section class="telegram-examples" aria-labelledby="examples-title"><h2 id="examples-title">What would you ask your AI to do?</h2>
+<ul><li>“Find the conversation where we discussed the project budget.”</li><li>“Compare the offers I received and prepare replies.”</li><li>“Publish this announcement in my three Telegram channels.”</li></ul>
 <div class="telegram-example-grid">
-<article><a href="https://pde.network/examples/parallel-conversations"><h3>Compare proposals across conversations</h3></a><figure><a href="https://pde.network/assets/examples/parallel-conversations/read.webp"><img src="https://pde.network/assets/examples/parallel-conversations/read.webp" alt="ChatGPT reading test messages and comparing three proposals" loading="lazy"></a><figcaption>ChatGPT reads test messages and compares three proposals; the data is illustrative.</figcaption></figure><p>Ask an AI to bring together proposal details from several conversations so you can compare them.</p><p><a href="https://pde.network/examples/parallel-conversations">See the parallel conversations example</a></p></article>
-<article><a href="https://pde.network/examples/agent-notifications"><h3>Get useful progress updates</h3></a><figure><a href="https://pde.network/assets/examples/agent-notifications/telegram-notifications.webp"><img src="https://pde.network/assets/examples/agent-notifications/telegram-notifications.webp" alt="Codex sending its work progress and readiness to Telegram" loading="lazy"></a><figcaption>A documented Codex use on 3 December: Codex reports its own progress and readiness.</figcaption></figure><p>Have an agent send its work progress and readiness to your Telegram.</p><p><a href="https://pde.network/examples/agent-notifications">See the agent notifications example</a></p></article>
-<article><a href="https://pde.network/examples/multilingual-publishing"><h3>Publish across languages</h3></a><figure><a href="https://pde.network/assets/examples/multilingual-publishing/03-publishing.webp"><img src="https://pde.network/assets/examples/multilingual-publishing/03-publishing.webp" alt="Claude confirming that three publications completed successfully" loading="lazy"></a><figcaption>A documented Claude use on 8 December: Claude confirms three successful publications.</figcaption></figure><p>Prepare and publish a message for people who read in different languages.</p><p><a href="https://pde.network/examples/multilingual-publishing">See the multilingual publishing example</a></p></article>
+<article><h3><a href="https://pde.network/examples/parallel-conversations">Compare proposals across conversations</a></h3><p>Bring together details from several conversations. This example uses test messages.</p><figure><img src="https://pde.network/assets/examples/parallel-conversations/read.webp" alt="ChatGPT reading test messages and comparing three proposals" loading="lazy"></figure></article>
+<article><h3><a href="https://pde.network/examples/agent-notifications">Get useful progress updates</a></h3><p>See how Codex sent its work progress and readiness to Telegram.</p><figure><img src="https://pde.network/assets/examples/agent-notifications/telegram-notifications.webp" alt="Codex sending its work progress and readiness to Telegram" loading="lazy"></figure></article>
+<article><h3><a href="https://pde.network/examples/multilingual-publishing">Publish across languages</a></h3><p>See how Claude prepared and published messages in different languages.</p><figure><img src="https://pde.network/assets/examples/multilingual-publishing/03-publishing.webp" alt="Claude confirming that three publications completed successfully" loading="lazy"></figure></article>
 </div></section>
-<section class="telegram-delegation"><h2>Keep control while AI acts for you</h2><p>An AI reading your messages can see personal information and act as you. Your credentials stay with you; the Desk carries out only operations you allow.</p></section>
-<section id="principle" class="telegram-principle" aria-labelledby="principle-title"><div class="telegram-principle-grid">
-<div class="telegram-principle-intro"><p class="telegram-eyebrow">Your Personal Digital Embassy</p><h2 id="principle-title">Delegate capabilities. Retain control of access.</h2><p>Your personal Office organizes access to resources, and each Desk uses its resource within the permissions you set. This general model can work in different execution environments; this Telegram Desk keeps credentials and session in your browser.</p></div>
-<article><h3>Define access</h3><p>Choose which Telegram operations each authorized AI may use.</p></article>
-<article><h3>Observe activity</h3><p>Review recent confirmed outcomes and available diagnostics. These records are limited and incomplete; they do not capture every action or observation.</p></article>
-<article><h3>Withdraw access</h3><p>Block new operations. This does not undo completed work or necessarily stop an operation already underway.</p></article>
-</div></section>
-<section class="telegram-limits" aria-labelledby="limits-title"><h2 id="limits-title">Limits to know</h2><ul><li>Telegram Desk supports text operations: it can read and search messages, send or edit text, forward text-only messages and mark history as read. It does not return media as content. Search may be incomplete, and reading messages does not mark them as read.</li><li>Allowed operations can reach any chat available to your Telegram account; you cannot limit access to selected chats. Telegram’s own restrictions still apply.</li><li>Information returned from Telegram can reach the AI. Trusted code running in this browser can access your Telegram session.</li><li>Your browser needs to be available for the Desk to do work; background availability is not guaranteed.</li><li>Withdrawing access blocks new operations. It does not undo work already done and may not stop operations already admitted.</li><li>When you first connect this Desk, all 11 currently supported operations are selected by default. Review the allowed operations before authorizing your AI. This default alone does not give AI access or change existing AI permissions.</li></ul></section>
-<section class="telegram-invitation"><p class="telegram-eyebrow">Invitation-only experiment</p><h2>Get started with your Personal Digital Embassy</h2><p>Request an invitation to get access to your personal Office. Then connect Telegram, connect and authorize your AI, and review which operations it can use.</p><a class="telegram-primary-action" href="/contacts">Request an invitation</a><p>Already have access? <a href="/account">Connect Telegram</a> and <a href="/help/getting-started">follow the setup guide</a>.</p></section>
+<section class="telegram-principle" aria-labelledby="control-title"><h2 id="control-title">Your account. Your decisions.</h2><p>Your session stays in your browser. Your AI receives permissions, not your Telegram credentials.</p><p>You decide what AI can do. Allow reading, sending and other supported actions separately for each AI.</p><p>Current access covers supported text operations across chats available to your account; individual-chat restrictions are not supported. <a href="/help/ai-access">Review starting access and details</a>.</p><p>Information returned to an AI can be read by that AI. Trusted browser code can access local session material. Learn about <a href="/help/connect">your session</a> and <a href="/help/ai-access">media, search and access limits</a>.</p></section>
+<section class="telegram-invitation"><p class="telegram-eyebrow">Invitation-only experiment</p><h2>Bring Telegram into your daily AI workflow</h2><p>I'm Alex, and I'm looking for early users. I'll help you get connected and welcome your feedback.</p><a class="telegram-primary-action" href="/contacts">Request an invitation</a><p>You can also contact Alex on <a href="https://t.me/wiredgeese">Telegram</a>.</p><p>Experimental software, invitation-only PDE early access, use at your own risk, without guarantees. See <a href="/legal">Legal</a>.</p><p>Already have access? <a href="/help/getting-started">Get started</a> or <a href="/account">open your account</a>.</p><p>Powered by <a href="https://pde.network/">Personal Digital Embassy</a>.</p></section>
 </main>{% endblock %}
