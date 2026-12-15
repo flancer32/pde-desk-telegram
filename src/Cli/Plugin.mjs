@@ -63,7 +63,7 @@ export default class Plugin {
                     name,
                     pkg: '@flancer32/pde-desk-app-web',
                     locales: {user: locale, app: locale},
-                    data: {deskName, currentRoute:route, resourceEntryPoint:'/', resourceLabel:'Telegram account', ...extra},
+                    data: {deskName, currentRoute:route, resourceEntryPoint:'/account', resourceLabel:'Telegram account', ...extra},
                 });
                 if (result.resultCode !== 'SUCCESS' || typeof result.content !== 'string') {
                     throw new Error(`Required Desk template failed to render (${name}, ${route}): ${result.resultCode}`);
@@ -81,7 +81,8 @@ export default class Plugin {
             const importMap = '<script type="importmap">{"imports":{"@mtcute/web":"/own/vendor/Mtcute.mjs","@mtcute/wasm":"/vendor/mtcute/index.js"}}</script>';
             documents.set('/pde/bridge', Buffer.from(
                 bridgeMarkup.slice(0, bridgeHeadIndex) + importMap + bridgeMarkup.slice(bridgeHeadIndex), 'utf8'));
-            documents.set('/', await renderDocument('public-document.html', '/', {documentTitle:title('Telegram Account'), pageContext:'public'}));
+            documents.set('/', await renderDocument('public-document.html', '/', {documentTitle:title('Telegram Desk'), pageContext:'public'}));
+            documents.set('/account', await renderDocument('resource-document.html', '/account', {documentTitle:title('Telegram Account'), pageContext:'resource'}));
             documents.set('/legal', await renderDocument('legal.html', '/legal', {documentTitle:title('Legal')}));
             documents.set('/contacts', await renderDocument('contacts.html', '/contacts', {documentTitle:title('Contacts')}));
             for (const route of helpRoutes) {
@@ -183,15 +184,16 @@ export default class Plugin {
                     response.setHeader('Cache-Control', 'no-store');
                     response.setHeader('X-Content-Type-Options', 'nosniff');
                     response.setHeader('Referrer-Policy', 'origin');
-                    const {hashes = '', styleHashes = ''} = documentHashes.get((request.url ?? '').split('?')[0]) ?? {};
-                    response.setHeader('Content-Security-Policy', `default-src 'none'; script-src 'self' 'wasm-unsafe-eval' ${hashes}; worker-src 'self'; style-src 'self'${styleHashes ? ' '+styleHashes : ''}; img-src 'self'; manifest-src 'self'; connect-src 'self' ${socketOrigins}; frame-ancestors ${trustedOfficeOrigins.join(' ') || "'none'"}; base-uri 'none'; form-action 'none'`);
+                    const pathname = (request.url ?? '').split('?')[0];
+                    const {hashes = '', styleHashes = ''} = documentHashes.get(pathname) ?? {};
+                    const imageSources = pathname === '/' ? "'self' https://pde.network" : "'self'";
+                    response.setHeader('Content-Security-Policy', `default-src 'none'; script-src 'self' 'wasm-unsafe-eval' ${hashes}; worker-src 'self'; style-src 'self'${styleHashes ? ' '+styleHashes : ''}; img-src ${imageSources}; manifest-src 'self'; connect-src 'self' ${socketOrigins}; frame-ancestors ${trustedOfficeOrigins.join(' ') || "'none'"}; base-uri 'none'; form-action 'none'`);
                     if (request.headers.host !== localHost || !['GET', 'HEAD'].includes(request.method)) {
                         response.writeHead(403);
                         response.end();
                         context.completed = true;
                         return;
                     }
-                    const pathname = (request.url ?? '').split('?')[0];
                     const cacheControl = assetProvider.cacheControl(pathname);
                     if (cacheControl) response.setHeader('Cache-Control', cacheControl);
                     const document = documents.get(pathname);

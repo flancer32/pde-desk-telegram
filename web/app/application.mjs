@@ -11,7 +11,7 @@ export const adapters = Object.freeze([adapter]);
 export const defaultExposition = Object.freeze(adapter.operations.map((/** @type {any} */ operation) => operation.code));
 export const resourceName = 'Telegram Desk';
 export const resourceVersion = '0.3.0';
-export const resourceEntryPoint = '/';
+export const resourceEntryPoint = '/account';
 
 const operationLabels = Object.freeze({
     get_me: 'Read account identity',

@@ -27,7 +27,7 @@ test('Desk CLI plugin configures the TeqFW Web pipeline for web:start', async t 
     /** @param {string} name @param {string} route @param {Record<string, any>} [extra] */
     const renderDeskDocument = async(name, route, extra = {}) => {
         const rendered = await render.perform({name, pkg: '@flancer32/pde-desk-app-web',
-            locales: {user: locale, app: locale}, data: {deskName:'Telegram Desk', documentTitle:name === 'index.html' ? 'Telegram Desk · PDE' : name === 'public-document.html' ? 'Telegram Desk · Telegram Account' : name === 'resource-document.html' ? 'Telegram Desk · Account' : 'Help · Telegram Desk Help', currentRoute:route, resourceEntryPoint:'/', resourceLabel:'Telegram account', ...extra}});
+            locales: {user: locale, app: locale}, data: {deskName:'Telegram Desk', documentTitle:name === 'index.html' ? 'Telegram Desk · PDE' : name === 'public-document.html' ? 'Telegram Desk · Telegram Desk' : name === 'resource-document.html' ? 'Telegram Desk · Telegram Account' : 'Help · Telegram Desk Help', currentRoute:route, resourceEntryPoint:'/account', resourceLabel:'Telegram account', ...extra}});
         assert.equal(rendered.resultCode, 'SUCCESS');
         return rendered.content;
     };
@@ -47,24 +47,70 @@ test('Desk CLI plugin configures the TeqFW Web pipeline for web:start', async t 
     assert.equal(rootPage.status, 200);
     const rootMarkup = await rootPage.text();
     const styles = [...rootMarkup.matchAll(/<style>([\s\S]*?)<\/style>/g)];
-    assert.equal(styles.length, 3, 'landing includes the critical canvas, shared and application styles inline');
+    assert.equal(styles.length, 3, 'public landing includes the critical canvas, shared and application styles inline');
     assert.doesNotMatch(rootMarkup, /<link rel="stylesheet"/);
-    const policy = rootPage.headers.get('content-security-policy');
+    const policy = rootPage.headers.get('content-security-policy') ?? '';
     for (const [,css] of styles) assert.ok(policy.includes(`'sha256-${createHash('sha256').update(css).digest('base64')}'`));
     assert.doesNotMatch(policy, /unsafe-inline/);
-    assert.match(rootMarkup, /Use your Telegram account through your PDE Office/);
-    assert.match(rootMarkup, /id="resource-app"/);
-    assert.match(rootMarkup, /resource-entry\.mjs/);
-    assert.match(rootMarkup, /Telegram is not connected|Telegram status unavailable|Starting the Telegram Resource/);
+    assert.match(rootMarkup, /Let your AI work with your Telegram\. Stay in control of access\./);
+    assert.match(rootMarkup, /Your Office/);
+    assert.match(rootMarkup, /the AI reaches it through PDE Gate/);
+    assert.match(rootMarkup, /your Office communicates with this Desk/);
+    assert.doesNotMatch(rootMarkup, /<strong>Your Office<\/strong><span>via PDE Gate/);
+    assert.doesNotMatch(rootMarkup, /which connects through PDE Gate to a Telegram Desk/);
+    assert.match(rootMarkup, /Telegram credentials/);
+    assert.match(rootMarkup, /class="desk-public telegram-home"/);
+    assert.match(rootMarkup, /\.telegram-flow figcaption \{grid-column:1\/-1/);
+    assert.match(rootMarkup, /delegate capabilities/i);
+    assert.match(rootMarkup, /all eleven current operations/);
+    assert.match(rootMarkup, /Invitation-only experiment/);
+    assert.doesNotMatch(rootMarkup, /<main id="resource-app"|<script[^>]*(?:resource-entry|desk-entry)\.mjs|<script type="importmap"|Starting the Telegram Resource/);
+    for (const image of [
+        'https://pde.network/assets/examples/parallel-conversations/read.webp',
+        'https://pde.network/assets/examples/agent-notifications/telegram-notifications.webp',
+        'https://pde.network/assets/examples/multilingual-publishing/03-publishing.webp',
+    ]) {
+        assert.ok(rootMarkup.includes(image), image);
+        assert.ok(rootMarkup.includes(`<a href="${image}"><img src="${image}"`), `original image is linked: ${image}`);
+    }
+    assert.equal((rootMarkup.match(/<article\b/g) ?? []).length, 3);
+    assert.equal((rootMarkup.match(/<img[^>]+alt="[^"]+"[^>]+loading="lazy"/g) ?? []).length, 3);
+    assert.match(rootMarkup, /\.telegram-example-grid img \{display:block;width:100%;height:auto;object-fit:contain/);
+    assert.doesNotMatch(rootMarkup, /aspect-ratio:16\/10|object-fit:cover|max-height:22rem/);
+    assert.match(rootMarkup, /ChatGPT reading test messages and comparing three proposals/);
+    assert.match(rootMarkup, /Codex reports its own progress and readiness/);
+    assert.match(rootMarkup, /Claude confirms three successful publications/);
+    assert.doesNotMatch(rootMarkup, /mock Telegram conversations|agent notice important updates/i);
+    assert.match(policy, /img-src 'self' https:\/\/pde\.network/);
+    assert.match(rootMarkup, /href="\/account"/);
     assert.doesNotMatch(rootMarkup, /href="\/telegram"/);
     assert.match(rootMarkup, /href="\/help\/getting-started"/);
     assert.match(rootMarkup, /class="telegram-ai-access-link" href="\/pde\/access">AI Access/);
     assert.match(rootMarkup, /body:not\(\[data-desk-context="pde"\]\) \.desk-nav-pde \{display:grid\}/);
     assert.match(rootMarkup, /<footer[\s\S]*href="\/legal">Legal<\/a><a href="\/contacts">Contacts<\/a>/);
     const rootNav = rootMarkup.match(/<nav aria-label="Desk pages">([\s\S]*?)<\/nav>/)?.[1] ?? '';
+    assert.equal((rootNav.match(/href="\/account"/g) ?? []).length, 1, 'Telegram account has one menu entry');
     assert.doesNotMatch(rootNav, /href="\/(?:legal|contacts)"/);
     assert.doesNotMatch(rootMarkup, /desk-entry\.mjs|pde-pages-template/);
-    assert.match(rootMarkup, /<noscript>/);
+    assert.match(rootMarkup, /href="\/account"/);
+
+    for (let reload = 0; reload < 2; reload++) {
+        const page = await fetch(`${origin}/`);
+        assert.equal(page.status, 200);
+        assert.match(await page.text(), /Let your AI work with your Telegram/);
+    }
+    const accountPage = await fetch(`${origin}/account`);
+    assert.equal(accountPage.status, 200);
+    const accountMarkup = await accountPage.text();
+    assert.match(accountMarkup, /id="resource-app"/);
+    assert.match(accountMarkup, /resource-entry\.mjs/);
+    assert.match(accountMarkup, /Starting the Telegram Resource/);
+    assert.match(accountMarkup, /@mtcute\/web/);
+    assert.doesNotMatch(accountMarkup, /telegram-example-grid|Request an invitation/);
+    assert.match(accountPage.headers.get('content-security-policy') ?? '', /img-src 'self'(?:;|$)/);
+    const accountReload = await fetch(`${origin}/account`);
+    assert.equal(accountReload.status, 200);
+    assert.equal(await accountReload.text(), accountMarkup, 'account reload serves the same Resource entry document');
 
     let markup, pdePage;
     for (const route of ['/pde/overview', '/pde/access', '/pde/connections', '/pde/activity', '/pde/installation']) {

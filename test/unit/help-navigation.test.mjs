@@ -21,6 +21,8 @@ test('each help page renders the approved local links and English content', () =
 
 test('Telegram setup and operation help describe the current owner-controlled route', () => {
     const gettingStarted = renderHelpPage('/help/getting-started').html;
+    assert.match(gettingStarted, /href="\/account"/);
+    assert.doesNotMatch(gettingStarted, /href="\/"[^>]*>Telegram account/);
     assert.match(gettingStarted, /Resources and Desks → Add Desk/);
     assert.match(gettingStarted, /origin \(scheme and host\) from the browser address bar/);
 

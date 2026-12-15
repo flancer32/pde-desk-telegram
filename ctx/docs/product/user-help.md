@@ -11,16 +11,16 @@ Telegram Desk lets an authorized AI use your Telegram account through your PDE O
 
 An authorized AI can read and search available chats and, when allowed, send text, edit or forward text messages, and mark history as read. Access applies across chats available to your account, subject to Telegram's own restrictions; it cannot be limited to individual chats here. Search coverage depends on Telegram and may be incomplete. Session material stays in this browser's effective storage context and can be accessed by trusted scripts in that context. Browser suspension can interrupt background execution.
 
-1. Open [Telegram settings](/), enter your Telegram application credentials and connect your account using QR or phone login. Follow Telegram's prompts. A login code or two-step password is used only for that login.
+1. Open [Telegram settings](/account), enter your Telegram application credentials and connect your account using QR or phone login. Follow Telegram's prompts. A login code or two-step password is used only for that login.
 2. Copy this Desk’s origin from your browser address bar, then choose Add Desk in your Office and enter it.
-3. Authorize your AI through your Gate and Office. Review the access offered and approve only if you intend to use it.
-4. Return to [Access](/pde/access) to review the AI's Access Policy. See [Managing AI access](/help/ai-access).
+3. Before authorizing AI, open [Access](/pde/access), select **Default policy**, and review the attachment’s Default Exposition. A new attachment initially selects all eleven operations, including sending, editing and forwarding messages and marking history read. Change and save the default if needed. This selection is not itself Gate authorization or an existing Consumer Policy.
+4. Authorize your AI through Gate and Office only if you intend to use it. A first valid request creates a missing Consumer Policy from the attachment’s current saved default; existing Policies are preserved. Review the AI’s saved Policy in [Access](/pde/access) before relying on it. See [Managing AI access](/help/ai-access).
 
 These are separate steps. Connecting Telegram alone does not authorize an AI; an Office attachment or saved Policy alone does not prove that the AI is authorized or that Telegram is ready. See [Troubleshooting](/help/troubleshooting).
 
 ## Connecting Telegram and Office — `/help/connect`
 
-In [Telegram settings](/), provide your Telegram API ID and hash and choose QR or phone login. For QR login, scan the displayed code with Telegram and complete any two-step verification prompt. For phone login, use the delivery method Telegram reports and enter the code; a request for a code does not confirm delivery. Your application credentials and session are stored in this browser's effective storage context. Trusted scripts in that context can access them; use a browser and device you trust.
+In [Telegram settings](/account), provide your Telegram API ID and hash and choose QR or phone login. For QR login, scan the displayed code with Telegram and complete any two-step verification prompt. For phone login, use the delivery method Telegram reports and enter the code; a request for a code does not confirm delivery. Your application credentials and session are stored in this browser's effective storage context. Trusted scripts in that context can access them; use a browser and device you trust.
 
 The first Telegram authorization requires your interaction. With a previously authorized session and restoration enabled, the Telegram Resource can restore when Office starts in the same browser storage context. The standalone Telegram Desk page does not need to remain open while Office uses Telegram. Closing that page is different from explicitly closing the connection or logging out. A saved session alone does not prove that Telegram is ready.
 
@@ -38,7 +38,7 @@ A saved change governs new invocation admissions immediately; work already admit
 
 ## Troubleshooting — `/help/troubleshooting`
 
-- **Telegram is not ready:** Open [Telegram settings](/), inspect the session status and follow its next step. Check credentials and connectivity. For QR problems, retry or use phone login; for a code, follow the reported delivery method and wait if Telegram reports a rate limit.
+- **Telegram is not ready:** Open [Telegram settings](/account), inspect the session status and follow its next step. Check credentials and connectivity. For QR problems, retry or use phone login; for a code, follow the reported delivery method and wait if Telegram reports a rate limit.
 - **No AI enrollment appears:** Complete the Gate and Office authorization journey first. The Policy editor cannot create an authorization. Check that you are viewing the intended browser installation and Office context.
 - **An operation is refused:** Check the selected enrollment's saved Policy and the Gate Permission separately. A cached tool list may be stale; optionally refresh it in your AI application. Check Telegram readiness independently.
 - **Office or local information is unavailable:** Use [Connections](/pde/connections) and [Activity](/pde/activity) to inspect the available scoped evidence. A saved attachment is not a live channel, and unavailable information is not an empty Policy. Refresh when available.
