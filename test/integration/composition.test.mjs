@@ -27,7 +27,7 @@ test('Desk CLI plugin configures the TeqFW Web pipeline for web:start', async t 
     /** @param {string} name @param {string} route @param {Record<string, any>} [extra] */
     const renderDeskDocument = async(name, route, extra = {}) => {
         const rendered = await render.perform({name, pkg: '@flancer32/pde-desk-app-web',
-            locales: {user: locale, app: locale}, data: {deskName:'Telegram Desk', documentTitle:name === 'index.html' ? 'Telegram Desk · PDE' : name === 'public-document.html' ? 'Telegram Desk · Telegram Resource for PDE' : name === 'resource-document.html' ? 'Telegram Desk · Account' : 'Help · Telegram Desk Help', currentRoute:route, resourceEntryPoint:'/telegram', resourceLabel:'Account', ...extra}});
+            locales: {user: locale, app: locale}, data: {deskName:'Telegram Desk', documentTitle:name === 'index.html' ? 'Telegram Desk · PDE' : name === 'public-document.html' ? 'Telegram Desk · Telegram Account' : name === 'resource-document.html' ? 'Telegram Desk · Account' : 'Help · Telegram Desk Help', currentRoute:route, resourceEntryPoint:'/', resourceLabel:'Telegram account', ...extra}});
         assert.equal(rendered.resultCode, 'SUCCESS');
         return rendered.content;
     };
@@ -53,12 +53,21 @@ test('Desk CLI plugin configures the TeqFW Web pipeline for web:start', async t 
     for (const [,css] of styles) assert.ok(policy.includes(`'sha256-${createHash('sha256').update(css).digest('base64')}'`));
     assert.doesNotMatch(policy, /unsafe-inline/);
     assert.match(rootMarkup, /Use your Telegram account through your PDE Office/);
-    assert.match(rootMarkup, /href="\/telegram"/);
+    assert.match(rootMarkup, /id="resource-app"/);
+    assert.match(rootMarkup, /resource-entry\.mjs/);
+    assert.match(rootMarkup, /Telegram is not connected|Telegram status unavailable|Starting the Telegram Resource/);
+    assert.doesNotMatch(rootMarkup, /href="\/telegram"/);
     assert.match(rootMarkup, /href="\/help\/getting-started"/);
-    assert.doesNotMatch(rootMarkup, /resource-entry\.mjs|desk-entry\.mjs|pde-pages-template/);
+    assert.match(rootMarkup, /class="telegram-ai-access-link" href="\/pde\/access">AI Access/);
+    assert.match(rootMarkup, /body:not\(\[data-desk-context="pde"\]\) \.desk-nav-pde \{display:grid\}/);
+    assert.match(rootMarkup, /<footer[\s\S]*href="\/legal">Legal<\/a><a href="\/contacts">Contacts<\/a>/);
+    const rootNav = rootMarkup.match(/<nav aria-label="Desk pages">([\s\S]*?)<\/nav>/)?.[1] ?? '';
+    assert.doesNotMatch(rootNav, /href="\/(?:legal|contacts)"/);
+    assert.doesNotMatch(rootMarkup, /desk-entry\.mjs|pde-pages-template/);
+    assert.match(rootMarkup, /<noscript>/);
 
     let markup, pdePage;
-    for (const route of ['/pde/access', '/pde/connections', '/pde/activity', '/pde/installation']) {
+    for (const route of ['/pde/overview', '/pde/access', '/pde/connections', '/pde/activity', '/pde/installation']) {
         const page = await fetch(`${origin}${route}`);
         assert.equal(page.status, 200, route);
         const body = await page.text();
@@ -68,7 +77,7 @@ test('Desk CLI plugin configures the TeqFW Web pipeline for web:start', async t 
     }
     assert.match(markup, /"@mtcute\/web":"\/own\/vendor\/Mtcute\.mjs"/);
     assert.match(markup, /<template id="pde-pages-template">/);
-    for (const route of ['/pde/access', '/pde/connections', '/pde/activity', '/pde/installation'])
+    for (const route of ['/pde/overview', '/pde/access', '/pde/connections', '/pde/activity', '/pde/installation'])
         assert.match(markup, new RegExp(`<section[^>]*data-pde-page="${route}"`), route);
     assert.match(pdePage.headers.get('content-security-policy'), /script-src.*sha256-/);
     assert.match(pdePage.headers.get('content-security-policy'), /(?:^|;\s*)worker-src 'self'(?:;|$)/);
@@ -95,13 +104,8 @@ test('Desk CLI plugin configures the TeqFW Web pipeline for web:start', async t 
     }
     const icon=await fetch(`${origin}/pde/desk/img/teqcms.ico`);
     assert.equal(icon.status,200);assert.match(icon.headers.get('content-type'),/image\/(?:x-icon|vnd\.microsoft\.icon)/);
-    const resourcePage = await fetch(`${origin}/telegram`);
-    assert.equal(resourcePage.status, 200);
-    const resourceMarkup = await resourcePage.text();
-    assert.match(resourceMarkup, /id="resource-app"/);
-    assert.match(resourceMarkup, /resource-entry\.mjs/);
-    assert.doesNotMatch(resourceMarkup, /desk-entry\.mjs|pde-pages-template|id="desk-app"/);
-    assert.match(resourceMarkup, /href="\/pde\/desk\/desk\.css"/);
+    assert.equal((await fetch(`${origin}/telegram`)).status,404,'the redundant Telegram-prefixed route is removed');
+    assert.match(rootMarkup, /<style>[\s\S]*\.desk-header[\s\S]*<\/style>/);
 
     const helpIndex = await fetch(`${origin}/help`);
     assert.equal(helpIndex.status, 200);
@@ -164,6 +168,6 @@ test('Desk CLI plugin configures the TeqFW Web pipeline for web:start', async t 
     assert.equal(manifestResponse.status, 200);
     const manifest = await manifestResponse.json();
     assert.equal(manifest.id, '/');
-    assert.equal(manifest.start_url, '/telegram');
+    assert.equal(manifest.start_url, '/');
     assert.equal(manifest.scope, '/');
 });

@@ -3,6 +3,10 @@
     font-size: clamp(1.75rem, 5vw, 2.5rem);
     line-height: 1.2;
 }
+body:not([data-desk-context="pde"]) .desk-nav-pde {display:grid}
+body:not([data-desk-context="pde"]) .desk-nav-pde a[href="/pde/access"] {display:none}
+body[data-desk-context="pde"] .telegram-ai-access-link {display:none}
+.telegram-ai-access-link {display:block}
 
 .telegram-resource-state {
     padding: .65rem .9rem;

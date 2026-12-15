@@ -57,7 +57,7 @@ return async function createSetup({root, logger, runtime}) {
             <button type="button" data-tg-new-code hidden>Request a new code</button>
         </form>
         <p data-tg-feedback role="alert"></p>
-        <details data-tg-account hidden><summary>Account details</summary><dl data-tg-identity hidden></dl></details>
+        <details data-tg-account hidden><summary data-tg-account-summary>Telegram account connected</summary><dl data-tg-identity hidden></dl></details>
         <button type="button" data-tg-cancel hidden>Cancel connection</button>
         <details data-tg-management><summary>Account management</summary>
             <p>These controls affect Telegram account data only. They do not change the Desk identity, Office attachment, Gate trust, or AI access Policy.</p>
@@ -128,10 +128,11 @@ return async function createSetup({root, logger, runtime}) {
     const stepTitle = /** @type {HTMLElement} */ (root.querySelector('[data-tg-step]'));
     const setupHeading = /** @type {HTMLElement} */ (root.querySelector('h3'));
     const accountDetails = /** @type {HTMLDetailsElement} */ (root.querySelector('[data-tg-account]'));
+    const accountSummary = /** @type {HTMLElement} */ (root.querySelector('[data-tg-account-summary]'));
     const accountActions = /** @type {HTMLDetailsElement} */ (root.querySelector('[data-tg-actions]'));
     const idle = () => {
         controller = null; connection = null; clear(); configForm.hidden = false; reconnectButton.hidden = true;
-        setupHeading.hidden = false; stepTitle.textContent = '1 · Application credentials'; accountDetails.hidden = true; accountActions.hidden = true; accountActions.open = false;
+        setupHeading.hidden = false; stepTitle.hidden = false; stepTitle.textContent = '1 · Application credentials'; accountDetails.hidden = true; accountActions.hidden = true; accountActions.open = false;
         logoutForm.hidden = true; closeButton.hidden = true; cancelButton.hidden = true; identity.hidden = true;
     };
     const ui = {
@@ -225,6 +226,9 @@ return async function createSetup({root, logger, runtime}) {
             clear(); configForm.hidden = true; reconnectButton.hidden = true; identity.replaceChildren();
             setupHeading.hidden = true; stepTitle.hidden = true;
             const record = /** @type {{id?: unknown, firstName?: unknown, lastName?: unknown, username?: unknown}} */ (user);
+            const name = [record.firstName, record.lastName].filter(value => typeof value === 'string').join(' ').trim();
+            accountSummary.textContent = typeof record.username === 'string' && record.username ? `Connected as @${record.username.slice(0, 128)}`
+                : name ? `Connected as ${name.slice(0, 128)}` : 'Telegram account connected';
             for (const [label, value] of [['ID', record.id], ['First name', record.firstName], ['Last name', record.lastName], ['Username', record.username]]) {
                 if (typeof value !== 'string' && typeof value !== 'number') continue;
                 const dt = doc.createElement('dt'), dd = doc.createElement('dd');

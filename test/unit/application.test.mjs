@@ -8,7 +8,7 @@ test('Telegram Resource composition preserves its eleven-operation catalog', () 
     assert.deepEqual(defaultExposition, adapters[0].operations.map((/** @type {any} */ operation) => operation.code));
     assert.equal(defaultExposition.length, 11);
     assert.equal(typeof resourcePresentation.mount, 'function');
-    assert.equal(resourceEntryPoint, '/telegram');
+    assert.equal(resourceEntryPoint, '/');
     assert.deepEqual(Object.keys(policyPresentation.operationLabels), [...defaultExposition]);
     assert.deepEqual(new Set(Object.values(policyPresentation.operationGroups)), new Set(['read', 'write']));
     assert.equal(policyPresentation.operationGroups.send_text, 'write');

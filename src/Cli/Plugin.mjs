@@ -55,6 +55,7 @@ export default class Plugin {
             const root = pathToFileURL(path.resolve(cli.applicationRoot) + path.sep);
             const locale = tmplConfig.getDefaultLocale();
             const deskName = 'Telegram Desk';
+            /** @param {string} suffix */
             const title = suffix => `${deskName} · ${suffix}`;
             /** @param {string} name @param {string} route @param {Record<string, any>} [extra] */
             const renderDocument = async(name, route, extra = {}) => {
@@ -62,7 +63,7 @@ export default class Plugin {
                     name,
                     pkg: '@flancer32/pde-desk-app-web',
                     locales: {user: locale, app: locale},
-                    data: {deskName, currentRoute:route, resourceEntryPoint:'/telegram', resourceLabel:'Account', ...extra},
+                    data: {deskName, currentRoute:route, resourceEntryPoint:'/', resourceLabel:'Telegram account', ...extra},
                 });
                 if (result.resultCode !== 'SUCCESS' || typeof result.content !== 'string') {
                     throw new Error(`Required Desk template failed to render (${name}, ${route}): ${result.resultCode}`);
@@ -70,7 +71,7 @@ export default class Plugin {
                 return Buffer.from(result.content, 'utf8');
             };
             const documents = new Map();
-            for (const route of ['/pde/access', '/pde/connections', '/pde/activity', '/pde/installation'])
+            for (const route of ['/pde/overview', '/pde/access', '/pde/connections', '/pde/activity', '/pde/installation'])
                 documents.set(route, await renderDocument('index.html', route, {documentTitle:title('PDE'), pageContext:'pde'}));
             const bridgeMarkup = Buffer.from(await assetProvider.bridgeDocument()).toString('utf8');
             const bridgeHead = '</head>';
@@ -80,8 +81,7 @@ export default class Plugin {
             const importMap = '<script type="importmap">{"imports":{"@mtcute/web":"/own/vendor/Mtcute.mjs","@mtcute/wasm":"/vendor/mtcute/index.js"}}</script>';
             documents.set('/pde/bridge', Buffer.from(
                 bridgeMarkup.slice(0, bridgeHeadIndex) + importMap + bridgeMarkup.slice(bridgeHeadIndex), 'utf8'));
-            documents.set('/', await renderDocument('public-document.html', '/', {documentTitle:title('Telegram Resource for PDE'), pageContext:'public'}));
-            documents.set('/telegram', await renderDocument('resource-document.html', '/telegram', {documentTitle:title('Account')}));
+            documents.set('/', await renderDocument('public-document.html', '/', {documentTitle:title('Telegram Account'), pageContext:'public'}));
             documents.set('/legal', await renderDocument('legal.html', '/legal', {documentTitle:title('Legal')}));
             documents.set('/contacts', await renderDocument('contacts.html', '/contacts', {documentTitle:title('Contacts')}));
             for (const route of helpRoutes) {
