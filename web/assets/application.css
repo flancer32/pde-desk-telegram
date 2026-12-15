@@ -3,7 +3,9 @@
 .telegram-home-hero {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:center;gap:clamp(1.5rem,4vw,4rem);padding-block:clamp(1rem,3vw,2rem)}
 .telegram-home-hero h1 {max-width:15ch;font-size:clamp(2.25rem,5.5vw,4rem);line-height:1.04;letter-spacing:-.035em}
 .telegram-home-hero p {max-width:55ch}
-.telegram-brand-name {margin:0;color:var(--desk-accent);font-size:1.05rem;font-weight:750;letter-spacing:.015em}
+.telegram-brand-name {display:inline-block;margin:0 .55rem .65rem 0;color:var(--desk-accent);font-size:.96rem;font-weight:650;letter-spacing:0;vertical-align:baseline}
+.telegram-home-hero .telegram-eyebrow {display:inline-block;margin:0 0 .65rem;font-size:.73rem;letter-spacing:.06em;vertical-align:baseline}
+.telegram-home-hero h1 {margin-top:.35rem}
 .telegram-eyebrow {color:var(--desk-accent);font-size:.85rem;font-weight:750;letter-spacing:.08em;text-transform:uppercase}
 .telegram-home-actions {display:flex;flex-wrap:wrap;gap:.65rem;margin-block:1.25rem}
 .telegram-home-actions a,.telegram-invitation>.telegram-primary-action {display:inline-flex;align-items:center;justify-content:center;min-height:2.9rem;padding:.55rem 1rem;border:1px solid var(--desk-accent-border);border-radius:.35rem;font-weight:700;text-decoration:none}
@@ -22,8 +24,8 @@
 .telegram-home section h2 {font-size:clamp(1.65rem,3vw,2.2rem);line-height:1.2}
 .telegram-examples>p,.telegram-delegation>p,.telegram-limits li {max-width:67ch}
 .telegram-example-grid {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(1rem,2.4vw,2rem);margin-top:1.25rem}
-.telegram-example-grid article {min-width:0}.telegram-example-grid h3 {margin-bottom:.4rem;font-size:1.2rem}.telegram-example-grid article>a:first-child {text-decoration:none}.telegram-example-grid figure {margin:.4rem 0}.telegram-example-grid figure>a {display:flex;aspect-ratio:1;align-items:center;justify-content:center;overflow:hidden;border:1px solid var(--desk-line);border-radius:.25rem;background:var(--desk-raised)}.telegram-example-grid img {display:block;width:100%;height:100%;object-fit:contain}.telegram-example-grid figcaption {margin-top:.4rem;color:var(--desk-muted);font-size:.88rem;line-height:1.4}.telegram-example-grid p {margin:.6rem 0}
-.telegram-principle {padding:clamp(1.25rem,4vw,3rem);border-radius:.35rem;background:#07533f;color:#fff}.telegram-principle .telegram-eyebrow {color:#b4edcf}.telegram-principle h2 {max-width:20ch;margin-top:0;font-size:clamp(1.8rem,4vw,2.7rem);line-height:1.1}.telegram-principle p {max-width:70ch}
+.telegram-example-grid article {display:flex;flex-direction:column;min-width:0}.telegram-example-grid h3 {min-height:2.7em;margin-bottom:.4rem;font-size:1.2rem}.telegram-example-grid article>a:first-child {text-decoration:none}.telegram-example-grid figure {display:flex;flex-direction:column;margin:.4rem 0}.telegram-example-grid figure>a {display:flex;aspect-ratio:1;flex:none;align-items:center;justify-content:center;overflow:hidden;border:1px solid var(--desk-line);border-radius:.25rem;background:var(--desk-raised)}.telegram-example-grid img {display:block;width:100%;height:100%;object-fit:contain}.telegram-example-grid figcaption {min-height:3.2em;margin-top:.4rem;color:var(--desk-muted);font-size:.88rem;line-height:1.4}.telegram-example-grid p {margin:.6rem 0}.telegram-example-grid article>p:last-child {margin-top:auto}
+.telegram-principle {padding:clamp(1.25rem,4vw,3rem);border-radius:.35rem;background:#07533f;color:#fff}.telegram-principle .telegram-eyebrow {color:#b4edcf}.telegram-principle h2 {max-width:none;margin-top:0;font-size:clamp(1.8rem,4vw,2.7rem);line-height:1.1}.telegram-principle p {max-width:none}
 .telegram-principle-grid {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(1rem,2.5vw,2.25rem);align-items:start}.telegram-principle-intro {grid-column:1/-1}.telegram-principle-grid article {padding-top:.75rem;border-top:1px solid #6fae98}.telegram-principle-grid h3 {margin:.2rem 0;font-size:1.15rem}.telegram-principle-grid article p {margin:.35rem 0;line-height:1.5}
 .telegram-limits ul {padding-inline-start:1.3rem}.telegram-limits li {padding-inline-start:.25rem;margin:.7rem 0;line-height:1.5}
 .telegram-invitation {padding-block:1rem;border-top:1px solid var(--desk-line)}

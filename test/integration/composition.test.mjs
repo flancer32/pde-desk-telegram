@@ -56,6 +56,7 @@ test('Desk CLI plugin configures the TeqFW Web pipeline for web:start', async t 
     assert.match(rootMarkup, /Personal Digital Embassy/);
     assert.match(rootMarkup, /Your Telegram credentials stay in your browser/);
     assert.match(rootMarkup, /class="telegram-diagram"[^>]+role="img" aria-labelledby="diagram-title diagram-desc"/);
+    assert.match(rootMarkup, /M207 42 V73 H120 V109 M116 104 L120 109 L124 104/);
     assert.match(rootMarkup, /<title id="diagram-title">Your AI, your Office and Telegram Desk<\/title>/);
     for (const label of ['You','Your AI','via PDE Gate','Your browser','Your Office','Telegram Desk','Your credentials','Control','Telegram'])
         assert.ok(rootMarkup.includes(`>${label}</text>`), `diagram includes ${label}`);
@@ -63,7 +64,15 @@ test('Desk CLI plugin configures the TeqFW Web pipeline for web:start', async t 
     assert.match(rootMarkup, /existing Telegram account, not a bot account/);
     assert.match(rootMarkup, /class="desk-public telegram-home"/);
     assert.match(rootMarkup, /\.telegram-home-hero \{display:grid;grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
+    assert.match(rootMarkup, /\.telegram-brand-name \{display:inline-block/);
+    assert.match(rootMarkup, /\.telegram-home-hero \.telegram-eyebrow \{display:inline-block/);
     assert.match(rootMarkup, /\.telegram-diagram \{display:block;width:100%;height:auto/);
+    assert.match(rootMarkup, /\.telegram-example-grid article \{display:flex;flex-direction:column/);
+    assert.match(rootMarkup, /\.telegram-example-grid h3 \{min-height:2\.7em/);
+    assert.match(rootMarkup, /\.telegram-example-grid figcaption \{min-height:3\.2em/);
+    assert.match(rootMarkup, /\.telegram-example-grid article>p:last-child \{margin-top:auto\}/);
+    assert.match(rootMarkup, /\.telegram-principle h2 \{max-width:none/);
+    assert.match(rootMarkup, /\.telegram-principle p \{max-width:none\}/);
     assert.match(rootMarkup, /\.telegram-diagram \.diagram-telegram \{fill:#087cae;stroke:#075b85\}/);
     assert.match(rootMarkup, /delegate capabilities/i);
     for (const principle of ['Define access','Observe activity','Withdraw access']) assert.ok(rootMarkup.includes(`<h3>${principle}</h3>`));
