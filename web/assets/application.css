@@ -1,4 +1,4 @@
-.telegram-home {box-sizing:border-box;width:calc(100% - 2 * clamp(.75rem,2.2vw,2rem));max-width:76rem;margin-inline:auto;background:var(--desk-bg);backdrop-filter:none}
+.telegram-home {box-sizing:border-box;width:calc(100% - 2 * clamp(.75rem,2.2vw,2rem));max-width:76rem;margin-inline:auto}
 .telegram-home section {margin:clamp(2rem,5vw,4rem) 0}
 .telegram-home-hero {padding-block:clamp(1rem,3vw,2rem)}
 .telegram-home-hero h1 {max-width:20ch;font-size:clamp(2.25rem,5.5vw,4rem);line-height:1.04;letter-spacing:-.035em;margin-top:.35rem}
