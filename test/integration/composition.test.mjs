@@ -69,6 +69,7 @@ test('Desk CLI plugin configures the TeqFW Web pipeline for web:start', async t 
     assert.match(rootMarkup, /\.telegram-diagram \{display:block;width:100%;height:auto/);
     assert.match(rootMarkup, /\.telegram-example-grid article \{display:flex;flex-direction:column/);
     assert.match(rootMarkup, /\.telegram-example-grid h3 \{min-height:2\.7em/);
+    assert.match(rootMarkup, /\.telegram-example-grid article>a:first-child \{display:block;width:100%;min-height:0/);
     assert.match(rootMarkup, /\.telegram-example-grid figcaption \{min-height:3\.2em/);
     assert.match(rootMarkup, /\.telegram-example-grid article>p:last-child \{margin-top:auto\}/);
     assert.match(rootMarkup, /\.telegram-principle h2 \{max-width:none/);
