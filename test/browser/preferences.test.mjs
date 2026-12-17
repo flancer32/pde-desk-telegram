@@ -58,3 +58,14 @@ test('missing, failed and blocked IndexedDB never expose input or leave a late-o
         request.onsuccess(); assert.equal(closed, true);
     }
 });
+
+test('disconnect marker survives Telegram cleanup and contains no credentials',async()=>{
+    const original=globalThis.localStorage;const values=new Map();
+    globalThis.localStorage=/** @type {any} */ ({getItem:key=>values.get(key)??null,setItem:(key,value)=>values.set(key,value),removeItem:key=>values.delete(key)});
+    try {
+        const f=factory(),store=preferences(/** @type {*} */ (f));
+        store.markDisconnected();await store.clearResourceData();
+        assert.equal(store.isDisconnected(),true);assert.deepEqual([...values.values()],['1']);
+        store.clearDisconnectMarker();assert.equal(store.isDisconnected(),false);
+    } finally {if(original===undefined)delete globalThis.localStorage;else globalThis.localStorage=original;}
+});

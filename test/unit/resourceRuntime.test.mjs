@@ -165,3 +165,32 @@ test('previously disabled restoration does not join an existing remote owner',as
     await runtime.ready;changed({ready:true,owner:false,ownerId:'owner'});await new Promise(resolve=>setTimeout(resolve,0));
     assert.equal(joins,0);assert.equal(runtime.getState().status,'not-configured');await runtime.close();
 });
+
+test('a later Runtime does not rejoin a live remote owner after disconnect marker is stored',async()=>{
+    let marker=false,joins=0;
+    const saved={load:async()=>null,isRestorationDisabled:async()=>false,isDisconnected:()=>marker,markDisconnected(){marker=true;},clearDisconnectMarker(){marker=false;},disableRestoration:async()=>{},clearResourceData:async()=>{}};
+    const session={onChange:()=>()=>{},isRemote:()=>true,isReady:()=>true,joinConnection:async()=>{joins++;return {remote:true,logout:async()=>{},close:async()=>{}};},suspend(){},resume(){},closeCoordination(){}};
+    const make=()=>ResourceRuntime({session,preferences:()=>saved,connect:async()=>{},createAttemptId:()=>'',createDiagnostic:()=>()=>{},safeErrorSummary:()=>({code:'unavailable'})})({view:'standalone'});
+    const first=make();await first.ready;await first.getConnection();await first.logout();const prior=joins;
+    const later=make();await later.ready;assert.equal(await later.getConnection(),null);assert.equal(joins,prior);assert.equal(later.getState().status,'not-configured');
+    await first.close();await later.close();
+});
+
+test('a disconnect marker event stops an already running owner',async()=>{
+    let markerChange,closed=0,suspended=0;
+    const connection={remote:false,close:async()=>{closed++;}};
+    const session={onChange:()=>()=>{},isReady:()=>true,isRemote:()=>false,suspend(){suspended++;},closeCoordination(){}};
+    const saved={isDisconnected:()=>false,load:async()=>({apiId:1,apiHash:'a'.repeat(32)}),onDisconnectMarkerChange(fn){markerChange=fn;return()=>{};}};
+    const runtime=ResourceRuntime({session,preferences:()=>saved,connect:async()=>connection,createAttemptId:()=>'',createDiagnostic:()=>()=>{},safeErrorSummary:()=>({code:'unavailable'})})({view:'embedded'});
+    await runtime.ready;assert.equal(runtime.getState().status,'ready');markerChange(true);await new Promise(resolve=>setTimeout(resolve,0));
+    assert.equal(suspended,1);assert.equal(closed,1);assert.equal(runtime.getState().status,'not-configured');await runtime.close();
+});
+
+test('disconnect marker prevents an already pending restoration from creating a client',async()=>{
+    let markerChange,release,connects=0;
+    const session={onChange:()=>()=>{},isReady:()=>false,isRemote:()=>false,suspend(){},closeCoordination(){}};
+    const saved={isDisconnected:()=>false,load:()=>new Promise(resolve=>{release=resolve;}),onDisconnectMarkerChange(fn){markerChange=fn;return()=>{};}};
+    const runtime=ResourceRuntime({session,preferences:()=>saved,connect:async()=>{connects++;},createAttemptId:()=>'',createDiagnostic:()=>()=>{},safeErrorSummary:()=>({code:'unavailable'})})({view:'embedded'});
+    markerChange(true);release({apiId:1,apiHash:'a'.repeat(32)});await runtime.ready;
+    assert.equal(connects,0);assert.equal(runtime.getState().status,'not-configured');await runtime.close();
+});

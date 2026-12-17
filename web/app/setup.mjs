@@ -436,13 +436,13 @@ return async function createSetup({root, logger, runtime}) {
             try {
                 cancelRetry(); const outcome=await runtime.logout(); idle();
                 const generation=verificationGeneration;
-                cleanupPending=!outcome.cleaned;
-                recovery.hidden=outcome.cleaned;
+                cleanupPending=!outcome.cleaned || outcome.durableStop===false;
+                recovery.hidden=!cleanupPending;
                 recoveryDescription.textContent='Local Telegram data could not be fully removed. Close other Desk or Office tabs and retry.';
                 clearButton.textContent='Retry local cleanup';
-                status.textContent=outcome.cleaned ? 'Local Telegram data was removed. Local shutdown was requested; another Desk view may still be active. Telegram session termination is not confirmed; check Settings → Devices in Telegram.' : 'Local shutdown was requested, but another Desk view may still be active. Telegram session termination is not confirmed; check Settings → Devices in Telegram. Local cleanup is incomplete; close other Desk views and retry.';
+                status.textContent=outcome.durableStop===false ? 'Local shutdown could not be preserved. Close other Desk views and retry cleanup; check Settings → Devices in Telegram.' : outcome.cleaned ? 'Local Telegram data was removed. Local shutdown was requested; another Desk view may still be active. Telegram session termination is not confirmed; check Settings → Devices in Telegram.' : 'Local shutdown was requested, but another Desk view may still be active. Telegram session termination is not confirmed; check Settings → Devices in Telegram. Local cleanup is incomplete; close other Desk views and retry.';
                 void outcome.confirmation.then(confirmed=>{
-                    if(!confirmed || closed || generation!==verificationGeneration)return;
+                    if(!confirmed || closed || generation!==verificationGeneration || outcome.durableStop===false)return;
                     status.textContent=outcome.cleaned ? 'Telegram disconnected and local Telegram data removed.' : 'Telegram ended the session, but local cleanup is incomplete.';
                 });
             } catch (error) {

@@ -15,7 +15,7 @@ export default function ResourceRuntime({session,connect,preferences,createAttem
         /** @type {AbortController|null} */ let activeController=null;
         /** @type {Promise<any>|null} */ let connecting=null;
         /** @type {Promise<void>|null} */ let restoration=null;
-        let ownershipHandoffAttempted=false, disconnecting=false, allowJoin=false;
+        let ownershipHandoffAttempted=false, disconnecting=false, allowJoin=false, markerEpoch=0;
         const listeners=new Set();
         let joinToken=null;
         const state=()=>Object.freeze({status,available:status==='ready',
@@ -27,20 +27,24 @@ export default function ResourceRuntime({session,connect,preferences,createAttem
         const restoreSaved=()=>{
             if(restoration)return restoration;
             restoration=(async()=>{
+                const epoch=markerEpoch;
                 setStatus('restoring');
                 diagnostic('resource: restoration_intent');
                 try {
+                    if(saved.isDisconnected?.()) {session.suspend?.();setStatus('not-configured');diagnostic('resource: restoration_skipped',{category:'unavailable'});return;}
                     const config=await saved.load();
+                    if(epoch!==markerEpoch)return;
                     if(!config){allowJoin=!(await saved.isRestorationDisabled?.());setStatus('not-configured');diagnostic('resource: restoration_skipped',{category:'unavailable'});if(allowJoin&&session.isRemote?.())queueMicrotask(joinRemote);return;}
                     allowJoin=true;
                     diagnostic('resource: restoration_attempt',{mode:'session_restore'});
                     connection=await connect({session,config,ui:{status(){},connected(){}},silent:true,attempt:createAttemptId(),
                         diagnostic:createDiagnostic(createAttemptId(),undefined,logger?.forSource?.('Pde_Desk_Telegram_Resource_Runtime'))});
-                    if(status==='closed') {if(!connection.remote) await connection.close();connection=null;return;}
+                    if(status==='closed'||epoch!==markerEpoch) {if(!connection.remote) await connection.close();connection=null;return;}
                     setStatus('ready');
                     diagnostic(connection.remote?'resource: joined':'resource: ready',{phase:connection.remote?'shared_resource_owner':'session_finalization'});
                 } catch(error) {
                     if(status==='closed')return;
+                    session.suspend?.();
                     const summary=safeErrorSummary(error);
                     setStatus('failed',summary.code);
                     diagnostic('resource: restoration_failed',{category:summary.code,errorClass:summary.errorClass},'error');
@@ -56,7 +60,7 @@ export default function ResourceRuntime({session,connect,preferences,createAttem
             joinToken=token;
             void session.joinConnection().then(joined=>{
                 const currentOwnerId=session.getCoordinationState?.().ownerId;
-                if(status==='closed'||!session.isRemote?.()||currentOwnerId!==ownerId)return;
+                if(status==='closed'||!allowJoin||!session.isRemote?.()||currentOwnerId!==ownerId)return;
                 connection=joined;
                 ownershipHandoffAttempted=false;
                 setStatus('ready');
@@ -75,6 +79,19 @@ export default function ResourceRuntime({session,connect,preferences,createAttem
                 if(status!=='closed'&&!connection&&session.isRemote?.()&&currentOwnerId!==ownerId)joinRemote();
             });
         };
+        const unsubscribeMarker=saved.onDisconnectMarkerChange?.(stopped=>{
+            if(status==='closed')return;
+            markerEpoch++;
+            if(stopped) {
+                allowJoin=false;activeController?.abort();session.suspend?.();
+                const current=connection;connection=null;
+                if(current&&!current.remote)void current.close().catch(()=>{});
+                setStatus('not-configured');
+            } else {
+                allowJoin=true;session.resume?.();
+                if(session.isRemote?.())joinRemote();
+            }
+        });
         const unsubscribe=session.onChange?.(sessionState=>{
             if(status==='closed'||disconnecting||!allowJoin)return;
             if(sessionState.ready&&!connection&&session.isRemote?.()&&['not-configured','failed'].includes(status)){
@@ -101,7 +118,7 @@ export default function ResourceRuntime({session,connect,preferences,createAttem
             async getConnection(){
                 if(connection&&session.isReady&&!session.isReady())return null;
                 if(connection)return connection;
-                if(!session.isRemote?.())return null;
+                if(!allowJoin||!session.isRemote?.())return null;
                 connection=await session.joinConnection();
                 return connection;
             },
@@ -118,6 +135,7 @@ export default function ResourceRuntime({session,connect,preferences,createAttem
                     setStatus('not-configured');
                 }
                 if(connection)return connection;
+                saved.clearDisconnectMarker?.();
                 allowJoin=true; session.resume?.();
                 const actionDiagnostic=providedDiagnostic??createDiagnostic(attempt,undefined,actionLogger?.forSource?.('Pde_Desk_Telegram_Setup'));
                 const controller=new AbortController();activeController=controller;
@@ -145,27 +163,32 @@ export default function ResourceRuntime({session,connect,preferences,createAttem
             async logout() {
                 await ready;
                 disconnecting=true; allowJoin=false; session.suspend?.();
-                let cleaned=false;
+                let cleaned=false, durableStop=true;
+                try {saved.markDisconnected?.();} catch {durableStop=false;diagnostic('resource: stop_marker_failed',{category:'unavailable'},'error');}
                 const current=connection; connection=null;
                 diagnostic('resource: disconnect_requested');
+                markerEpoch++;
                 try {
-                    // Disable restoration first; deletion is still attempted if this write fails.
-                    try {await saved.disableRestoration();} catch {}
+                    // Start revocation and teardown without waiting for local preference I/O.
+                    const disable=saved.disableRestoration().catch(()=>{});
                     const revoke=current ? ()=>current.logout() : session.isRemote?.() && session.logoutRemote ? ()=>session.logoutRemote() : null;
                     const confirmation=revoke ? revoke().then(()=>{diagnostic('resource: revocation_confirmed');return true;}).catch(()=>{diagnostic('resource: revocation_unconfirmed',{category:'unavailable'},'warn');return false;}) : Promise.resolve(false);
                     if(current) {
                         // Release the local client as soon as possible; this is not provider confirmation.
                         void current.close().catch(()=>{});
                     } else if(session.isRemote?.()) void session.closeRemote?.().catch(()=>{});
+                    await disable;
                     try {await saved.clearResourceData();cleaned=true;diagnostic('resource: local_cleanup_completed');}
                     catch {diagnostic('resource: local_cleanup_failed',{category:'local_cleanup_incomplete'},'error');}
                     setStatus(cleaned?'not-configured':'failed',cleaned?undefined:'local_cleanup_incomplete');
-                    return {cleaned,confirmation};
+                    return {cleaned,confirmation,durableStop};
                 } finally {disconnecting=false;}
             },
             async removeData() {
                 await ready;
                 disconnecting=true; allowJoin=false; session.suspend?.();
+                let durableStop=true;try {saved.markDisconnected?.();} catch {durableStop=false;}
+                markerEpoch++;
                 try {
                     try {await saved.disableRestoration();} catch {}
                     const current=connection;
@@ -176,6 +199,7 @@ export default function ResourceRuntime({session,connect,preferences,createAttem
                     else if(session.isRemote?.()) void session.closeRemote?.().catch(()=>{});
                     connection=null;
                     await saved.clearResourceData();
+                    if(!durableStop)throw Object.assign(Error('Disconnect marker unavailable.'),{code:'unavailable'});
                     setStatus('not-configured');
                 } catch(error) {setStatus('failed','unavailable');throw error;}
                 finally {disconnecting=false;}
@@ -190,6 +214,7 @@ export default function ResourceRuntime({session,connect,preferences,createAttem
                 const current=connection;connection=null;
                 if(current&&!current.remote)await current.close();
                 unsubscribe?.();
+                unsubscribeMarker?.();
                 session.closeCoordination?.();
                 diagnostic('resource: teardown');
                 listeners.clear();

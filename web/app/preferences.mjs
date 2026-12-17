@@ -30,7 +30,18 @@ export function preferences(factory = globalThis.indexedDB) {
         return record && Number.isSafeInteger(record.apiId) && Number(record.apiId) > 0
             && typeof record.apiHash === 'string' && /^[a-f0-9]{32}$/iu.test(record.apiHash);
     };
+    const markerKey='pde-telegram-disconnected';
+    const markerStorage=()=>{try {if(!globalThis.localStorage)throw unavailable();return globalThis.localStorage;} catch {throw unavailable();}};
     return Object.freeze({
+        isDisconnected() {try {return markerStorage().getItem(markerKey)==='1';} catch {throw unavailable();}},
+        markDisconnected() {try {markerStorage().setItem(markerKey,'1');} catch {throw unavailable();}},
+        clearDisconnectMarker() {try {markerStorage().removeItem(markerKey);} catch {throw unavailable();}},
+        onDisconnectMarkerChange(listener) {
+            if(typeof globalThis.window==='undefined')return ()=>{};
+            const change=event=>{if(event.key===markerKey)listener(event.newValue==='1');};
+            globalThis.window.addEventListener('storage',change);
+            return ()=>globalThis.window.removeEventListener('storage',change);
+        },
         async load() {
             const value = await transaction('readonly', store => store.get('connection'));
             if (value === undefined) return null;
