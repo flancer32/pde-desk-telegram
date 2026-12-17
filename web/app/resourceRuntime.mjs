@@ -15,6 +15,7 @@ export default function ResourceRuntime({session,connect,preferences,createAttem
         /** @type {AbortController|null} */ let activeController=null;
         /** @type {Promise<any>|null} */ let connecting=null;
         /** @type {Promise<void>|null} */ let restoration=null;
+        /** @type {AbortController|null} */ let restorationController=null;
         let ownershipHandoffAttempted=false, disconnecting=false, allowJoin=false, markerEpoch=0;
         const listeners=new Set();
         let joinToken=null;
@@ -26,6 +27,7 @@ export default function ResourceRuntime({session,connect,preferences,createAttem
 
         const restoreSaved=()=>{
             if(restoration)return restoration;
+            const restoreController=new AbortController(); restorationController=restoreController;
             restoration=(async()=>{
                 const epoch=markerEpoch;
                 setStatus('restoring');
@@ -37,18 +39,18 @@ export default function ResourceRuntime({session,connect,preferences,createAttem
                     if(!config){allowJoin=!(await saved.isRestorationDisabled?.());setStatus('not-configured');diagnostic('resource: restoration_skipped',{category:'unavailable'});if(allowJoin&&session.isRemote?.())queueMicrotask(joinRemote);return;}
                     allowJoin=true;
                     diagnostic('resource: restoration_attempt',{mode:'session_restore'});
-                    connection=await connect({session,config,ui:{status(){},connected(){}},silent:true,attempt:createAttemptId(),
+                    connection=await connect({session,config,ui:{status(){},connected(){}},silent:true,signal:restoreController.signal,attempt:createAttemptId(),
                         diagnostic:createDiagnostic(createAttemptId(),undefined,logger?.forSource?.('Pde_Desk_Telegram_Resource_Runtime'))});
                     if(status==='closed'||epoch!==markerEpoch) {if(!connection.remote) await connection.close();connection=null;return;}
                     setStatus('ready');
                     diagnostic(connection.remote?'resource: joined':'resource: ready',{phase:connection.remote?'shared_resource_owner':'session_finalization'});
                 } catch(error) {
-                    if(status==='closed')return;
+                    if(status==='closed'||epoch!==markerEpoch)return;
                     session.suspend?.();
                     const summary=safeErrorSummary(error);
                     setStatus('failed',summary.code);
                     diagnostic('resource: restoration_failed',{category:summary.code,errorClass:summary.errorClass},'error');
-                } finally {restoration=null;}
+                } finally {restoration=null;if(restorationController===restoreController)restorationController=null;}
             })();
             return restoration;
         };
@@ -83,7 +85,7 @@ export default function ResourceRuntime({session,connect,preferences,createAttem
             if(status==='closed')return;
             markerEpoch++;
             if(stopped) {
-                allowJoin=false;activeController?.abort();session.suspend?.();
+                allowJoin=false;activeController?.abort();restorationController?.abort();session.suspend?.();
                 const current=connection;connection=null;
                 if(current&&!current.remote)void current.close().catch(()=>{});
                 setStatus('not-configured');
@@ -142,10 +144,21 @@ export default function ResourceRuntime({session,connect,preferences,createAttem
                 const abort=()=>controller.abort(signal?.reason);
                 if(signal?.aborted)abort();
                 else signal?.addEventListener('abort',abort,{once:true});
+                const epoch=markerEpoch;
+                const guardedUi={...ui,connected:user=>{if(!controller.signal.aborted&&epoch===markerEpoch)ui.connected?.(user);}};
                 connecting=(async()=>{
                     try {
-                        connection=await connect({session,config,ui,signal:controller.signal,silent:false,attempt,diagnostic:actionDiagnostic});
+                        const candidate=await connect({session,config,ui:guardedUi,signal:controller.signal,silent:false,attempt,diagnostic:actionDiagnostic});
+                        if(controller.signal.aborted || epoch!==markerEpoch) {
+                            if(!candidate.remote)await candidate.close();
+                            throw Object.assign(Error('Telegram connection cancelled.'),{code:'cancelled'});
+                        }
+                        connection=candidate;
                         await saved.save(config);
+                        if(controller.signal.aborted||epoch!==markerEpoch) {
+                            connection=null;if(!candidate.remote)await candidate.close();
+                            throw Object.assign(Error('Telegram connection cancelled.'),{code:'cancelled'});
+                        }
                         setStatus('ready');
                         return connection;
                     } finally {signal?.removeEventListener('abort',abort);if(activeController===controller)activeController=null;connecting=null;}
@@ -161,8 +174,7 @@ export default function ResourceRuntime({session,connect,preferences,createAttem
                 setStatus('not-configured');
             },
             async logout() {
-                await ready;
-                disconnecting=true; allowJoin=false; session.suspend?.();
+                disconnecting=true; allowJoin=false; restorationController?.abort(); activeController?.abort(); session.suspend?.();
                 let cleaned=false, durableStop=true;
                 try {saved.markDisconnected?.();} catch {durableStop=false;diagnostic('resource: stop_marker_failed',{category:'unavailable'},'error');}
                 const current=connection; connection=null;
@@ -185,8 +197,7 @@ export default function ResourceRuntime({session,connect,preferences,createAttem
                 } finally {disconnecting=false;}
             },
             async removeData() {
-                await ready;
-                disconnecting=true; allowJoin=false; session.suspend?.();
+                disconnecting=true; allowJoin=false; restorationController?.abort(); activeController?.abort(); session.suspend?.();
                 let durableStop=true;try {saved.markDisconnected?.();} catch {durableStop=false;}
                 markerEpoch++;
                 try {

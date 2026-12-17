@@ -194,3 +194,21 @@ test('disconnect marker prevents an already pending restoration from creating a 
     markerChange(true);release({apiId:1,apiHash:'a'.repeat(32)});await runtime.ready;
     assert.equal(connects,0);assert.equal(runtime.getState().status,'not-configured');await runtime.close();
 });
+
+test('emergency cleanup does not wait for stalled startup and prevents late attachment',async()=>{
+    let release,removed=0,marked=0,aborted=false;
+    const session={onChange:()=>()=>{},isReady:()=>false,isRemote:()=>false,suspend(){},closeCoordination(){}};
+    const saved={isDisconnected:()=>false,load:async()=>({apiId:1,apiHash:'a'.repeat(32)}),markDisconnected(){marked++;},disableRestoration:async()=>{},clearResourceData:async()=>{removed++;}};
+    const runtime=ResourceRuntime({session,preferences:()=>saved,connect:({signal})=>new Promise(resolve=>{signal.addEventListener('abort',()=>{aborted=true;});release=()=>resolve({remote:false,close:async()=>{}});}),createAttemptId:()=>'',createDiagnostic:()=>()=>{},safeErrorSummary:()=>({code:'unavailable'})})({view:'embedded'});
+    await new Promise(resolve=>setTimeout(resolve,0));await runtime.removeData();assert.equal(marked,1);assert.equal(removed,1);assert.equal(aborted,true);
+    release();await runtime.ready;assert.equal(runtime.getState().status,'not-configured');await runtime.close();
+});
+
+test('emergency cleanup invalidates a stalled interactive connection before it can save',async()=>{
+    let release,closed=0,savedCount=0;
+    const session={onChange:()=>()=>{},isReady:()=>false,isRemote:()=>false,suspend(){},resume(){},closeCoordination(){}};
+    const saved={load:async()=>null,clearDisconnectMarker(){},markDisconnected(){},disableRestoration:async()=>{},clearResourceData:async()=>{},save:async()=>{savedCount++;}};
+    const runtime=ResourceRuntime({session,preferences:()=>saved,connect:()=>new Promise(resolve=>{release=()=>resolve({remote:false,close:async()=>{closed++;}});}),createAttemptId:()=>'',createDiagnostic:()=>()=>{},safeErrorSummary:()=>({code:'unavailable'})})({view:'standalone'});
+    await runtime.ready;const pending=runtime.connectInteractive({config:{apiId:1,apiHash:'a'.repeat(32)},ui:{}});await new Promise(resolve=>setTimeout(resolve,0));
+    await runtime.removeData();release();await assert.rejects(pending,{code:'cancelled'});assert.equal(savedCount,0);assert.equal(closed,1);assert.equal(runtime.getState().status,'not-configured');await runtime.close();
+});

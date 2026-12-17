@@ -331,6 +331,7 @@ return async function createSetup({root, logger, runtime}) {
     /** @param {{apiId: number, apiHash: string, phone: string}|undefined} config @param {boolean} [restoring] @param {string} [attempt] @param {ReturnType<typeof createDiagnostic>} [diagnose] */
     const start = (config, restoring = false, attempt = createAttemptId(), diagnose = createDiagnostic(attempt, undefined, logger)) => {
         if (closed || stopping || work || controller) return;
+        const generation=++restoreGeneration;
         cancelRetry();
         activeDiagnostic = diagnose;
         diagnose('connect: started', {mode: restoring ? 'session_restore' : 'interactive'});
@@ -339,7 +340,7 @@ return async function createSetup({root, logger, runtime}) {
         work = (async () => {
             try {
                 connection = await runtime.connectInteractive({config, ui, signal:controller?.signal, attempt, logger, diagnostic:diagnose});
-                if (controller?.signal.aborted) return;
+                if (closed || generation!==restoreGeneration || controller?.signal.aborted) return;
                 const connected = connection;
                 if (!connected) throw Error('Telegram connection is unavailable.');
                 diagnose('setup: connection_ready');
@@ -348,6 +349,7 @@ return async function createSetup({root, logger, runtime}) {
                 logoutForm.hidden = false;
                 beginEpisode();
             } catch (error) {
+                if (closed || generation!==restoreGeneration) return;
                 const wasCancelled = controller?.signal.aborted;
                 const summary = safeErrorSummary(error);
                 diagnose('setup: connection_failed', {category: wasCancelled ? 'cancelled' : summary.code, errorClass: summary.errorClass}, wasCancelled ? 'warn' : 'error');
@@ -456,14 +458,17 @@ return async function createSetup({root, logger, runtime}) {
             finally {work = null;}
         })();
     };
+    if (['starting','restoring'].includes(runtime.getState?.().status)) {
+        recovery.hidden=false;
+        recoveryDescription.textContent='If connection is taking too long, you can remove local Telegram data. This does not confirm that Telegram ended the session; check Settings → Devices in Telegram.';
+    }
     const onClear = () => {
         if (closed||stopping||work) return;
         if (!cleanupPending && !view?.confirm('Remove local Telegram data from this browser? This does not confirm that Telegram ended the session.')) return;
-        stopping=true; clearButton.disabled=true;
+        stopping=true; clearButton.disabled=true; restoreGeneration++;
         void (async()=>{
             try {
                 if (!connection) cancelled();
-                await work;
                 await runtime.removeData();
                 idle(); recovery.hidden=true; cleanupPending=false;
                 activeDiagnostic?.('setup: resource_data_removed');

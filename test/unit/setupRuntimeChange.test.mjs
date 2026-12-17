@@ -153,3 +153,14 @@ test('disconnect exposes only the recovery matching provider and cleanup evidenc
     elements.get('[data-tg-clear]').listeners.click();await new Promise(resolve=>setTimeout(resolve,0));assert.equal(cleanupCalls,1);assert.equal(logoutCalls,1);
     await mounted.close();
 });
+
+test('local cleanup remains available while startup is stalled',async()=>{
+    const elements=new Map();let release,cleanups=0;
+    const root={ownerDocument:{defaultView:{addEventListener(){},removeEventListener(){},confirm(){return true;}},createElement:()=>node()},querySelector(selector){if(!elements.has(selector)){const element=node();element.listeners={};element.addEventListener=(type,fn)=>{element.listeners[type]=fn;};elements.set(selector,element);}return elements.get(selector);},replaceChildren(){}};
+    const runtime={ready:new Promise(resolve=>{release=resolve;}),getState:()=>({status:'restoring'}),onChange:()=>()=>{},removeData:async()=>{cleanups++;}};
+    const session={onChange:()=>()=>{}};
+    const create=Setup({session,countdownSeconds:()=>0,deliveryDescription:()=>'',resendAvailability:()=>false,createAttemptId:()=>'',createDiagnostic:()=>()=>{},safeCspDirective:x=>x,safeCspResource:x=>x,safeErrorSummary:()=>({}),qrCodeProvider:{resolve:async()=>null}});
+    const pending=create({root,runtime});assert.equal(elements.get('[data-tg-recovery]').hidden,false);
+    elements.get('[data-tg-clear]').listeners.click();await new Promise(resolve=>setTimeout(resolve,0));assert.equal(cleanups,1);
+    release();const mounted=await pending;await mounted.close();
+});
