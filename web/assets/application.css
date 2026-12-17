@@ -71,3 +71,5 @@ body[data-desk-context="pde"] .telegram-ai-access-link {display:none}
 .telegram-fields dt {font-weight:650}.telegram-fields dd {margin:0;min-width:0;overflow-wrap:anywhere;word-break:break-word}
 .telegram-check {display:flex;align-items:center;gap:1rem;flex-wrap:wrap}.telegram-check p {margin:0}
 @media (max-width:32rem){.telegram-fields {grid-template-columns:1fr;gap:.2rem}.telegram-fields dd {margin-bottom:.55rem}}
+
+.telegram-account-header,.telegram-session-heading {display:flex;align-items:center;justify-content:space-between;gap:.75rem;flex-wrap:wrap}.telegram-account-header h3,.telegram-session-heading h4 {margin:0}.telegram-session-heading {border-top:1px solid var(--desk-line);padding-top:1rem;margin-top:1rem}.telegram-check button {min-height:2.1rem;padding:.3rem .6rem;font-size:.9rem}

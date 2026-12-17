@@ -68,12 +68,14 @@ return async function createSetup({root, logger, runtime}) {
             <button type="button" data-tg-new-code hidden>Request a new code</button>
         </form>
         <p data-tg-feedback role="alert"></p>
-        <div data-tg-account hidden>
-            <section class="telegram-card"><h3 data-tg-account-summary>Your Telegram account</h3><p>Connected. Check the session below to confirm access with Telegram.</p><dl data-tg-identity class="telegram-fields"></dl></section>
-            <section class="telegram-card"><h3>Telegram session</h3><div class="telegram-check"><button type="button" data-tg-verify>Check session</button><p data-tg-verification role="status" aria-live="polite">Not checked</p></div><p data-tg-checked hidden></p><dl data-tg-session class="telegram-fields"></dl><details data-tg-technical hidden><summary>Technical details</summary><dl data-tg-technical-fields class="telegram-fields"></dl></details><p>Match these details in Telegram under Settings → Devices. <a href="/help/security">How to end this session</a></p></section>
-        </div>
+        <section data-tg-account class="telegram-card" hidden>
+            <div class="telegram-account-header"><h3 data-tg-account-summary>Connected account</h3><span data-tg-verification role="status" aria-live="polite">Not checked</span></div>
+            <dl data-tg-identity class="telegram-fields"></dl>
+            <div class="telegram-session-heading"><h4>Session details</h4><div class="telegram-check"><span data-tg-checked hidden></span><button type="button" data-tg-verify hidden>Refresh verification</button></div></div>
+            <dl data-tg-session class="telegram-fields"></dl><details data-tg-technical hidden><summary>Technical details</summary><dl data-tg-technical-fields class="telegram-fields"></dl></details><p>Match these details in Telegram under Settings → Devices. <a href="/help/security">How to end this session</a></p>
+        </section>
         <button type="button" data-tg-cancel hidden>Cancel connection</button>
-        <section data-tg-management><div data-tg-connection-controls hidden><h3>Telegram connection</h3>
+        <section data-tg-management><div data-tg-connection-controls hidden><h3>Manage connection</h3>
             <p>These actions do not change AI access.</p>
             <p>Close the connection to stop automatic reconnection without ending the session in Telegram.</p><button type="button" data-tg-close hidden>Close connection</button>
             <details data-tg-actions hidden><summary>Sign out of Telegram</summary><form data-tg-logout hidden>
@@ -93,8 +95,9 @@ return async function createSetup({root, logger, runtime}) {
     const technical = /** @type {HTMLElement} */ (root.querySelector('[data-tg-technical]'));
     const technicalFields = /** @type {HTMLElement} */ (root.querySelector('[data-tg-technical-fields]'));
     const sessionDetails = /** @type {HTMLElement} */ (root.querySelector('[data-tg-session]'));
-    let verificationGeneration = 0;
-    const invalidateVerification = () => {verificationGeneration++; verification.textContent='Not checked'; checkedAt.hidden=true; technical.hidden=true; technicalFields.replaceChildren(); sessionDetails.replaceChildren();};
+    let verificationGeneration = 0, connectedEpisode=false, verifyInFlight=false, autoQueued=false;
+    let lastSessionKey=null;
+    const invalidateVerification = () => {verificationGeneration++; verification.textContent='Not checked'; verifyButton.hidden=true; checkedAt.hidden=true; technical.hidden=true; technicalFields.replaceChildren(); sessionDetails.replaceChildren();};
     const connectPanel = /** @type {HTMLElement} */ (root.querySelector('[data-tg-connect-panel]'));
     const connectionControls = /** @type {HTMLElement} */ (root.querySelector('[data-tg-connection-controls]'));
     const management = /** @type {HTMLElement} */ (root.querySelector('[data-tg-management]'));
@@ -160,7 +163,7 @@ return async function createSetup({root, logger, runtime}) {
     const accountSummary = /** @type {HTMLElement} */ (root.querySelector('[data-tg-account-summary]'));
     const accountActions = /** @type {HTMLDetailsElement} */ (root.querySelector('[data-tg-actions]'));
     const idle = () => {
-        invalidateVerification(); connectPanel.hidden = false; connectionControls.hidden = true; management.className = ''; aiSection.hidden = true; disclosure.hidden = false; controller = null; connection = null; clear(); configForm.hidden = false; reconnectButton.hidden = true;
+        connectedEpisode=false; autoQueued=false; invalidateVerification(); connectPanel.hidden = false; connectionControls.hidden = true; management.className = ''; aiSection.hidden = true; disclosure.hidden = false; controller = null; connection = null; clear(); configForm.hidden = false; reconnectButton.hidden = true;
         setupHeading.hidden = false; stepTitle.hidden = true; stepTitle.textContent = 'Application credentials'; accountDetails.hidden = true; accountActions.hidden = true; accountActions.open = false;
         logoutForm.hidden = true; closeButton.hidden = true; cancelButton.hidden = true; identity.hidden = true;
     };
@@ -255,7 +258,7 @@ return async function createSetup({root, logger, runtime}) {
             clear(); configForm.hidden = true; reconnectButton.hidden = true; identity.replaceChildren();
             setupHeading.hidden = true; stepTitle.hidden = true; disclosure.hidden = true; connectPanel.hidden = true; connectionControls.hidden = false; management.className = 'telegram-management'; aiSection.hidden = false;
             const normalized = accountIdentity(user);
-            accountSummary.textContent = 'Your Telegram account';
+            accountSummary.textContent = 'Connected account';
             for (const [label, value] of [['Name', normalized.name], ['Username', normalized.username], ['Telegram user ID', normalized.id]]) {
                 const dt = doc.createElement('dt'), dd = doc.createElement('dd');
                 dt.textContent = label; dd.textContent = value.slice(0,256); identity.append(dt,dd);
@@ -344,6 +347,7 @@ return async function createSetup({root, logger, runtime}) {
                 status.textContent = '';
                 cancelButton.hidden = true; closeButton.hidden = false;
                 logoutForm.hidden = false; accountActions.hidden = false;
+                beginEpisode();
             } catch (error) {
                 const wasCancelled = controller?.signal.aborted;
                 const summary = safeErrorSummary(error);
@@ -371,6 +375,7 @@ return async function createSetup({root, logger, runtime}) {
                 status.textContent = '';
                 closeButton.hidden = false;
                 logoutForm.hidden = false; accountActions.hidden = false;
+                beginEpisode();
                 return;
             }
             const state=runtime.getState();
@@ -480,25 +485,40 @@ return async function createSetup({root, logger, runtime}) {
         }
         if(resourceState?.status==='ready'&&state.ready&&!state.owner&&!connection&&!work&&!stopping&&!closed)void runtime.restore().then(()=>restore());
     };
-    const unsubscribeSession=session.onChange?.((/** @type {{ready:boolean,owner:boolean}} */ state)=>{invalidateVerification(); onSessionChange(state);});
+    const unsubscribeSession=session.onChange?.((/** @type {{ready:boolean,owner:boolean,ownerId?:string|null}} */ state)=>{
+        const key=state.ready ? `${state.ownerId ?? ''}:${state.owner}` : null;
+        if (connectedEpisode && (!state.ready || key !== lastSessionKey)) {connectedEpisode=false;autoQueued=false;invalidateVerification();}
+        lastSessionKey=key; onSessionChange(state);
+        if (state.ready && runtime.getState?.().status==='ready' && !connectedEpisode && !work && !stopping && !closed) void restore();
+    });
     /** @param {{status:string}} state */
     const onRuntimeChange = state => {
         if (closed || stopping || work || controller) return;
         if (state.status === 'ready') void restore();
     };
     const unsubscribeRuntime=runtime.onChange?.(onRuntimeChange);
-    const onVerify = async () => {
+    function beginEpisode() {
+        if(connectedEpisode || closed) return;
+        connectedEpisode=true;
+        const state=session.getCoordinationState?.();
+        lastSessionKey=state?.ready ? `${state.ownerId ?? ''}:${state.owner}` : lastSessionKey;
+        if(verifyInFlight) {autoQueued=true;return;}
+        void onVerify();
+    }
+    async function onVerify() {
+        if(verifyInFlight || closed || !connectedEpisode)return;
+        verifyInFlight=true;
         const generation=++verificationGeneration;
         const attempt=createAttemptId();
         const log=createDiagnostic(attempt,undefined,{info:(...args)=>{console.info(...args);logger?.info?.(...args);},error:(...args)=>{console.error(...args);logger?.error?.(...args);}});
         log('verification: started');
         log(session.getCoordinationState?.().owner ? 'verification: local_owner' : 'verification: remote_owner');
-        sessionDetails.replaceChildren(); technicalFields.replaceChildren(); technical.hidden=true; checkedAt.hidden=true; verification.textContent='Checking…'; verifyButton.disabled=true;
+        sessionDetails.replaceChildren(); technicalFields.replaceChildren(); technical.hidden=true; checkedAt.hidden=true; verification.textContent='Checking session…'; verifyButton.hidden=true; verifyButton.disabled=true;
         try {
             const result=await session.verifySession(attempt,stage=>log(`verification: ${stage}`));
             if (generation!==verificationGeneration || closed) {log('verification: discarded',{category:'verification_owner_unavailable'},'warn');return;}
             log('verification: completed');
-            verification.textContent='Confirmed';
+            verification.textContent='Verified'; verifyButton.textContent='Refresh verification'; verifyButton.hidden=false;
             checkedAt.textContent=`Checked at: ${new Date(result.verifiedAt).toLocaleString()}`; checkedAt.hidden=false;
 
             const addRows=(target,entries)=>{for(const [label,value] of entries){if(value===undefined||value===null||value==='')continue;const dt=doc.createElement('dt'),dd=doc.createElement('dd');dt.textContent=label;dd.textContent=String(value);target.append(dt,dd);}};
@@ -506,9 +526,9 @@ return async function createSetup({root, logger, runtime}) {
             addRows(sessionDetails,[['Application',result.appName],['Platform',result.platform],['Created',date(result.dateCreated)],['Last active',date(result.dateActive)],['IP address',result.ip]]);
             addRows(technicalFields,[['Device string',result.deviceModel],['Application version',result.appVersion],['System version',result.systemVersion]]);
             technical.hidden=!(result.deviceModel||result.appVersion||result.systemVersion);
-        } catch (error) {const summary=safeErrorSummary(error);log('verification: failed',{category:summary.code,errorClass:summary.errorClass},'error');if(generation===verificationGeneration&&!closed)verification.textContent='Could not verify. Check your connection or Telegram Settings → Devices.';}
-        finally {verifyButton.disabled=false;}
-    };
+        } catch (error) {const summary=safeErrorSummary(error);log('verification: failed',{category:summary.code,errorClass:summary.errorClass},'error');if(generation===verificationGeneration&&!closed){verification.textContent='Could not verify. Check your connection or Telegram Settings → Devices.';verifyButton.textContent='Retry verification';verifyButton.hidden=false;}}
+        finally {verifyInFlight=false;verifyButton.disabled=false;if(autoQueued && connectedEpisode && !closed){autoQueued=false;void onVerify();}}
+    }
     verifyButton.addEventListener('click',onVerify);
     configForm.addEventListener('submit', onConfig); challenge.addEventListener('submit', onChallenge);
     cancelButton.addEventListener('click', onCancel); closeButton.addEventListener('click', onClose); logoutForm.addEventListener('submit', onLogout);

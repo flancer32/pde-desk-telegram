@@ -84,14 +84,14 @@ test('verification UI clears earlier success on failure and ignores a stale resu
     const root={ownerDocument:{defaultView:{addEventListener(){},removeEventListener(){}},createElement:()=>node()},
         querySelector(selector){if(!elements.has(selector)){const element=node();element.listeners={};element.addEventListener=(type,fn)=>{element.listeners[type]=fn;};elements.set(selector,element);}return elements.get(selector);},replaceChildren(){}};
     const session={onChange(fn){changed=fn;return()=>{};},async verifySession(){if(mode==='failure')throw Error('offline');if(mode==='pending')return new Promise(resolve=>{resolvePending=resolve;});return {verifiedAt:'2026-01-01T00:00:00Z',appName:'Desk'};}};
-    const runtime={ready:Promise.resolve(),getState:()=>({status:'not-configured'}),loadCredentials:async()=>null,onChange:()=>()=>{}};
+    const runtime={ready:Promise.resolve(),getState:()=>({status:'ready'}),getConnection:async()=>({user:{id:42,firstName:'Ada',username:null}}),loadCredentials:async()=>null,onChange:()=>()=>{}};
     const create=Setup({session,countdownSeconds:()=>0,deliveryDescription:()=>'',resendAvailability:()=>false,createAttemptId:()=>'',createDiagnostic:()=>()=>{},safeCspDirective:x=>x,safeCspResource:x=>x,safeErrorSummary:()=>({}),qrCodeProvider:{resolve:async()=>null}});
     const mounted=await create({root,runtime});
     const click=elements.get('[data-tg-verify]').listeners.click,status=elements.get('[data-tg-verification]');
-    await click();assert.match(status.textContent,/Confirmed/);
+    await new Promise(resolve=>setTimeout(resolve,0));assert.match(status.textContent,/Verified/);
     mode='failure';await click();assert.match(status.textContent,/Could not verify/);
     mode='pending';const pending=click();changed({ready:false,owner:false});resolvePending({verifiedAt:'2026-01-01T00:00:00Z'});await pending;
-    assert.doesNotMatch(status.textContent,/Confirmed/);
+    assert.doesNotMatch(status.textContent,/Verified/);
     await mounted.close();
 });
 
@@ -113,4 +113,30 @@ test('restoring a remote connection retains its supplied first name',async()=>{
     const fields=elements.get('[data-tg-identity]').children.map(item=>item.textContent);
     assert.deepEqual(fields,['Name','Ada Lovelace','Username','Not set','Telegram user ID','42']);
     await mounted.close();
+});
+
+test('account automatically checks once per ready episode and allows refresh and retry',async()=>{
+    const elements=new Map();let changed,runtimeChanged,calls=0,state={status:'not-configured'},owner={ready:false,owner:false,ownerId:null},fail=false;
+    const root={ownerDocument:{defaultView:{addEventListener(){},removeEventListener(){}},createElement:()=>node()},querySelector(selector){if(!elements.has(selector)){const element=node();element.listeners={};element.addEventListener=(type,fn)=>{element.listeners[type]=fn;};elements.set(selector,element);}return elements.get(selector);},replaceChildren(){}};
+    const session={onChange(fn){changed=fn;return()=>{};},getCoordinationState:()=>owner,async verifySession(){calls++;if(fail)throw Error('offline');return {verifiedAt:'2026-01-01T00:00:00Z'};}};
+    const runtime={ready:Promise.resolve(),getState:()=>state,loadCredentials:async()=>null,getConnection:async()=>({user:{id:42,firstName:'Ada',username:null}}),onChange(fn){runtimeChanged=fn;return()=>{};}};
+    const create=Setup({session,countdownSeconds:()=>0,deliveryDescription:()=>'',resendAvailability:()=>false,createAttemptId:()=>'',createDiagnostic:()=>()=>{},safeCspDirective:x=>x,safeCspResource:x=>x,safeErrorSummary:()=>({}),qrCodeProvider:{resolve:async()=>null}});
+    const mounted=await create({root,runtime});assert.equal(calls,0);
+    owner={ready:true,owner:true,ownerId:'owner'};state={status:'ready'};runtimeChanged(state);await new Promise(resolve=>setTimeout(resolve,0));assert.equal(calls,1);
+    changed(owner);runtimeChanged(state);await new Promise(resolve=>setTimeout(resolve,0));assert.equal(calls,1);
+    const button=elements.get('[data-tg-verify]');assert.equal(button.textContent,'Refresh verification');fail=true;await button.listeners.click();assert.equal(calls,2);assert.equal(button.textContent,'Retry verification');
+    fail=false;await button.listeners.click();assert.equal(calls,3);assert.equal(button.textContent,'Refresh verification');
+    state={status:'not-configured'};owner={ready:false,owner:false,ownerId:null};changed(owner);owner={ready:true,owner:true,ownerId:'owner2'};state={status:'ready'};runtimeChanged(state);await new Promise(resolve=>setTimeout(resolve,0));assert.equal(calls,4);
+    await mounted.close();
+});
+
+test('interactive authorization checks only after the session owner is ready',async()=>{
+    const elements=new Map();let calls=0,ready=false;
+    const root={ownerDocument:{defaultView:{addEventListener(){},removeEventListener(){}},createElement:()=>node()},querySelector(selector){if(!elements.has(selector)){const element=node();element.listeners={};element.addEventListener=(type,fn)=>{element.listeners[type]=fn;};elements.set(selector,element);}return elements.get(selector);},replaceChildren(){}};
+    const session={onChange:()=>()=>{},getCoordinationState:()=>({ready,owner:true,ownerId:'owner'}),async verifySession(){assert.equal(ready,true);calls++;return {verifiedAt:'2026-01-01T00:00:00Z'};}};
+    const runtime={ready:Promise.resolve(),getState:()=>({status:ready?'ready':'not-configured'}),loadCredentials:async()=>null,onChange:()=>()=>{},async connectInteractive({ui}){ui.connected({id:42,firstName:'Ada',username:null});assert.equal(calls,0);ready=true;return {close:async()=>{},logout:async()=>{}};}};
+    const create=Setup({session,countdownSeconds:()=>0,deliveryDescription:()=>'',resendAvailability:()=>false,createAttemptId:()=>'',createDiagnostic:()=>()=>{},safeCspDirective:x=>x,safeCspResource:x=>x,safeErrorSummary:()=>({}),qrCodeProvider:{resolve:async()=>null}});
+    const mounted=await create({root,runtime});const original=globalThis.FormData;
+    try {globalThis.FormData=class {get(key){return key==='apiId'?'1':'a'.repeat(32);}};elements.get('[data-tg-config]').listeners.submit({preventDefault(){}});await new Promise(resolve=>setTimeout(resolve,0));assert.equal(calls,1);}
+    finally {globalThis.FormData=original;await mounted.close();}
 });

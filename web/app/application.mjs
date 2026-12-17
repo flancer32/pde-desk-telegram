@@ -114,8 +114,9 @@ function mountResourcePresentation(input) {
     /** @param {{status?:string}|null|undefined} value */
     const updateState = value => {
         if (stopped) return;
+        state.hidden = value?.status === 'ready';
         switch (value?.status) {
-            case 'ready': state.textContent = 'Telegram is ready.'; break;
+            case 'ready': state.textContent = ''; state.hidden = true; break;
             case 'not-configured':
             case 'failed': state.textContent = 'Telegram is not connected. Use the controls below to connect or retry.'; break;
             case 'starting':
