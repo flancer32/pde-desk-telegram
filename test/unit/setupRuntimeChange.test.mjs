@@ -144,12 +144,12 @@ test('provider and verification times use a consistent explicit UTC format',()=>
 test('disconnect exposes only the recovery matching provider and cleanup evidence',async()=>{
     const elements=new Map();let mode='local_cleanup_incomplete',ready=true,logoutCalls=0,cleanupCalls=0;
     const root={ownerDocument:{defaultView:{addEventListener(){},removeEventListener(){},confirm(){return true;}},createElement:()=>node()},querySelector(selector){if(!elements.has(selector)){const element=node();element.listeners={};element.addEventListener=(type,fn)=>{element.listeners[type]=fn;};elements.set(selector,element);}return elements.get(selector);},replaceChildren(){}};
-    const runtime={ready:Promise.resolve(),getState:()=>({status:ready?'ready':'failed'}),getConnection:async()=>({user:{id:42,firstName:'Ada',username:null}}),onChange:()=>()=>{},async logout(){logoutCalls++;ready=false;throw Object.assign(Error(),{code:mode});},async removeData(){cleanupCalls++;},loadCredentials:async()=>null};
+    const runtime={ready:Promise.resolve(),getState:()=>({status:ready?'ready':'failed'}),getConnection:async()=>({user:{id:42,firstName:'Ada',username:null}}),onChange:()=>()=>{},async logout(){logoutCalls++;ready=false;return {cleaned:false,confirmation:Promise.resolve(true)};},async removeData(){cleanupCalls++;},loadCredentials:async()=>null};
     const session={onChange:()=>()=>{},isReady:()=>ready,async verifySession(){return {verifiedAt:'2026-01-01T00:00:00Z'};}};
     const create=Setup({session,countdownSeconds:()=>0,deliveryDescription:()=>'',resendAvailability:()=>false,createAttemptId:()=>'',createDiagnostic:()=>()=>{},safeCspDirective:x=>x,safeCspResource:x=>x,safeErrorSummary:error=>({code:error.code}),qrCodeProvider:{resolve:async()=>null}});
     const mounted=await create({root,runtime});await new Promise(resolve=>setTimeout(resolve,0));
     elements.get('[data-tg-logout]').listeners.submit({preventDefault(){}});await new Promise(resolve=>setTimeout(resolve,0));
-    assert.match(elements.get('[data-tg-status]').textContent,/session ended.*cleanup is incomplete/i);assert.equal(elements.get('[data-tg-clear]').textContent,'Retry local cleanup');
+    assert.match(elements.get('[data-tg-status]').textContent,/ended the session.*cleanup is incomplete/i);assert.equal(elements.get('[data-tg-clear]').textContent,'Retry local cleanup');
     elements.get('[data-tg-clear]').listeners.click();await new Promise(resolve=>setTimeout(resolve,0));assert.equal(cleanupCalls,1);assert.equal(logoutCalls,1);
     await mounted.close();
 });

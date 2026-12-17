@@ -10,7 +10,7 @@ export default class Session {
             ? new globalThis.BroadcastChannel(name) : null, mtcuteClientPortFactory}) {
         /** @type {Pde_Desk_Telegram_Client | undefined} */
         let client;
-        let revision = 0;
+        let revision = 0, suspended = false;
         /** @type {any} */
         let port;
         /** @type {Map<string, {offset:Record<string, unknown>,operation:string,binding:string,revision:number,accountId:string,expiresAt:number}>} */
@@ -22,7 +22,7 @@ export default class Session {
         let localPhase='idle',remoteOwner=null,remotePhase='idle',remoteActions=null,ownerClaimed=false,lastReleasedOwner=null;
         const pending=new Map();
         const listeners=new Set();
-        const state=()=>Object.freeze({ready:Boolean(client)||remoteOwner!==null&&remotePhase==='connected',owner:localPhase!=='idle',ownerId:client||localPhase!=='idle'?id:remoteOwner,
+        const state=()=>Object.freeze({ready:!suspended&&(Boolean(client)||remoteOwner!==null&&remotePhase==='connected'),owner:localPhase!=='idle',ownerId:client||localPhase!=='idle'?id:remoteOwner,
             phase:client?'connected':localPhase!=='idle'?localPhase:remotePhase});
         const notify=()=>{const current=state();for(const listener of listeners)listener(current);};
         const post=value=>{try{channel?.postMessage(value);}catch{}};
@@ -32,7 +32,7 @@ export default class Session {
             if(error)item.reject(failure(error));else item.resolve(value);
         };
         const requestRemote=(owner,type,action,args,isEffect=false,onProgress=undefined)=>{
-            if(!channel||!owner)return Promise.reject(failure('unavailable'));
+            if(!channel||!owner||(suspended&&type==='telegram-session-call'))return Promise.reject(failure('unavailable'));
             const requestId=crypto.randomUUID();
             return new Promise((resolve,reject)=>{
                 const timer=setTimeout(()=>{pending.delete(requestId);reject(failure(isEffect?'unknown_outcome':action==='verifySession'?'verification_timeout':'unavailable'));},30000);
@@ -72,6 +72,8 @@ export default class Session {
             } else if(message?.type==='telegram-session-result'&&message.to===id){settle(message.requestId,message.value,message.error);}
         });
 
+        this.suspend=()=>{suspended=true;revision++;port=undefined;cursors.clear();notify();};
+        this.resume=()=>{suspended=false;notify();};
         this.onChange=listener=>{listeners.add(listener);return()=>listeners.delete(listener);};
         this.getCoordinationState=state;
         this.discoverOwner=async()=>{
@@ -100,6 +102,8 @@ export default class Session {
         this.consumeOwnerHandoff=()=>{const handoff=lastReleasedOwner!==null||localPhase==='closing';lastReleasedOwner=null;return handoff;};
         this.setRemoteActions=actions=>{remoteActions=actions;};
         this.isRemote=()=>remoteOwner!==null&&remotePhase==='connected'&&!client;
+        this.closeRemote=()=>this.isRemote() ? requestRemote(remoteOwner,'telegram-session-control','close',[]) : Promise.resolve();
+        this.logoutRemote=()=>this.isRemote() ? requestRemote(remoteOwner,'telegram-session-control','logout',[],true) : Promise.reject(failure('unavailable'));
         this.joinConnection=async()=>{
             if(!this.isRemote())throw failure('unavailable');
             const identity=await this.readIdentity();
@@ -111,7 +115,7 @@ export default class Session {
         this.closeCoordination=()=>{this.releaseOwner();lastReleasedOwner=null;channel?.close();};
         post({type:'telegram-session-discover',requester:id,requestId:crypto.randomUUID()});
 
-        this.isReady = () => client !== undefined || remoteOwner!==null&&remotePhase==='connected';
+        this.isReady = () => !suspended && (client !== undefined || remoteOwner!==null&&remotePhase==='connected');
         /** @param {Pde_Desk_Telegram_Client} value */
         this.attach = value => {
             if (client || !value || typeof value.getMe !== 'function') throw failure('unavailable');
@@ -124,7 +128,7 @@ export default class Session {
             else this.releaseOwner();
         };
         this.getMtcutePort = () => {
-            if (!client) throw failure('unavailable');
+            if (!client || suspended) throw failure('unavailable');
             if (!port) {
                 const started = revision;
                 port = mtcuteClientPortFactory.create(/** @type {import('@mtcute/web').TelegramClient} */ (/** @type {unknown} */ (client)), () => {
@@ -135,7 +139,7 @@ export default class Session {
         };
         /** @param {() => Promise<any>} action */
         const read = async action => {
-            if (!client) throw failure('unavailable');
+            if (!client || suspended) throw failure('unavailable');
             try { return await action(); }
             catch (error) {
                 if (error && typeof error === 'object' && 'code' in error && ['invalid_input','unavailable'].includes(String(error.code))) throw failure(String(error.code));
@@ -144,7 +148,7 @@ export default class Session {
         };
         /** @param {() => Promise<any>} action */
         const effect = async action => {
-            if (!client) throw failure('unavailable');
+            if (!client || suspended) throw failure('unavailable');
             try { return await action(); }
             catch (error) {
                 const code = error && typeof error === 'object' && 'code' in error ? String(error.code) : '';
@@ -153,6 +157,7 @@ export default class Session {
             }
         };
         this.verifySession = async (attempt, progress=()=>{}) => {
+            if (suspended) throw failure('verification_owner_unavailable');
             if (!client) {
                 const owner = remoteOwner;
                 if (!owner || remotePhase !== 'connected') throw failure('verification_owner_unavailable');

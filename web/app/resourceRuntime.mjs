@@ -15,7 +15,7 @@ export default function ResourceRuntime({session,connect,preferences,createAttem
         /** @type {AbortController|null} */ let activeController=null;
         /** @type {Promise<any>|null} */ let connecting=null;
         /** @type {Promise<void>|null} */ let restoration=null;
-        let ownershipHandoffAttempted=false, disconnecting=false;
+        let ownershipHandoffAttempted=false, disconnecting=false, allowJoin=false;
         const listeners=new Set();
         let joinToken=null;
         const state=()=>Object.freeze({status,available:status==='ready',
@@ -32,6 +32,7 @@ export default function ResourceRuntime({session,connect,preferences,createAttem
                 try {
                     const config=await saved.load();
                     if(!config){setStatus('not-configured');diagnostic('resource: restoration_skipped',{category:'unavailable'});return;}
+                    allowJoin=true;
                     diagnostic('resource: restoration_attempt',{mode:'session_restore'});
                     connection=await connect({session,config,ui:{status(){},connected(){}},silent:true,attempt:createAttemptId(),
                         diagnostic:createDiagnostic(createAttemptId(),undefined,logger?.forSource?.('Pde_Desk_Telegram_Resource_Runtime'))});
@@ -49,7 +50,7 @@ export default function ResourceRuntime({session,connect,preferences,createAttem
         };
         const ready=restoreSaved();
         const joinRemote=()=>{
-            if(status==='closed'||joinToken||!session.isRemote?.())return;
+            if(status==='closed'||!allowJoin||joinToken||!session.isRemote?.())return;
             const token={};
             const ownerId=session.getCoordinationState?.().ownerId;
             joinToken=token;
@@ -75,7 +76,7 @@ export default function ResourceRuntime({session,connect,preferences,createAttem
             });
         };
         const unsubscribe=session.onChange?.(sessionState=>{
-            if(status==='closed'||disconnecting)return;
+            if(status==='closed'||disconnecting||!allowJoin)return;
             if(sessionState.ready&&!connection&&session.isRemote?.()&&['not-configured','failed'].includes(status)){
                 joinRemote();
             } else if(!sessionState.ready&&connection?.remote){
@@ -117,6 +118,7 @@ export default function ResourceRuntime({session,connect,preferences,createAttem
                     setStatus('not-configured');
                 }
                 if(connection)return connection;
+                allowJoin=true; session.resume?.();
                 const actionDiagnostic=providedDiagnostic??createDiagnostic(attempt,undefined,actionLogger?.forSource?.('Pde_Desk_Telegram_Setup'));
                 const controller=new AbortController();activeController=controller;
                 const abort=()=>controller.abort(signal?.reason);
@@ -142,29 +144,41 @@ export default function ResourceRuntime({session,connect,preferences,createAttem
             },
             async logout() {
                 await ready;
-                disconnecting=true;
+                disconnecting=true; allowJoin=false; session.suspend?.();
+                let cleaned=false;
+                const current=connection; connection=null;
+                diagnostic('resource: disconnect_requested');
                 try {
-                    await saved.disableRestoration();
-                    const current=connection??(session.isRemote?.()?await session.joinConnection():null);
-                    if(!current)throw Object.assign(Error('Telegram session unavailable.'),{code:'unavailable'});
-                    await current.logout();
-                    connection=null;
-                    try {await saved.clearResourceData();}
-                    catch {throw Object.assign(Error('Telegram local cleanup incomplete.'),{code:'local_cleanup_incomplete'});}
-                    setStatus('not-configured');
-                } catch(error) {
-                    if(!session.isReady?.())connection=null;
-                    setStatus('failed',error?.code==='local_cleanup_incomplete'?'local_cleanup_incomplete':'unavailable');
-                    throw error;
+                    // Disable restoration first; deletion is still attempted if this write fails.
+                    try {await saved.disableRestoration();} catch {}
+                    const revoke=current ? ()=>current.logout() : session.isRemote?.() && session.logoutRemote ? ()=>session.logoutRemote() : null;
+                    const confirmation=revoke ? revoke().then(()=>{diagnostic('resource: revocation_confirmed');return true;}).catch(()=>{diagnostic('resource: revocation_unconfirmed',{category:'unavailable'},'warn');return false;}) : Promise.resolve(false);
+                    if(current) {
+                        // Release the local client as soon as possible; this is not provider confirmation.
+                        void current.close().catch(()=>{});
+                    } else if(session.isRemote?.()) void session.closeRemote?.().catch(()=>{});
+                    try {await saved.clearResourceData();cleaned=true;diagnostic('resource: local_cleanup_completed');}
+                    catch {diagnostic('resource: local_cleanup_failed',{category:'local_cleanup_incomplete'},'error');}
+                    setStatus(cleaned?'not-configured':'failed',cleaned?undefined:'local_cleanup_incomplete');
+                    return {cleaned,confirmation};
                 } finally {disconnecting=false;}
             },
             async removeData() {
                 await ready;
-                const current=connection??(session.isRemote?.()?await session.joinConnection():null);
-                if(current)await current.close();
-                connection=null;
-                await saved.clearResourceData();
-                setStatus('not-configured');
+                disconnecting=true; allowJoin=false; session.suspend?.();
+                try {
+                    try {await saved.disableRestoration();} catch {}
+                    const current=connection;
+                    if(current?.remote) {
+                        // Request owner teardown, but do not wait for Office or Telegram before local deletion.
+                        void current.close().catch(()=>{});
+                    } else if(current) await current.close();
+                    else if(session.isRemote?.()) void session.closeRemote?.().catch(()=>{});
+                    connection=null;
+                    await saved.clearResourceData();
+                    setStatus('not-configured');
+                } catch(error) {setStatus('failed','unavailable');throw error;}
+                finally {disconnecting=false;}
             },
             async close() {
                 if(status==='closed')return;

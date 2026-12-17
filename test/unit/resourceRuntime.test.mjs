@@ -64,6 +64,7 @@ test('explicit Resource actions delegate close and logout to a joined remote own
 
     const logoutRuntime=make();
     await logoutRuntime.ready;
+    await logoutRuntime.getConnection();
     await logoutRuntime.logout();
     assert.equal(logouts,1);
     assert.equal(cleared,0);
@@ -71,8 +72,9 @@ test('explicit Resource actions delegate close and logout to a joined remote own
 
     const removeRuntime=make();
     await removeRuntime.ready;
+    await removeRuntime.getConnection();
     await removeRuntime.removeData();
-    assert.equal(closes,2);
+    assert.equal(closes,3);
     assert.equal(removed,2);
 });
 
@@ -95,27 +97,24 @@ test('cancelling interactive authorization does not disable existing restoration
     await runtime.close();
 });
 
-test('logout without an owner does not clear local data or claim success',async()=>{
-    let cleared=0;
+test('disconnect without an owner still removes local data without claiming provider confirmation',async()=>{
+    let removed=0;
     const session={isRemote:()=>false,onChange(){return()=>{};},closeCoordination(){}};
-    const runtime=ResourceRuntime({session,connect:async()=>{},preferences:()=>({load:async()=>null,disableRestoration:async()=>{},clear:async()=>{cleared++;}}),
+    const runtime=ResourceRuntime({session,connect:async()=>{},preferences:()=>({load:async()=>null,disableRestoration:async()=>{},clearResourceData:async()=>{removed++;}}),
         createAttemptId:()=>crypto.randomUUID(),createDiagnostic:()=>()=>{},safeErrorSummary:()=>({code:'unavailable'})})({view:'standalone'});
-    await runtime.ready;
-    await assert.rejects(runtime.logout(),{code:'unavailable'});
-    assert.equal(cleared,0);
-    await runtime.close();
+    await runtime.ready;const result=await runtime.logout();
+    assert.equal(result.cleaned,true);assert.equal(await result.confirmation,false);assert.equal(removed,1);await runtime.close();
 });
 
-test('disconnect preserves data on uncertain remote logout and requires explicit reconnect',async()=>{
+test('disconnect removes local data without waiting for an unavailable owner and permits explicit reconnect',async()=>{
     const config={apiId:1,apiHash:'a'.repeat(32)}, counters={load:0,clear:0,disable:0,save:0,connect:0};let change,active=true;
-    const remote={remote:true,user:{id:5},async logout(){active=false;change({ready:false,owner:false,phase:'idle'});throw Error('timeout');},async close(){}};
+    const remote={remote:true,user:{id:5},logout(){return new Promise(()=>{});},async close(){active=false;change({ready:false,owner:false,phase:'idle'});}};
     const session={onChange(fn){change=fn;return()=>{};},isRemote:()=>active,isReady:()=>active,async joinConnection(){return remote;},closeCoordination(){}};
-    const saved={async load(){counters.load++;return null;},async loadCredentials(){return config;},async disableRestoration(){counters.disable++;},async clear(){counters.clear++;},async save(){counters.save++;}};
+    const saved={async load(){counters.load++;return null;},async loadCredentials(){return config;},async disableRestoration(){counters.disable++;},async clearResourceData(){counters.clear++;},async save(){counters.save++;}};
     const runtime=ResourceRuntime({session,preferences:()=>saved,connect:async()=>{counters.connect++;return {remote:false,close:async()=>{},logout:async()=>{}};},createAttemptId:()=>'',createDiagnostic:()=>()=>{},safeErrorSummary:()=>({code:'unavailable'})})({view:'standalone'});
-    await runtime.ready;await runtime.getConnection();await assert.rejects(runtime.logout());
-    assert.deepEqual(counters,{load:1,clear:0,disable:1,save:0,connect:0});
-    await runtime.connectInteractive({config,ui:{}});assert.equal(counters.connect,1);assert.equal(counters.save,1);
-    await runtime.close();
+    await runtime.ready;await runtime.getConnection();const result=await runtime.logout();assert.equal(result.cleaned,true);
+    assert.deepEqual(counters,{load:1,clear:1,disable:1,save:0,connect:0});
+    await runtime.connectInteractive({config,ui:{}});assert.equal(counters.connect,1);assert.equal(counters.save,1);await runtime.close();
 });
 
 test('confirmed disconnect clears saved intent and explicit connect saves it again',async()=>{
@@ -135,7 +134,26 @@ test('provider-confirmed logout reports cleanup failure and retries cleanup with
     const session={onChange:()=>()=>{},isReady:()=>active,isRemote:()=>active,joinConnection:async()=>connection,closeCoordination(){}};
     const saved={load:async()=>null,disableRestoration:async()=>{},async clearResourceData(){cleanups++;if(cleanups===1)throw Error('blocked');}};
     const runtime=ResourceRuntime({session,preferences:()=>saved,connect:async()=>{},createAttemptId:()=>'',createDiagnostic:()=>()=>{},safeErrorSummary:()=>({code:'unavailable'})})({view:'standalone'});
-    await runtime.ready;await runtime.getConnection();await assert.rejects(runtime.logout(),{code:'local_cleanup_incomplete'});
+    await runtime.ready;await runtime.getConnection();const result=await runtime.logout();assert.equal(result.cleaned,false);assert.equal(await result.confirmation,true);
     assert.equal(runtime.getState().category,'local_cleanup_incomplete');assert.equal(logouts,1);
     await runtime.removeData();assert.equal(cleanups,2);assert.equal(logouts,1);assert.equal(runtime.getState().status,'not-configured');await runtime.close();
+});
+
+test('local-only recovery attempts deletion when remote owner is unavailable',async()=>{
+    let removed=0,disabled=0;
+    const remote={remote:true,async close(){throw Error('owner unavailable');}};
+    const session={onChange:()=>()=>{},isRemote:()=>true,isReady:()=>true,joinConnection:async()=>remote,closeCoordination(){}};
+    const saved={load:async()=>null,disableRestoration:async()=>{disabled++;},clearResourceData:async()=>{removed++;}};
+    const runtime=ResourceRuntime({session,preferences:()=>saved,connect:async()=>{},createAttemptId:()=>'',createDiagnostic:()=>()=>{},safeErrorSummary:()=>({code:'unavailable'})})({view:'standalone'});
+    await runtime.ready;await runtime.getConnection();await runtime.removeData();assert.equal(disabled,1);assert.equal(removed,1);await runtime.close();
+});
+
+test('disconnect starts local cleanup without waiting for remote provider and accepts a later acknowledgement',async()=>{
+    let resolveLogout,cleaned=false,closeRequested=false;
+    const remote={remote:true,logout(){return new Promise(resolve=>{resolveLogout=resolve;});},async close(){closeRequested=true;}};
+    const session={onChange:()=>()=>{},isRemote:()=>true,isReady:()=>true,joinConnection:async()=>remote,closeCoordination(){}};
+    const saved={load:async()=>null,disableRestoration:async()=>{},clearResourceData:async()=>{cleaned=true;}};
+    const runtime=ResourceRuntime({session,preferences:()=>saved,connect:async()=>{},createAttemptId:()=>'',createDiagnostic:()=>()=>{},safeErrorSummary:()=>({code:'unavailable'})})({view:'standalone'});
+    await runtime.ready;await runtime.getConnection();const result=await runtime.logout();assert.equal(cleaned,true);assert.equal(closeRequested,true);assert.equal(result.cleaned,true);
+    resolveLogout();assert.equal(await result.confirmation,true);await runtime.close();
 });

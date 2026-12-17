@@ -381,6 +381,11 @@ return async function createSetup({root, logger, runtime}) {
             const credentials=await runtime.loadCredentials();
             if (closed || generation !== restoreGeneration) return;
             reconnectButton.hidden=!credentials;
+            if(credentials || state.status==='failed') {
+                recovery.hidden=false;
+                recoveryDescription.textContent='If you cannot disconnect, you can remove local Telegram data. This does not confirm that Telegram ended the session; check Settings → Devices in Telegram.';
+                clearButton.textContent='Remove local Telegram data';
+            }
         }
         catch (error) {
             if (closed || generation !== restoreGeneration) return;
@@ -425,19 +430,28 @@ return async function createSetup({root, logger, runtime}) {
     };
     const onLogout = (/** @type {Event} */ event) => {
         event.preventDefault(); if (!connection || work || stopping || !logoutForm.reportValidity()) return;
-        if (!view?.confirm('This ends this Desk’s Telegram session and removes saved Telegram credentials and local Telegram data from this browser. Connecting again requires setup and Telegram authorization. Office and AI permissions stay unchanged.')) return;
+        if (!view?.confirm('This attempts to end this Desk’s Telegram session and removes saved Telegram credentials and local Telegram data from this browser. Connecting again requires setup and authorization. Office and AI permissions stay unchanged.')) return;
         logoutForm.hidden = true; status.textContent = 'Disconnecting Telegram…';
         work = (async () => {
-            try {cancelRetry(); await runtime.logout(); activeDiagnostic?.('setup: signed_out'); idle(); recovery.hidden=true; cleanupPending=false; status.textContent = 'Telegram disconnected and local Telegram data removed.';}
-            catch (error) {
+            try {
+                cancelRetry(); const outcome=await runtime.logout(); idle();
+                const generation=verificationGeneration;
+                cleanupPending=!outcome.cleaned;
+                recovery.hidden=outcome.cleaned;
+                recoveryDescription.textContent='Local Telegram data could not be fully removed. Close other Desk or Office tabs and retry.';
+                clearButton.textContent='Retry local cleanup';
+                status.textContent=outcome.cleaned ? 'Local Telegram data was removed. Local shutdown was requested; another Desk view may still be active. Telegram session termination is not confirmed; check Settings → Devices in Telegram.' : 'Local shutdown was requested, but another Desk view may still be active. Telegram session termination is not confirmed; check Settings → Devices in Telegram. Local cleanup is incomplete; close other Desk views and retry.';
+                void outcome.confirmation.then(confirmed=>{
+                    if(!confirmed || closed || generation!==verificationGeneration)return;
+                    status.textContent=outcome.cleaned ? 'Telegram disconnected and local Telegram data removed.' : 'Telegram ended the session, but local cleanup is incomplete.';
+                });
+            } catch (error) {
                 const summary = safeErrorSummary(error);
                 startup('setup: logout_failed', {category: summary.code, errorClass: summary.errorClass}, 'error');
-                cleanupPending = summary.code === 'local_cleanup_incomplete';
-                if (session.isReady?.() === false) {idle();} else logoutForm.hidden = false;
-                recovery.hidden = false;
-                recoveryDescription.textContent = cleanupPending ? 'Telegram ended the session, but local data could not be removed.' : 'You can remove local Telegram data, but this does not confirm that Telegram ended the session. Check Settings → Devices in Telegram.';
-                clearButton.textContent = cleanupPending ? 'Retry local cleanup' : 'Remove local Telegram data';
-                status.textContent = cleanupPending ? 'Telegram session ended, but local cleanup is incomplete.' : 'Telegram disconnection could not be confirmed. Retry or check Settings → Devices in Telegram.';
+                idle(); cleanupPending=true; recovery.hidden=false;
+                recoveryDescription.textContent='Local cleanup could not be completed. Close other Desk or Office tabs and retry.';
+                clearButton.textContent='Retry local cleanup';
+                status.textContent='Telegram disconnection could not be confirmed and local cleanup is incomplete. Check Settings → Devices in Telegram.';
             }
             finally {work = null;}
         })();

@@ -97,3 +97,9 @@ test('verification preserves safe provider category and stages across remote own
     try {await view.discoverOwner();const stages=[];await assert.rejects(view.verifySession('attempt',stage=>stages.push(stage)),{code:'verification_rpc_rejected'});assert.deepEqual(stages,['provider_request']);}
     finally {owner.closeCoordination();view.closeCoordination();}
 });
+
+test('disconnect suspension immediately blocks local Resource access until explicit resume',async()=>{
+    const session=createSession();session.attach(client());assert.equal(session.isReady(),true);
+    session.suspend();assert.equal(session.isReady(),false);await assert.rejects(session.readIdentity(),{code:'unavailable'});
+    session.resume();assert.equal(session.isReady(),true);assert.equal((await session.readIdentity()).name,'Ada');session.detach();
+});
