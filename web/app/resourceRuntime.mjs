@@ -143,8 +143,9 @@ export default function ResourceRuntime({session,connect,preferences,createAttem
             async logout() {
                 await ready;
                 const current=connection??(session.isRemote?.()?await session.joinConnection():null);
+                if(!current)throw Object.assign(Error('Telegram session unavailable.'),{code:'unavailable'});
+                await current.logout();
                 await saved.clear();
-                if(current)await current.logout();
                 connection=null;
                 setStatus('not-configured');
             },

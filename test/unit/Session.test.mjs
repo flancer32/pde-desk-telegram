@@ -61,3 +61,31 @@ test('a delegated Telegram effect keeps an uncertain owner result unknown',async
         await assert.rejects(peerView.sendText('group:12','hello'),{code:'unknown_outcome'});
     } finally {owner.closeCoordination();peerView.closeCoordination();}
 });
+
+test('live verification requests current session only from the existing local or remote owner',async()=>{
+    const channelName=`telegram-test-${crypto.randomUUID()}`,options={channelName,channelFactory:name=>new TestChannel(name)},owner=createSession(options),view=createSession(options);
+    const telegram=client();let calls=0;
+    telegram.call=async request=>{calls++;assert.deepEqual(request,{_:'account.getAuthorizations'});return {authorizations:[
+        {current:false,hash:'other-secret',appName:'Other'},
+        {current:true,hash:'secret',appName:'Desk',appVersion:'1',deviceModel:'Browser',platform:'Web',systemVersion:'OS',dateCreated:1,dateActive:2,ip:'127.0.0.1'}]};};
+    owner.attach(telegram);
+    try {
+        await view.discoverOwner();
+        for (const session of [owner,view]) {
+            const result=await session.verifySession();
+            assert.equal(result.appName,'Desk');assert.equal(result.ip,'127.0.0.1');assert.ok(result.verifiedAt);
+            assert.equal('hash' in result,false);assert.equal(JSON.stringify(result).includes('other-secret'),false);
+        }
+        assert.equal(calls,2);
+        telegram.call=async()=>{throw Error('offline');};
+        await assert.rejects(view.verifySession());
+    } finally {owner.closeCoordination();view.closeCoordination();}
+});
+
+test('a verification result arriving after the session is detached is rejected',async()=>{
+    const session=createSession(), telegram=client();let finish;
+    telegram.call=()=>new Promise(resolve=>{finish=resolve;});session.attach(telegram);
+    const checking=session.verifySession();session.detach();
+    finish({authorizations:[{current:true,appName:'Old session'}]});
+    await assert.rejects(checking,{code:'unavailable'});
+});

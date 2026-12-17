@@ -93,3 +93,14 @@ test('cancelling interactive authorization does not disable existing restoration
     assert.equal(saved,0);
     await runtime.close();
 });
+
+test('logout without an owner does not clear local data or claim success',async()=>{
+    let cleared=0;
+    const session={isRemote:()=>false,onChange(){return()=>{};},closeCoordination(){}};
+    const runtime=ResourceRuntime({session,connect:async()=>{},preferences:()=>({load:async()=>null,clear:async()=>{cleared++;}}),
+        createAttemptId:()=>crypto.randomUUID(),createDiagnostic:()=>()=>{},safeErrorSummary:()=>({code:'unavailable'})})({view:'standalone'});
+    await runtime.ready;
+    await assert.rejects(runtime.logout(),{code:'unavailable'});
+    assert.equal(cleared,0);
+    await runtime.close();
+});

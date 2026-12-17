@@ -42,12 +42,12 @@ export default class Session {
             });
         };
         const allowedMethods=new Set(['readIdentity','readPeer','findPeers','readDialogs','readMessages','readMessagesById','searchMessages',
-            'sendText','editMessage','forwardMessages','markRead']);
+            'sendText','editMessage','forwardMessages','markRead','verifySession']);
         const effectMethods=new Set(['sendText','editMessage','forwardMessages','markRead']);
         const calls={
             readIdentity:()=>this.readIdentity(),readPeer:args=>this.readPeer(...args),findPeers:args=>this.findPeers(...args),
             readDialogs:args=>this.readDialogs(...args),readMessages:args=>this.readMessages(...args),readMessagesById:args=>this.readMessagesById(...args),
-            searchMessages:args=>this.searchMessages(...args),sendText:args=>this.sendText(...args),editMessage:args=>this.editMessage(...args),
+            verifySession:()=>this.verifySession(),searchMessages:args=>this.searchMessages(...args),sendText:args=>this.sendText(...args),editMessage:args=>this.editMessage(...args),
             forwardMessages:args=>this.forwardMessages(...args),markRead:args=>this.markRead(...args),
         };
         if(channel)channel.addEventListener('message',async event=>{
@@ -149,6 +149,23 @@ export default class Session {
                 if (['not_executed','unavailable','unknown_outcome','provider_rejected'].includes(code)) throw failure(code);
                 throw failure('unknown_outcome');
             }
+        };
+        this.verifySession = async () => {
+            if (!client) {
+                const owner = remoteOwner;
+                const result = await requestRemote(owner,'telegram-session-call','verifySession',[]);
+                if (!owner || remoteOwner !== owner || remotePhase !== 'connected') throw failure('unavailable');
+                return result;
+            }
+            const started = revision;
+            const currentClient = /** @type {import('@mtcute/web').TelegramClient} */ (/** @type {unknown} */ (client));
+            const response = await currentClient.call({_: 'account.getAuthorizations'});
+            if (started !== revision || client !== currentClient) throw failure('unavailable');
+            const current = response.authorizations.filter(item => item.current);
+            if (current.length !== 1) throw failure('unavailable');
+            const item = current[0];
+            return {appName:item.appName,appVersion:item.appVersion,deviceModel:item.deviceModel,platform:item.platform,
+                systemVersion:item.systemVersion,dateCreated:item.dateCreated,dateActive:item.dateActive,ip:item.ip,verifiedAt:new Date().toISOString()};
         };
         this.readIdentity = () => client ? read(() => this.getMtcutePort().getIdentity()) : requestRemote(remoteOwner,'telegram-session-call','readIdentity',[]);
         this.readPeer = peerId => client ? read(async () => ({peer:await this.getMtcutePort().resolvePeer(peerId)}))
