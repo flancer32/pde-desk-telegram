@@ -16,7 +16,7 @@ export default function ResourceRuntime({session,connect,preferences,createAttem
         /** @type {Promise<any>|null} */ let connecting=null;
         /** @type {Promise<void>|null} */ let restoration=null;
         /** @type {AbortController|null} */ let restorationController=null;
-        let ownershipHandoffAttempted=false, disconnecting=false, allowJoin=false, markerEpoch=0;
+        let ownershipHandoffAttempted=false, disconnecting=false, allowJoin=false, markerEpoch=0, startupBypassed=false;
         const listeners=new Set();
         let joinToken=null;
         const state=()=>Object.freeze({status,available:status==='ready',
@@ -39,9 +39,10 @@ export default function ResourceRuntime({session,connect,preferences,createAttem
                     if(!config){allowJoin=!(await saved.isRestorationDisabled?.());setStatus('not-configured');diagnostic('resource: restoration_skipped',{category:'unavailable'});if(allowJoin&&session.isRemote?.())queueMicrotask(joinRemote);return;}
                     allowJoin=true;
                     diagnostic('resource: restoration_attempt',{mode:'session_restore'});
-                    connection=await connect({session,config,ui:{status(){},connected(){}},silent:true,signal:restoreController.signal,attempt:createAttemptId(),
+                    const candidate=await connect({session,config,ui:{status(){},connected(){}},silent:true,signal:restoreController.signal,attempt:createAttemptId(),
                         diagnostic:createDiagnostic(createAttemptId(),undefined,logger?.forSource?.('Pde_Desk_Telegram_Resource_Runtime'))});
-                    if(status==='closed'||epoch!==markerEpoch) {if(!connection.remote) await connection.close();connection=null;return;}
+                    if(status==='closed'||epoch!==markerEpoch) {if(!candidate.remote) await candidate.close();return;}
+                    connection=candidate;
                     setStatus('ready');
                     diagnostic(connection.remote?'resource: joined':'resource: ready',{phase:connection.remote?'shared_resource_owner':'session_finalization'});
                 } catch(error) {
@@ -129,8 +130,7 @@ export default function ResourceRuntime({session,connect,preferences,createAttem
             async loadCredentials(){await ready;return saved.loadCredentials();},
             /** @param {{config:any,ui:any,signal?:AbortSignal,attempt?:string,logger?:any,diagnostic?:any}} options */
             async connectInteractive({config,ui,signal,attempt=createAttemptId(),logger:actionLogger=logger,diagnostic:providedDiagnostic}) {
-                await ready;
-                if(restoration)await restoration;
+                if(!startupBypassed) {await ready;if(restoration)await restoration;}
                 if(status==='closed')throw Object.assign(Error('Telegram Resource is closed.'),{code:'unavailable'});
                 if(connection&&session.isReady&&!session.isReady()){
                     connection=null;
@@ -174,7 +174,7 @@ export default function ResourceRuntime({session,connect,preferences,createAttem
                 setStatus('not-configured');
             },
             async logout() {
-                disconnecting=true; allowJoin=false; restorationController?.abort(); activeController?.abort(); session.suspend?.();
+                startupBypassed=true; disconnecting=true; allowJoin=false; restorationController?.abort(); activeController?.abort(); session.suspend?.();
                 let cleaned=false, durableStop=true;
                 try {saved.markDisconnected?.();} catch {durableStop=false;diagnostic('resource: stop_marker_failed',{category:'unavailable'},'error');}
                 const current=connection; connection=null;
@@ -197,7 +197,7 @@ export default function ResourceRuntime({session,connect,preferences,createAttem
                 } finally {disconnecting=false;}
             },
             async removeData() {
-                disconnecting=true; allowJoin=false; restorationController?.abort(); activeController?.abort(); session.suspend?.();
+                startupBypassed=true; disconnecting=true; allowJoin=false; restorationController?.abort(); activeController?.abort(); session.suspend?.();
                 let durableStop=true;try {saved.markDisconnected?.();} catch {durableStop=false;}
                 markerEpoch++;
                 try {

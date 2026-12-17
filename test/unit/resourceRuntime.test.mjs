@@ -212,3 +212,13 @@ test('emergency cleanup invalidates a stalled interactive connection before it c
     await runtime.ready;const pending=runtime.connectInteractive({config:{apiId:1,apiHash:'a'.repeat(32)},ui:{}});await new Promise(resolve=>setTimeout(resolve,0));
     await runtime.removeData();release();await assert.rejects(pending,{code:'cancelled'});assert.equal(savedCount,0);assert.equal(closed,1);assert.equal(runtime.getState().status,'not-configured');await runtime.close();
 });
+
+test('explicit reconnect can proceed after cleanup even if earlier restoration never finished',async()=>{
+    let release,lateClosed=0,connects=0;
+    const session={onChange:()=>()=>{},isReady:()=>true,isRemote:()=>false,suspend(){},resume(){},closeCoordination(){}};
+    const saved={isDisconnected:()=>false,load:async()=>({apiId:1,apiHash:'a'.repeat(32)}),clearDisconnectMarker(){},markDisconnected(){},disableRestoration:async()=>{},clearResourceData:async()=>{},save:async()=>{}};
+    const live={remote:false,close:async()=>{}};
+    const runtime=ResourceRuntime({session,preferences:()=>saved,connect:({silent})=>{connects++;return silent?new Promise(resolve=>{release=()=>resolve({remote:false,close:async()=>{lateClosed++;}});}):Promise.resolve(live);},createAttemptId:()=>'',createDiagnostic:()=>()=>{},safeErrorSummary:()=>({code:'unavailable'})})({view:'standalone'});
+    await new Promise(resolve=>setTimeout(resolve,0));await runtime.removeData();assert.equal(await runtime.connectInteractive({config:{apiId:1,apiHash:'a'.repeat(32)},ui:{}}),live);
+    release();await runtime.ready;assert.equal(await runtime.getConnection(),live);assert.equal(lateClosed,1);assert.equal(connects,2);await runtime.close();
+});

@@ -164,3 +164,19 @@ test('local cleanup remains available while startup is stalled',async()=>{
     elements.get('[data-tg-clear]').listeners.click();await new Promise(resolve=>setTimeout(resolve,0));assert.equal(cleanups,1);
     release();const mounted=await pending;await mounted.close();
 });
+
+test('local cleanup remains available during a stalled interactive connection',async()=>{
+    const elements=new Map();let release,cleanups=0;
+    const root={ownerDocument:{defaultView:{addEventListener(){},removeEventListener(){},confirm(){return true;}},createElement:()=>node()},querySelector(selector){if(!elements.has(selector)){const element=node();element.listeners={};element.addEventListener=(type,fn)=>{element.listeners[type]=fn;};elements.set(selector,element);}return elements.get(selector);},replaceChildren(){}};
+    const runtime={ready:Promise.resolve(),getState:()=>({status:'not-configured'}),loadCredentials:async()=>null,onChange:()=>()=>{},connectInteractive:()=>new Promise(resolve=>{release=resolve;}),removeData:async()=>{cleanups++;}};
+    const session={onChange:()=>()=>{}};
+    const create=Setup({session,countdownSeconds:()=>0,deliveryDescription:()=>'',resendAvailability:()=>false,createAttemptId:()=>'',createDiagnostic:()=>()=>{},safeCspDirective:x=>x,safeCspResource:x=>x,safeErrorSummary:()=>({}),qrCodeProvider:{resolve:async()=>null}});
+    const mounted=await create({root,runtime});const original=globalThis.FormData;
+    try {
+        globalThis.FormData=class {get(key){return key==='apiId'?'1':'a'.repeat(32);}};
+        elements.get('[data-tg-config]').listeners.submit({preventDefault(){}});
+        assert.equal(elements.get('[data-tg-recovery]').hidden,false);
+        elements.get('[data-tg-clear]').listeners.click();await new Promise(resolve=>setTimeout(resolve,0));assert.equal(cleanups,1);
+        release({close:async()=>{},logout:async()=>{}});await new Promise(resolve=>setTimeout(resolve,0));
+    } finally {globalThis.FormData=original;await mounted.close();}
+});

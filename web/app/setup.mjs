@@ -336,6 +336,7 @@ return async function createSetup({root, logger, runtime}) {
         activeDiagnostic = diagnose;
         diagnose('connect: started', {mode: restoring ? 'session_restore' : 'interactive'});
         clear(); configForm.hidden = true; feedback.textContent = ''; controller = new AbortController();
+        recovery.hidden=false; recoveryDescription.textContent='If connecting takes too long, you can remove local Telegram data. This does not confirm that Telegram ended the session; check Settings → Devices in Telegram.';
         cancelButton.hidden = false;
         work = (async () => {
             try {
@@ -344,7 +345,7 @@ return async function createSetup({root, logger, runtime}) {
                 const connected = connection;
                 if (!connected) throw Error('Telegram connection is unavailable.');
                 diagnose('setup: connection_ready');
-                status.textContent = '';
+                recovery.hidden=true; status.textContent = '';
                 cancelButton.hidden = true;
                 logoutForm.hidden = false;
                 beginEpisode();
@@ -463,7 +464,7 @@ return async function createSetup({root, logger, runtime}) {
         recoveryDescription.textContent='If connection is taking too long, you can remove local Telegram data. This does not confirm that Telegram ended the session; check Settings → Devices in Telegram.';
     }
     const onClear = () => {
-        if (closed||stopping||work) return;
+        if (closed||stopping||(work&&!controller)) return;
         if (!cleanupPending && !view?.confirm('Remove local Telegram data from this browser? This does not confirm that Telegram ended the session.')) return;
         stopping=true; clearButton.disabled=true; restoreGeneration++;
         void (async()=>{
@@ -478,7 +479,7 @@ return async function createSetup({root, logger, runtime}) {
                 startup('setup: data_removal_failed', {category: summary.code, errorClass: summary.errorClass}, 'error');
                 status.textContent='Telegram data removal could not be confirmed. Check browser storage and try again.';
                 clearButton.disabled=false;
-            } finally {stopping=false;}
+            } finally {stopping=false;clearButton.disabled=false;}
         })();
     };
     /** @param {{ready:boolean;owner:boolean}} state */
