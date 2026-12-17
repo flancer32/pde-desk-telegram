@@ -119,7 +119,12 @@ return async function connect({session, config, ui, locks = globalThis.navigator
                 if (closing || !client || !attached) throw failure();
                 closing = true;
                 session.detach({deferRelease: true}); attached = false;
-                try {await Promise.race([client.logOut(), cancelled]);} catch {throw failure('execution_failed');}
+                try {await Promise.race([client.logOut(), cancelled]);}
+                catch(error) {
+                    const value=/** @type {{code?:unknown,text?:unknown}} */ (error);
+                    if (value?.code !== 401 || !['AUTH_KEY_UNREGISTERED','SESSION_REVOKED'].includes(String(value?.text))) throw failure('execution_failed');
+                    log('disconnect: already_invalid');
+                }
                 finally {await close();}
             };
             session.setRemoteActions?.({close,logout});

@@ -1,7 +1,7 @@
 // @ts-check
 
 const SAFE_CODES = new Set([
-    'unavailable', 'execution_failed', 'verification_rpc_rejected', 'verification_transport', 'verification_timeout',
+    'unavailable', 'execution_failed', 'local_cleanup_incomplete', 'verification_rpc_rejected', 'verification_transport', 'verification_timeout',
     'verification_owner_unavailable', 'verification_unsupported', 'verification_current_missing', 'verification_current_ambiguous', 'verification_unknown',
     'cancelled', 'lock_unavailable', 'session_already_attached', 'invalid_credentials', 'browser_api_unavailable',
     'module_import_failed', 'client_construction_failed', 'authorization_failed', 'telegram_api_id_invalid',

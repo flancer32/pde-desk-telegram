@@ -80,9 +80,9 @@ return async function createSetup({root, logger, runtime}) {
         <button type="button" data-tg-cancel hidden>Cancel connection</button>
         <section data-tg-management><div data-tg-connection-controls hidden><h3>Manage connection</h3>
             <p>Disconnect Telegram to end this Desk’s Telegram session. AI permissions and past actions are unchanged.</p>
-            <form data-tg-logout hidden><label><input name="confirm" type="checkbox" required> I understand that connecting again may require Telegram authorization.</label><button class="danger">Disconnect Telegram</button></form>
+            <form data-tg-logout hidden><button class="danger">Disconnect Telegram</button></form>
         </div>
-        <details><summary>Remove Telegram data from this browser</summary><p>This removes saved application credentials and the local Telegram session and chat cache. It does not confirm revocation by Telegram. The action cannot be undone.</p><button type="button" data-tg-clear>Remove local Telegram data</button></details>
+        <div data-tg-recovery hidden><p data-tg-recovery-description></p><button type="button" data-tg-clear>Remove local Telegram data</button></div>
         </section>
         <section data-tg-ai class="telegram-card" hidden><h3>AI access</h3><p><a href="/pde/access">Manage AI access</a> · <a href="/pde/activity">Activity</a></p></section>
     </section>`;
@@ -111,6 +111,9 @@ return async function createSetup({root, logger, runtime}) {
     const feedback = /** @type {HTMLElement} */ (root.querySelector('[data-tg-feedback]'));
     const identity = /** @type {HTMLElement} */ (root.querySelector('[data-tg-identity]'));
     const cancelButton = /** @type {HTMLButtonElement} */ (root.querySelector('[data-tg-cancel]'));
+    const recovery = /** @type {HTMLElement} */ (root.querySelector('[data-tg-recovery]'));
+    const recoveryDescription = /** @type {HTMLElement} */ (root.querySelector('[data-tg-recovery-description]'));
+    let cleanupPending = false;
     const clearButton = /** @type {HTMLButtonElement} */ (root.querySelector('[data-tg-clear]'));
     const reconnectButton = /** @type {HTMLButtonElement} */ (root.querySelector('[data-tg-reconnect]'));
     const resendButton = /** @type {HTMLButtonElement} */ (root.querySelector('[data-tg-resend]'));
@@ -422,32 +425,33 @@ return async function createSetup({root, logger, runtime}) {
     };
     const onLogout = (/** @type {Event} */ event) => {
         event.preventDefault(); if (!connection || work || stopping || !logoutForm.reportValidity()) return;
-        if (!view?.confirm('This ends this Desk’s Telegram session. Connecting again may require Telegram authorization. AI permissions and past actions are unchanged.')) return;
+        if (!view?.confirm('This ends this Desk’s Telegram session and removes saved Telegram credentials and local Telegram data from this browser. Connecting again requires setup and Telegram authorization. Office and AI permissions stay unchanged.')) return;
         logoutForm.hidden = true; status.textContent = 'Disconnecting Telegram…';
         work = (async () => {
-            try {cancelRetry(); await runtime.logout(); activeDiagnostic?.('setup: signed_out'); idle(); status.textContent = 'Telegram disconnected.';}
+            try {cancelRetry(); await runtime.logout(); activeDiagnostic?.('setup: signed_out'); idle(); recovery.hidden=true; cleanupPending=false; status.textContent = 'Telegram disconnected and local Telegram data removed.';}
             catch (error) {
                 const summary = safeErrorSummary(error);
                 startup('setup: logout_failed', {category: summary.code, errorClass: summary.errorClass}, 'error');
-                if (session.isReady?.() === false) {
-                    idle();
-                    try {reconnectButton.hidden = !(await runtime.loadCredentials());} catch {reconnectButton.hidden = true;}
-                } else logoutForm.hidden = false;
-                status.textContent = 'Telegram disconnection could not be confirmed. Retry or check Settings → Devices in Telegram.';
+                cleanupPending = summary.code === 'local_cleanup_incomplete';
+                if (session.isReady?.() === false) {idle();} else logoutForm.hidden = false;
+                recovery.hidden = false;
+                recoveryDescription.textContent = cleanupPending ? 'Telegram ended the session, but local data could not be removed.' : 'You can remove local Telegram data, but this does not confirm that Telegram ended the session. Check Settings → Devices in Telegram.';
+                clearButton.textContent = cleanupPending ? 'Retry local cleanup' : 'Remove local Telegram data';
+                status.textContent = cleanupPending ? 'Telegram session ended, but local cleanup is incomplete.' : 'Telegram disconnection could not be confirmed. Retry or check Settings → Devices in Telegram.';
             }
             finally {work = null;}
         })();
     };
     const onClear = () => {
         if (closed||stopping||work) return;
-        if (!view?.confirm('Remove Telegram credentials, authorization, and cached chat data from this browser?')) return;
+        if (!cleanupPending && !view?.confirm('Remove local Telegram data from this browser? This does not confirm that Telegram ended the session.')) return;
         stopping=true; clearButton.disabled=true;
         void (async()=>{
             try {
                 if (!connection) cancelled();
                 await work;
-                await stop();
                 await runtime.removeData();
+                idle(); recovery.hidden=true; cleanupPending=false;
                 activeDiagnostic?.('setup: resource_data_removed');
                 status.textContent='Telegram data was removed from this browser.';
             } catch (error) {

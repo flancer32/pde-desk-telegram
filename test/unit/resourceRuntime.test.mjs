@@ -66,13 +66,14 @@ test('explicit Resource actions delegate close and logout to a joined remote own
     await logoutRuntime.ready;
     await logoutRuntime.logout();
     assert.equal(logouts,1);
-    assert.equal(cleared,1);
+    assert.equal(cleared,0);
+    assert.equal(removed,1);
 
     const removeRuntime=make();
     await removeRuntime.ready;
     await removeRuntime.removeData();
     assert.equal(closes,2);
-    assert.equal(removed,1);
+    assert.equal(removed,2);
 });
 
 test('cancelling interactive authorization does not disable existing restoration intent',async()=>{
@@ -97,7 +98,7 @@ test('cancelling interactive authorization does not disable existing restoration
 test('logout without an owner does not clear local data or claim success',async()=>{
     let cleared=0;
     const session={isRemote:()=>false,onChange(){return()=>{};},closeCoordination(){}};
-    const runtime=ResourceRuntime({session,connect:async()=>{},preferences:()=>({load:async()=>null,clear:async()=>{cleared++;}}),
+    const runtime=ResourceRuntime({session,connect:async()=>{},preferences:()=>({load:async()=>null,disableRestoration:async()=>{},clear:async()=>{cleared++;}}),
         createAttemptId:()=>crypto.randomUUID(),createDiagnostic:()=>()=>{},safeErrorSummary:()=>({code:'unavailable'})})({view:'standalone'});
     await runtime.ready;
     await assert.rejects(runtime.logout(),{code:'unavailable'});
@@ -121,8 +122,20 @@ test('confirmed disconnect clears saved intent and explicit connect saves it aga
     const config={apiId:1,apiHash:'a'.repeat(32)};let savedConfig=config,restore=true,logouts=0,connects=0;
     const connection={remote:false,close:async()=>{},async logout(){logouts++;}};
     const session={onChange:()=>()=>{},isReady:()=>true,isRemote:()=>false,closeCoordination(){}};
-    const saved={async load(){return restore?savedConfig:null;},async disableRestoration(){restore=false;},async clear(){savedConfig=null;restore=false;},async save(value){savedConfig=value;restore=true;}};
+    const saved={async load(){return restore?savedConfig:null;},async disableRestoration(){restore=false;},async clearResourceData(){savedConfig=null;restore=false;},async save(value){savedConfig=value;restore=true;}};
     const runtime=ResourceRuntime({session,preferences:()=>saved,connect:async()=>{connects++;return connection;},createAttemptId:()=>'',createDiagnostic:()=>()=>{},safeErrorSummary:()=>({code:'unavailable'})})({view:'standalone'});
     await runtime.ready;assert.equal(runtime.getState().status,'ready');await runtime.logout();assert.equal(logouts,1);assert.equal(runtime.getState().status,'not-configured');assert.equal(savedConfig,null);assert.equal(restore,false);
     await runtime.connectInteractive({config,ui:{}});assert.equal(connects,2);assert.equal(restore,true);assert.equal(runtime.getState().status,'ready');await runtime.close();
+});
+
+
+test('provider-confirmed logout reports cleanup failure and retries cleanup without another logout',async()=>{
+    let logouts=0,cleanups=0,active=true;
+    const connection={remote:true,async logout(){logouts++;active=false;},async close(){}};
+    const session={onChange:()=>()=>{},isReady:()=>active,isRemote:()=>active,joinConnection:async()=>connection,closeCoordination(){}};
+    const saved={load:async()=>null,disableRestoration:async()=>{},async clearResourceData(){cleanups++;if(cleanups===1)throw Error('blocked');}};
+    const runtime=ResourceRuntime({session,preferences:()=>saved,connect:async()=>{},createAttemptId:()=>'',createDiagnostic:()=>()=>{},safeErrorSummary:()=>({code:'unavailable'})})({view:'standalone'});
+    await runtime.ready;await runtime.getConnection();await assert.rejects(runtime.logout(),{code:'local_cleanup_incomplete'});
+    assert.equal(runtime.getState().category,'local_cleanup_incomplete');assert.equal(logouts,1);
+    await runtime.removeData();assert.equal(cleanups,2);assert.equal(logouts,1);assert.equal(runtime.getState().status,'not-configured');await runtime.close();
 });

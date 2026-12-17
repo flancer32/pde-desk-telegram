@@ -193,3 +193,9 @@ test('aborting a stalled logout completes local teardown without claiming remote
     await assert.rejects(logout, {code: 'execution_failed'});
     await connection.close(); assert.equal(f.owned(), false);
 });
+
+test('provider-confirmed invalid authorization permits local teardown',async()=>{
+    const f=fixture();f.client.logOut=async()=>{f.actions.push('logout');throw {code:401,text:'AUTH_KEY_UNREGISTERED'};};
+    const connection=await connect(f.options);await connection.logout();
+    assert.deepEqual(f.actions.slice(-4),['detach','logout','destroy','unlock']);
+});
