@@ -19,13 +19,11 @@ Connecting Telegram alone does not authorize AI. Access applies across chats ava
 
 ## Connecting Telegram and Office — `/help/connect`
 
-Before connecting, understand that Telegram Desk is a full third-party Telegram client session, not a bot. It can access chats available to your account. AI operation permissions do not limit the underlying Telegram client, and there is no per-chat restriction. Connecting Telegram does not authorize AI. PDE does not give Telegram credentials to AI, but AI can receive permitted operation results. Your browser and JavaScript delivered by this site's origin can access the credentials and session; local storage does not protect them from compromised browser or site code. Open source does not prove which code this site serves.
+Telegram Desk is a third-party user client. Its session is stored in this browser; trust your browser and the code served by this site. Connecting Telegram does not authorize AI. You can independently revoke the session in the official Telegram app under Settings → Devices. Read [Telegram access: risks and control](/help/security) before connecting.
 
 To get your application credentials, sign in at the official [Telegram application portal](https://my.telegram.org/), open **API development tools**, and complete the application form. Copy your API ID and API hash to [Telegram settings](/account). See Telegram's [application instructions](https://core.telegram.org/api/obtaining_api_id). Keep the hash, login codes, two-step verification password and session private. Choose QR login and scan the code using Telegram, or choose phone login and follow the delivery method Telegram reports. Complete two-step verification when prompted. A code request does not confirm delivery.
 
-After connecting, check the account identity and choose **Check Telegram session**. A successful fresh check shows when Telegram responded and current-session details, when available. Compare these with **Settings → Devices** in an official Telegram app. To revoke access independently, terminate the matching session there. Return to Desk and check again: a failed check means access is unverified, not necessarily that revocation was confirmed. Reconnect if needed.
-
-**Close connection** stops this connection and automatic restoration, while preserving saved session data; it does not log out. **Log out** requests Telegram to revoke the session; success requires Telegram's acknowledgment. If no connection is available or the outcome is uncertain, check Devices in Telegram. **Remove local Telegram data** deletes this browser context's credentials, session and cache; it does not confirm that Telegram revoked the session. These actions do not alter AI permissions.
+After connecting, check your account identity and use **Check Telegram session**. See [Telegram access: risks and control](/help/security) for verification, independent revocation and the effects of each account action.
 
 The first Telegram authorization requires your interaction. With a previously authorized session and restoration enabled, the Telegram Resource can restore when Office starts in the same browser storage context. The standalone Telegram Desk page does not need to remain open while Office uses Telegram. Closing that page is different from explicitly closing the connection or logging out. A saved session alone does not prove that Telegram is ready.
 
@@ -53,3 +51,33 @@ A saved change governs new invocation admissions immediately; work already admit
 For technical details, use scoped Telegram diagnostics on the Telegram page and common PDE diagnostics in Connections or Activity. Do not share login codes, passwords, API hashes or session material. [Getting started](/help/getting-started) · [Managing AI access](/help/ai-access)
 
 When Office opens Access for a Desk, it selects the Office locally in a separate tab. If that selection is invalid or unknown, check the intended Desk attachment; it does not grant access or silently select all Offices. Closing this tab does not itself close the Office's Desk execution channel.
+
+
+## Telegram access: risks and control — `/help/security`
+
+Telegram Desk connects as a third-party user client, not a bot. Its Telegram session can access chats available to your account, subject to Telegram's restrictions. Desk supports its listed text operations; access is account-wide and there is no per-chat filter. Connecting Telegram does not authorize AI.
+
+### What you trust
+
+Your application credentials and Telegram session are stored in the browser's effective storage context. JavaScript served by this site and other scripts able to run in that context can access them. Browser storage does not protect them from compromised browser code or malicious code served by the site. Open source does not prove which code is deployed. Keep your API hash, login codes, two-step verification password and session private. Telegram explains [how to obtain application credentials](https://core.telegram.org/api/obtaining_api_id).
+
+### AI access is separate
+
+PDE does not give Telegram credentials to AI. After separate authorization, an AI can receive permitted operation results and perform allowed actions. Operation permissions restrict PDE requests; they do not restrict the underlying Telegram client or individual chats. Review [AI access](/pde/access) and the [PDE access guide](https://pde.network/docs/ai-access). A new attachment initially selects all eleven supported operations; saved Consumer policies are managed separately.
+
+### Check and identify your session
+
+On [Telegram account](/account), check the connected identity and choose **Check Telegram session**. A successful check is a fresh Telegram response at the displayed time, not a guarantee of later access. Compare the available app, device, platform, creation and activity times and Telegram-observed IP with the session shown in your official Telegram app. Details can differ or be unavailable; if you cannot identify a session confidently, investigate before terminating it.
+
+### Revoke independently
+
+1. Open an official Telegram app on another device and go to **Settings → Devices** (the wording can vary by app).
+2. Compare the active sessions with the Desk's current-session details and select the matching session.
+3. Terminate that session in Telegram. Telegram's [Devices screen](https://translations.telegram.org/screenshots/7593) illustrates the official session controls.
+4. Return to Desk and check the session again. A failed check means access is unverified; it does not by itself prove revocation. Check Telegram's Devices list for the session's status. Reconnect in Desk if you want to use it again.
+
+### Understand the controls
+
+**Close connection** stops this connection and automatic restoration while retaining local session data; it does not revoke the Telegram session. **Log out of Telegram** requests revocation; Desk reports success only after Telegram acknowledges it. If the result is uncertain, check Devices in Telegram. **Remove local Telegram data** deletes the credentials, local session and cache in this browser context; it does not establish remote revocation. These controls do not change AI access permissions.
+
+Revocation cannot retrieve information already disclosed to AI or others, undo actions already performed, or guarantee that work already admitted has stopped. Manage AI access separately and check Telegram for effects whose outcome is uncertain. [Connecting Telegram](/help/connect) · [Managing AI access](/help/ai-access) · [PDE trust guide](https://pde.network/docs/trust)
