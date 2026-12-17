@@ -23,7 +23,7 @@ Telegram Desk is a third-party user client. Its session is stored in this browse
 
 To get your application credentials, sign in at the official [Telegram application portal](https://my.telegram.org/), open **API development tools**, and complete the application form. Copy your API ID and API hash to [Telegram settings](/account). See Telegram's [application instructions](https://core.telegram.org/api/obtaining_api_id). Keep the hash, login codes, two-step verification password and session private. Choose QR login and scan the code using Telegram, or choose phone login and follow the delivery method Telegram reports. Complete two-step verification when prompted. A code request does not confirm delivery.
 
-After connecting, check your account identity and use **Check Telegram session**. See [Telegram access: risks and control](/help/security) for verification, independent revocation and the effects of each account action.
+After connecting, check your account identity. Desk checks the session automatically; you can refresh the result or retry a failed check. See [Telegram access: risks and control](/help/security) for verification, independent revocation and the effects of each account action.
 
 The first Telegram authorization requires your interaction. With a previously authorized session and restoration enabled, the Telegram Resource can restore when Office starts in the same browser storage context. The standalone Telegram Desk page does not need to remain open while Office uses Telegram. Closing that page is different from explicitly closing the connection or logging out. A saved session alone does not prove that Telegram is ready.
 
@@ -61,10 +61,10 @@ Telegram Desk connects to your account as another Telegram app, not as a bot. It
 
 ### How do I find and end the session?
 
-1. On [Telegram account](/account), check the account name and choose **Check Telegram session**. A successful check means Telegram responded at the time shown. It does not promise future access.
+1. On [Telegram account](/account), check the account name and wait for the automatic session check. Use refresh to check again or retry if the check fails. A successful check means Telegram responded at the time shown. It does not promise future access.
 2. In an official Telegram app, open **Settings → Devices**. Compare the app, device, creation time, last activity and IP address shown there with the details in Desk. An IP address is the network address Telegram saw. Some details may differ or be unavailable. If you are unsure which session matches, investigate before ending it.
 3. Select the matching session and end it. Telegram's [Devices screen](https://translations.telegram.org/screenshots/7593) shows its session controls.
-4. Return to Desk and check again. A failed check means Desk could not verify access; it does not by itself prove the session ended. Check Devices in Telegram. You can reconnect later.
+4. Return to Desk and refresh the session check. A failed check means Desk could not verify access; it does not by itself prove the session ended. Check Devices in Telegram. You can reconnect later.
 
 ### What do I need to trust?
 
