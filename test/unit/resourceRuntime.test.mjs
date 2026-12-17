@@ -104,3 +104,25 @@ test('logout without an owner does not clear local data or claim success',async(
     assert.equal(cleared,0);
     await runtime.close();
 });
+
+test('disconnect preserves data on uncertain remote logout and requires explicit reconnect',async()=>{
+    const config={apiId:1,apiHash:'a'.repeat(32)}, counters={load:0,clear:0,disable:0,save:0,connect:0};let change,active=true;
+    const remote={remote:true,user:{id:5},async logout(){active=false;change({ready:false,owner:false,phase:'idle'});throw Error('timeout');},async close(){}};
+    const session={onChange(fn){change=fn;return()=>{};},isRemote:()=>active,isReady:()=>active,async joinConnection(){return remote;},closeCoordination(){}};
+    const saved={async load(){counters.load++;return null;},async loadCredentials(){return config;},async disableRestoration(){counters.disable++;},async clear(){counters.clear++;},async save(){counters.save++;}};
+    const runtime=ResourceRuntime({session,preferences:()=>saved,connect:async()=>{counters.connect++;return {remote:false,close:async()=>{},logout:async()=>{}};},createAttemptId:()=>'',createDiagnostic:()=>()=>{},safeErrorSummary:()=>({code:'unavailable'})})({view:'standalone'});
+    await runtime.ready;await runtime.getConnection();await assert.rejects(runtime.logout());
+    assert.deepEqual(counters,{load:1,clear:0,disable:1,save:0,connect:0});
+    await runtime.connectInteractive({config,ui:{}});assert.equal(counters.connect,1);assert.equal(counters.save,1);
+    await runtime.close();
+});
+
+test('confirmed disconnect clears saved intent and explicit connect saves it again',async()=>{
+    const config={apiId:1,apiHash:'a'.repeat(32)};let savedConfig=config,restore=true,logouts=0,connects=0;
+    const connection={remote:false,close:async()=>{},async logout(){logouts++;}};
+    const session={onChange:()=>()=>{},isReady:()=>true,isRemote:()=>false,closeCoordination(){}};
+    const saved={async load(){return restore?savedConfig:null;},async disableRestoration(){restore=false;},async clear(){savedConfig=null;restore=false;},async save(value){savedConfig=value;restore=true;}};
+    const runtime=ResourceRuntime({session,preferences:()=>saved,connect:async()=>{connects++;return connection;},createAttemptId:()=>'',createDiagnostic:()=>()=>{},safeErrorSummary:()=>({code:'unavailable'})})({view:'standalone'});
+    await runtime.ready;assert.equal(runtime.getState().status,'ready');await runtime.logout();assert.equal(logouts,1);assert.equal(runtime.getState().status,'not-configured');assert.equal(savedConfig,null);assert.equal(restore,false);
+    await runtime.connectInteractive({config,ui:{}});assert.equal(connects,2);assert.equal(restore,true);assert.equal(runtime.getState().status,'ready');await runtime.close();
+});

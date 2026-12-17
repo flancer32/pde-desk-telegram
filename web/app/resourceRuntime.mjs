@@ -15,7 +15,7 @@ export default function ResourceRuntime({session,connect,preferences,createAttem
         /** @type {AbortController|null} */ let activeController=null;
         /** @type {Promise<any>|null} */ let connecting=null;
         /** @type {Promise<void>|null} */ let restoration=null;
-        let ownershipHandoffAttempted=false;
+        let ownershipHandoffAttempted=false, disconnecting=false;
         const listeners=new Set();
         let joinToken=null;
         const state=()=>Object.freeze({status,available:status==='ready',
@@ -75,7 +75,7 @@ export default function ResourceRuntime({session,connect,preferences,createAttem
             });
         };
         const unsubscribe=session.onChange?.(sessionState=>{
-            if(status==='closed')return;
+            if(status==='closed'||disconnecting)return;
             if(sessionState.ready&&!connection&&session.isRemote?.()&&['not-configured','failed'].includes(status)){
                 joinRemote();
             } else if(!sessionState.ready&&connection?.remote){
@@ -125,7 +125,7 @@ export default function ResourceRuntime({session,connect,preferences,createAttem
                 connecting=(async()=>{
                     try {
                         connection=await connect({session,config,ui,signal:controller.signal,silent:false,attempt,diagnostic:actionDiagnostic});
-                        if(!connection.remote)await saved.save(config);
+                        await saved.save(config);
                         setStatus('ready');
                         return connection;
                     } finally {signal?.removeEventListener('abort',abort);if(activeController===controller)activeController=null;connecting=null;}
@@ -144,10 +144,18 @@ export default function ResourceRuntime({session,connect,preferences,createAttem
                 await ready;
                 const current=connection??(session.isRemote?.()?await session.joinConnection():null);
                 if(!current)throw Object.assign(Error('Telegram session unavailable.'),{code:'unavailable'});
-                await current.logout();
-                await saved.clear();
-                connection=null;
-                setStatus('not-configured');
+                disconnecting=true;
+                try {
+                    await saved.disableRestoration();
+                    await current.logout();
+                    await saved.clear();
+                    connection=null;
+                    setStatus('not-configured');
+                } catch(error) {
+                    if(!session.isReady?.())connection=null;
+                    setStatus('failed','unavailable');
+                    throw error;
+                } finally {disconnecting=false;}
             },
             async removeData() {
                 await ready;

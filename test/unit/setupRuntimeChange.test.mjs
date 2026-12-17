@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import Setup, {accountIdentity} from '../../web/app/setup.mjs';
+import Setup, {accountIdentity, formatTime} from '../../web/app/setup.mjs';
 
 function node() {
     return {hidden:false, open:false, value:'', textContent:'', innerHTML:'', dataset:{}, children:[],
@@ -27,9 +27,7 @@ test('Account controls follow Resource readiness changes after setup has mounted
         safeErrorSummary:()=>({code:'unavailable',errorClass:'Error'}),qrCodeProvider:{resolve:async()=>null}});
     const mounted=await create({root:/** @type {any} */ (root),runtime});
     assert.equal(elements.get('[data-tg-config]').hidden,false);
-    assert.equal(elements.get('[data-tg-close]').hidden,true);
     assert.equal(elements.get('[data-tg-logout]').hidden,true);
-    assert.equal(elements.get('[data-tg-actions]').hidden,true);
 
     state={status:'ready'};
     const emitReady=/** @type {((state:{status:string})=>void)|null} */ (runtimeListener);
@@ -39,9 +37,7 @@ test('Account controls follow Resource readiness changes after setup has mounted
 
     assert.equal(joined,1);
     assert.equal(elements.get('[data-tg-config]').hidden,true);
-    assert.equal(elements.get('[data-tg-close]').hidden,false);
     assert.equal(elements.get('[data-tg-logout]').hidden,false);
-    assert.equal(elements.get('[data-tg-actions]').hidden,false);
     await mounted.close();
     assert.equal(runtimeListener,null);
 });
@@ -73,9 +69,7 @@ test('closing Account invalidates a pending Resource identity restore', async()=
     resolveIdentity({id:42,name:'Ada',username:'ada'});
     await new Promise(resolve=>setTimeout(resolve,10));
 
-    assert.equal(elements.get('[data-tg-close]').hidden,true);
     assert.equal(elements.get('[data-tg-logout]').hidden,true);
-    assert.equal(elements.get('[data-tg-actions]').hidden,true);
     assert.equal(runtimeListener,null);
 });
 
@@ -139,4 +133,10 @@ test('interactive authorization checks only after the session owner is ready',as
     const mounted=await create({root,runtime});const original=globalThis.FormData;
     try {globalThis.FormData=class {get(key){return key==='apiId'?'1':'a'.repeat(32);}};elements.get('[data-tg-config]').listeners.submit({preventDefault(){}});await new Promise(resolve=>setTimeout(resolve,0));assert.equal(calls,1);}
     finally {globalThis.FormData=original;await mounted.close();}
+});
+
+
+test('provider and verification times use a consistent explicit UTC format',()=>{
+    assert.equal(formatTime('2026-01-02T03:04:05Z'),'2026/01/02 03:04:05 UTC');
+    assert.equal(formatTime(1767323045000),'2026/01/02 03:04:05 UTC');
 });

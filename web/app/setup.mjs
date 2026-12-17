@@ -17,6 +17,14 @@ export function accountIdentity(record) {
     return {name: name || 'Not available', username, id: match ? match[1] : 'Not available'};
 }
 
+/** Format provider timestamps consistently without changing their meaning. @param {string|number} value */
+export function formatTime(value) {
+    const date=new Date(value);
+    if (!Number.isFinite(date.getTime())) return 'Not available';
+    const pad=n=>String(n).padStart(2,'0');
+    return `${date.getUTCFullYear()}/${pad(date.getUTCMonth()+1)}/${pad(date.getUTCDate())} ${pad(date.getUTCHours())}:${pad(date.getUTCMinutes())}:${pad(date.getUTCSeconds())} UTC`;
+}
+
 /** @param {{session:any,countdownSeconds:any,deliveryDescription:any,resendAvailability:any,createAttemptId:()=>string,createDiagnostic:any,safeCspDirective:any,safeCspResource:any,safeErrorSummary:any,qrCodeProvider:{resolve:()=>Promise<any>}}} deps @returns {(options:{root:HTMLElement,logger?:any,runtime:any})=>Promise<{close:()=>Promise<void>}>} */
 export default function Setup({session, countdownSeconds, deliveryDescription, resendAvailability, createAttemptId, createDiagnostic, safeCspDirective, safeCspResource, safeErrorSummary, qrCodeProvider}) {
 return async function createSetup({root, logger, runtime}) {
@@ -76,12 +84,8 @@ return async function createSetup({root, logger, runtime}) {
         </section>
         <button type="button" data-tg-cancel hidden>Cancel connection</button>
         <section data-tg-management><div data-tg-connection-controls hidden><h3>Manage connection</h3>
-            <p>These actions do not change AI access.</p>
-            <p>Close the connection to stop automatic reconnection without ending the session in Telegram.</p><button type="button" data-tg-close hidden>Close connection</button>
-            <details data-tg-actions hidden><summary>Sign out of Telegram</summary><form data-tg-logout hidden>
-                <label><input name="confirm" type="checkbox" required> Revoke this browser's Telegram authorization. Other Desk and Gate relationships remain separate.</label>
-                <button class="danger">Log out of Telegram</button>
-            </form></details>
+            <p>Disconnect Telegram to end this Desk’s Telegram session. AI permissions and past actions are unchanged.</p>
+            <form data-tg-logout hidden><label><input name="confirm" type="checkbox" required> I understand that connecting again may require Telegram authorization.</label><button class="danger">Disconnect Telegram</button></form>
         </div>
         <details><summary>Remove Telegram data from this browser</summary><p>This removes saved application credentials and the local Telegram session and chat cache. It does not confirm revocation by Telegram. The action cannot be undone.</p><button type="button" data-tg-clear>Remove local Telegram data</button></details>
         </section>
@@ -112,7 +116,6 @@ return async function createSetup({root, logger, runtime}) {
     const feedback = /** @type {HTMLElement} */ (root.querySelector('[data-tg-feedback]'));
     const identity = /** @type {HTMLElement} */ (root.querySelector('[data-tg-identity]'));
     const cancelButton = /** @type {HTMLButtonElement} */ (root.querySelector('[data-tg-cancel]'));
-    const closeButton = /** @type {HTMLButtonElement} */ (root.querySelector('[data-tg-close]'));
     const clearButton = /** @type {HTMLButtonElement} */ (root.querySelector('[data-tg-clear]'));
     const reconnectButton = /** @type {HTMLButtonElement} */ (root.querySelector('[data-tg-reconnect]'));
     const resendButton = /** @type {HTMLButtonElement} */ (root.querySelector('[data-tg-resend]'));
@@ -161,11 +164,10 @@ return async function createSetup({root, logger, runtime}) {
     const setupHeading = /** @type {HTMLElement} */ (root.querySelector('h3'));
     const accountDetails = /** @type {HTMLDetailsElement} */ (root.querySelector('[data-tg-account]'));
     const accountSummary = /** @type {HTMLElement} */ (root.querySelector('[data-tg-account-summary]'));
-    const accountActions = /** @type {HTMLDetailsElement} */ (root.querySelector('[data-tg-actions]'));
     const idle = () => {
         connectedEpisode=false; autoQueued=false; invalidateVerification(); connectPanel.hidden = false; connectionControls.hidden = true; management.className = ''; aiSection.hidden = true; disclosure.hidden = false; controller = null; connection = null; clear(); configForm.hidden = false; reconnectButton.hidden = true;
-        setupHeading.hidden = false; stepTitle.hidden = true; stepTitle.textContent = 'Application credentials'; accountDetails.hidden = true; accountActions.hidden = true; accountActions.open = false;
-        logoutForm.hidden = true; closeButton.hidden = true; cancelButton.hidden = true; identity.hidden = true;
+        setupHeading.hidden = false; stepTitle.hidden = true; stepTitle.textContent = 'Application credentials'; accountDetails.hidden = true;
+        logoutForm.hidden = true; cancelButton.hidden = true; identity.hidden = true;
     };
     const ui = {
         /** @param {string} next @param {string} [initial] @param {AbortSignal} [signal] @returns {Promise<string>} */
@@ -336,7 +338,6 @@ return async function createSetup({root, logger, runtime}) {
         diagnose('connect: started', {mode: restoring ? 'session_restore' : 'interactive'});
         clear(); configForm.hidden = true; feedback.textContent = ''; controller = new AbortController();
         cancelButton.hidden = false;
-        closeButton.hidden = true;
         work = (async () => {
             try {
                 connection = await runtime.connectInteractive({config, ui, signal:controller?.signal, attempt, logger, diagnostic:diagnose});
@@ -345,8 +346,8 @@ return async function createSetup({root, logger, runtime}) {
                 if (!connected) throw Error('Telegram connection is unavailable.');
                 diagnose('setup: connection_ready');
                 status.textContent = '';
-                cancelButton.hidden = true; closeButton.hidden = false;
-                logoutForm.hidden = false; accountActions.hidden = false;
+                cancelButton.hidden = true;
+                logoutForm.hidden = false;
                 beginEpisode();
             } catch (error) {
                 const wasCancelled = controller?.signal.aborted;
@@ -373,8 +374,7 @@ return async function createSetup({root, logger, runtime}) {
                 if (closed || generation !== restoreGeneration) return;
                 ui.connected(user);
                 status.textContent = '';
-                closeButton.hidden = false;
-                logoutForm.hidden = false; accountActions.hidden = false;
+                logoutForm.hidden = false;
                 beginEpisode();
                 return;
             }
@@ -425,32 +425,20 @@ return async function createSetup({root, logger, runtime}) {
             } finally {stopping=false;}
         })();
     };
-    const onClose = () => {
-        if (stopping) return;
-        if (!connection || work || !view?.confirm('Close the Telegram connection in this browser? This disables automatic restoration but keeps the Telegram authorization and saved application credentials.')) return;
-        stopping = true; cancelRetry();
-        void (async () => {
-            try {
-                await work;
-                await stop('Automatic reconnect disabled. Telegram authorization remains stored locally until sign out or data removal.');
-                reconnectButton.hidden=!(await runtime.loadCredentials());
-            } catch (error) {
-                const summary = safeErrorSummary(error);
-                startup('setup: close_failed', {category: summary.code, errorClass: summary.errorClass}, 'error');
-                feedback.textContent = 'Automatic restoration could not be disabled. Retry Close connection before leaving this browser.'; closeButton.hidden = false;
-            }
-            finally {stopping = false;}
-        })();
-    };
     const onLogout = (/** @type {Event} */ event) => {
         event.preventDefault(); if (!connection || work || stopping || !logoutForm.reportValidity()) return;
-        const current = connection; logoutForm.hidden = true; closeButton.hidden = true;
+        if (!view?.confirm('This ends this Desk’s Telegram session. Connecting again may require Telegram authorization. AI permissions and past actions are unchanged.')) return;
+        logoutForm.hidden = true; status.textContent = 'Disconnecting Telegram…';
         work = (async () => {
-            try {cancelRetry(); await runtime.logout(); activeDiagnostic?.('setup: signed_out'); idle(); status.textContent = 'Logged out of Telegram.';}
+            try {cancelRetry(); await runtime.logout(); activeDiagnostic?.('setup: signed_out'); idle(); status.textContent = 'Telegram disconnected.';}
             catch (error) {
                 const summary = safeErrorSummary(error);
                 startup('setup: logout_failed', {category: summary.code, errorClass: summary.errorClass}, 'error');
-                status.textContent = 'Telegram logout could not be confirmed. Retry or check Active Sessions in Telegram.'; logoutForm.hidden = false; closeButton.hidden = false;
+                if (session.isReady?.() === false) {
+                    idle();
+                    try {reconnectButton.hidden = !(await runtime.loadCredentials());} catch {reconnectButton.hidden = true;}
+                } else logoutForm.hidden = false;
+                status.textContent = 'Telegram disconnection could not be confirmed. Retry or check Settings → Devices in Telegram.';
             }
             finally {work = null;}
         })();
@@ -519,10 +507,10 @@ return async function createSetup({root, logger, runtime}) {
             if (generation!==verificationGeneration || closed) {log('verification: discarded',{category:'verification_owner_unavailable'},'warn');return;}
             log('verification: completed');
             verification.textContent='Verified'; verifyButton.textContent='Refresh verification'; verifyButton.hidden=false;
-            checkedAt.textContent=`Checked at: ${new Date(result.verifiedAt).toLocaleString()}`; checkedAt.hidden=false;
+            checkedAt.textContent=`Checked at: ${formatTime(result.verifiedAt)}`; checkedAt.hidden=false;
 
             const addRows=(target,entries)=>{for(const [label,value] of entries){if(value===undefined||value===null||value==='')continue;const dt=doc.createElement('dt'),dd=doc.createElement('dd');dt.textContent=label;dd.textContent=String(value);target.append(dt,dd);}};
-            const date=value=>typeof value==='number' && Number.isFinite(value) && value>0 ? new Date(value*1000).toLocaleString() : null;
+            const date=value=>typeof value==='number' && Number.isFinite(value) && value>0 ? formatTime(value*1000) : null;
             addRows(sessionDetails,[['Application',result.appName],['Platform',result.platform],['Created',date(result.dateCreated)],['Last active',date(result.dateActive)],['IP address',result.ip]]);
             addRows(technicalFields,[['Device string',result.deviceModel],['Application version',result.appVersion],['System version',result.systemVersion]]);
             technical.hidden=!(result.deviceModel||result.appVersion||result.systemVersion);
@@ -531,7 +519,7 @@ return async function createSetup({root, logger, runtime}) {
     }
     verifyButton.addEventListener('click',onVerify);
     configForm.addEventListener('submit', onConfig); challenge.addEventListener('submit', onChallenge);
-    cancelButton.addEventListener('click', onCancel); closeButton.addEventListener('click', onClose); logoutForm.addEventListener('submit', onLogout);
+    cancelButton.addEventListener('click', onCancel); logoutForm.addEventListener('submit', onLogout);
     clearButton.addEventListener('click', onClear);
     reconnectButton.addEventListener('click',onReconnect);
     resendButton.addEventListener('click', onResend);
@@ -546,7 +534,7 @@ return async function createSetup({root, logger, runtime}) {
         unsubscribeRuntime?.();
         view?.removeEventListener('securitypolicyviolation', onCspViolation);
         configForm.removeEventListener('submit', onConfig); challenge.removeEventListener('submit', onChallenge);
-        cancelButton.removeEventListener('click', onCancel); closeButton.removeEventListener('click', onClose); logoutForm.removeEventListener('submit', onLogout);
+        cancelButton.removeEventListener('click', onCancel); logoutForm.removeEventListener('submit', onLogout);
         clearButton.removeEventListener('click', onClear);
         reconnectButton.removeEventListener('click',onReconnect);
         resendButton.removeEventListener('click', onResend); newCodeButton.removeEventListener('click', onRequestNewCode);
