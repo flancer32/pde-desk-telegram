@@ -68,9 +68,7 @@ function mountResourcePresentation(input) {
     resourceRoot.setAttribute('aria-labelledby', 'telegram-resource-heading');
     const heading = document.createElement('h1');
     heading.id = 'telegram-resource-heading';
-    heading.textContent = 'Telegram account setup';
-    const description = document.createElement('p');
-    description.textContent = 'Connect this browser’s Telegram account. An AI can use only the operations allowed by the separate saved Policy for its enrollment.';
+    heading.textContent = 'Telegram account';
     const state = document.createElement('p');
     state.className = 'telegram-resource-state';
     state.setAttribute('role', 'status');
@@ -91,7 +89,7 @@ function mountResourcePresentation(input) {
     const diagnosticsList = document.createElement('ol');
     diagnosticsList.setAttribute('aria-live', 'polite');
     diagnosticsPanel.append(diagnosticsHeading, diagnosticsDescription, diagnosticsList);
-    resourceRoot.append(heading, description, state, setupRoot, help, diagnosticsPanel);
+    resourceRoot.append(heading, state, setupRoot, help, diagnosticsPanel);
     container.append(resourceRoot);
 
     const runtime = input.runtime ?? getResourceRuntime();
