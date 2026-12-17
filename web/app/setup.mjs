@@ -26,10 +26,10 @@ return async function createSetup({root, logger, runtime}) {
     };
     view?.addEventListener('securitypolicyviolation', onCspViolation);
     root.innerHTML = `<section aria-label="Telegram account setup">
-        <p data-tg-status role="status" aria-live="polite">Telegram readiness is shown above.</p>
+        <p data-tg-status role="status" aria-live="polite"></p>
         <h3>Connect Telegram</h3>
-        <div data-tg-disclosure><p><strong>Before connecting:</strong> This is a full third-party Telegram client, not a bot. It can access chats available to your account; AI policies do not limit the client and cannot restrict individual chats. Connecting Telegram does not authorize AI.</p><p>Your browser and this site's JavaScript can access your credentials and session. Local storage cannot protect them from compromised browser or site code.</p><details><summary>More about trust and AI access</summary><p>PDE does not give Telegram credentials to AI, but AI can receive permitted results. Open source does not prove which code this site serves. <a href="/help/connect">Setup help</a></p></details><h3>Get your Telegram application credentials</h3><ol><li>Sign in at <a href="https://my.telegram.org/">my.telegram.org</a> using your Telegram account.</li><li>Open API development tools and complete the application form.</li><li>Copy the API ID and API hash into the fields below. Keep the hash and login codes private.</li></ol><p>See <a href="https://core.telegram.org/api/obtaining_api_id">Telegram's instructions</a>.</p></div>
-        <h3 data-tg-step>1 · Application credentials</h3>
+        <div data-tg-disclosure><p><strong>Before connecting:</strong> Telegram Desk is a third-party user client. Its session is stored in this browser; trust your browser and the code served by this site. Connecting Telegram does not authorize AI. You can independently revoke the session in the official Telegram app under Settings → Devices.</p><p><a href="/help/security">Telegram access: risks and control</a></p><h3>Get your Telegram application credentials</h3><ol><li>Sign in at <a href="https://my.telegram.org/">my.telegram.org</a> using your Telegram account.</li><li>Open API development tools and complete the application form.</li><li>Copy the API ID and API hash into the fields below. Keep the hash and login codes private.</li></ol><p>See <a href="https://core.telegram.org/api/obtaining_api_id">Telegram's instructions</a>.</p></div>
+        <h3 data-tg-step>Application credentials</h3>
         <form data-tg-config>
             <label for="tg-api-id">Telegram application API ID</label>
             <input id="tg-api-id" name="apiId" type="number" min="1" step="1" required autocomplete="off">
@@ -58,7 +58,7 @@ return async function createSetup({root, logger, runtime}) {
             <button type="button" data-tg-new-code hidden>Request a new code</button>
         </form>
         <p data-tg-feedback role="alert"></p>
-        <section data-tg-account hidden><h3 data-tg-account-summary>Telegram account connected</h3><dl data-tg-identity hidden></dl><button type="button" data-tg-verify>Check Telegram session</button><p data-tg-verification role="status" aria-live="polite">Session has not been checked.</p><dl data-tg-session></dl><p>Compare these details with Settings → Devices in the official Telegram app. You can terminate the matching session there. A successful check only confirms access at that time.</p><p><a href="/pde/access">Manage AI access separately</a> · <a href="/pde/activity">Activity</a></p></section>
+        <section data-tg-account hidden><h3 data-tg-account-summary>Telegram account connected</h3><dl data-tg-identity hidden></dl><button type="button" data-tg-verify>Check Telegram session</button><p data-tg-verification role="status" aria-live="polite">Session has not been checked.</p><dl data-tg-session></dl><p>Compare these details with Settings → Devices in the official Telegram app. You can terminate the matching session there. A successful check only confirms access at that time.</p><p><a href="/help/security">Telegram access: risks and control</a> · <a href="/pde/access">Manage AI access separately</a> · <a href="/pde/activity">Activity</a></p></section>
         <button type="button" data-tg-cancel hidden>Cancel connection</button>
         <details data-tg-management><summary>Manage Telegram connection</summary>
             <p>These controls affect Telegram account data only. They do not change the Desk identity, Office attachment, Gate trust, or AI access Policy.</p>
@@ -139,7 +139,7 @@ return async function createSetup({root, logger, runtime}) {
     const accountActions = /** @type {HTMLDetailsElement} */ (root.querySelector('[data-tg-actions]'));
     const idle = () => {
         invalidateVerification(); disclosure.hidden = false; controller = null; connection = null; clear(); configForm.hidden = false; reconnectButton.hidden = true;
-        setupHeading.hidden = false; stepTitle.hidden = false; stepTitle.textContent = '1 · Application credentials'; accountDetails.hidden = true; accountActions.hidden = true; accountActions.open = false;
+        setupHeading.hidden = false; stepTitle.hidden = false; stepTitle.textContent = 'Application credentials'; accountDetails.hidden = true; accountActions.hidden = true; accountActions.open = false;
         logoutForm.hidden = true; closeButton.hidden = true; cancelButton.hidden = true; identity.hidden = true;
     };
     const ui = {

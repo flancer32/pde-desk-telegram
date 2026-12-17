@@ -4,7 +4,7 @@ import {HELP_PAGES, HELP_ROUTES, renderHelpPage} from '../../web/app/help.mjs';
 
 test('shared PDE routes and contextual help routes are complete', () => {
     assert.deepEqual(HELP_ROUTES, [
-        '/help', '/help/getting-started', '/help/connect', '/help/ai-access', '/help/troubleshooting',
+        '/help', '/help/getting-started', '/help/connect', '/help/security', '/help/ai-access', '/help/troubleshooting',
     ]);
     assert.deepEqual(Object.keys(HELP_PAGES), HELP_ROUTES);
 });
@@ -35,4 +35,11 @@ test('Telegram setup and operation help describe the current owner-controlled ro
 
 test('unknown help routes are rejected without producing a page', () => {
     assert.throws(() => renderHelpPage('/help/unknown'), /Unknown help route/);
+});
+
+test('security help is shareable and explains verification and independent control',()=>{
+    const page=renderHelpPage('/help/security');
+    assert.equal(page.heading,'Telegram access: risks and control');
+    for (const text of ['third-party user client','Settings → Devices','does not by itself prove revocation','already disclosed']) assert.ok(page.html.includes(text),text);
+    assert.ok(renderHelpPage('/help').html.includes('href="/help/security"'));
 });
