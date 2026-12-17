@@ -52,3 +52,15 @@ body[data-desk-context="pde"] .telegram-ai-access-link {display:none}
 .telegram-account-setup [data-tg-config] button,.telegram-account-setup [data-tg-verify] {background:#07533f;color:#fff}
 .telegram-control-diagram {padding:1rem;border-left:.25rem solid var(--desk-accent-border);background:var(--desk-raised);overflow-wrap:anywhere}
 .telegram-table-scroll {overflow-x:auto}.telegram-table-scroll table {border-collapse:collapse;width:100%;min-width:28rem}.telegram-table-scroll th,.telegram-table-scroll td {padding:.7rem;border:1px solid var(--desk-line);text-align:left;vertical-align:top}
+
+.telegram-connect-panel {margin-block:1.5rem;padding:1rem;border:1px solid var(--desk-line);border-radius:.5rem;background:var(--desk-raised)}
+.telegram-connect-panel h3:first-child {margin-top:0}
+.telegram-trust-note {padding:.85rem 1rem;border-left:.25rem solid var(--desk-accent-border);background:var(--desk-control);line-height:1.55}
+@media (max-width: 40rem) {
+    .telegram-table-scroll {overflow:visible}
+    .telegram-table-scroll table, .telegram-table-scroll tbody, .telegram-table-scroll tr, .telegram-table-scroll th, .telegram-table-scroll td {display:block;min-width:0;width:auto}
+    .telegram-table-scroll thead {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+    .telegram-table-scroll tr {margin-block:.75rem;border:1px solid var(--desk-line);border-radius:.4rem}
+    .telegram-table-scroll th,.telegram-table-scroll td {border:0}
+    .telegram-table-scroll th {padding-bottom:0}
+}

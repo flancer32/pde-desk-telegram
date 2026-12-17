@@ -27,8 +27,8 @@ return async function createSetup({root, logger, runtime}) {
     view?.addEventListener('securitypolicyviolation', onCspViolation);
     root.innerHTML = `<section aria-label="Telegram account setup">
         <p data-tg-status role="status" aria-live="polite"></p>
-        <h3>Connect Telegram</h3>
-        <div data-tg-disclosure><p>Telegram Desk connects to your account as another Telegram app. Your session is saved in this browser, so trust this browser and the code this site serves. Connecting Telegram does not give AI access. You can end this session in Telegram under Settings → Devices. <a href="/help/security">Risks and control</a></p><ol><li>Sign in at <a href="https://my.telegram.org/">my.telegram.org</a> using your Telegram account.</li><li>Open API development tools and complete the application form.</li><li>Copy the API ID and API hash into the fields below. Keep the hash and login codes private.</li></ol><p>See <a href="https://core.telegram.org/api/obtaining_api_id">Telegram's instructions</a>.</p></div>
+        <section data-tg-connect-panel class="telegram-connect-panel"><h3>Connect Telegram</h3>
+        <div data-tg-disclosure><p class="telegram-trust-note">Telegram Desk connects to your account as another Telegram app. Your session is saved in this browser, so trust this browser and the code this site serves. Connecting Telegram does not give AI access. You can end this session in Telegram under Settings → Devices. <a href="/help/security">Risks and control</a></p><ol><li>Sign in at <a href="https://my.telegram.org/">my.telegram.org</a> using your Telegram account.</li><li>Open API development tools and complete the application form.</li><li>Copy the API ID and API hash into the fields below. Keep the hash and login codes private.</li></ol><p>See <a href="https://core.telegram.org/api/obtaining_api_id">Telegram's instructions</a>.</p></div>
         <p data-tg-step hidden></p>
         <form data-tg-config>
             <label for="tg-api-id">Telegram application API ID</label>
@@ -37,7 +37,7 @@ return async function createSetup({root, logger, runtime}) {
             <input id="tg-api-hash" name="apiHash" type="password" pattern="[a-fA-F0-9]{32}" required autocomplete="off" spellcheck="false">
 
             <button>Connect Telegram</button>
-        </form>
+        </form></section>
         <button type="button" data-tg-reconnect hidden>Reconnect saved Telegram account</button>
         <section data-tg-qr hidden aria-label="Telegram QR login">
             <h3>Login via QR code</h3>
@@ -59,15 +59,15 @@ return async function createSetup({root, logger, runtime}) {
         <p data-tg-feedback role="alert"></p>
         <section data-tg-account hidden><h3 data-tg-account-summary>Telegram account connected</h3><dl data-tg-identity hidden></dl><h3>Check your Telegram session</h3><button type="button" data-tg-verify>Check Telegram session</button><p data-tg-verification role="status" aria-live="polite">Session has not been checked.</p><dl data-tg-session></dl><p>Compare these details with Settings → Devices in the official Telegram app. You can terminate the matching session there. A successful check only confirms access at that time.</p><p><a href="/help/security">How to end this session in Telegram</a></p><section><h3>AI access</h3><p><a href="/pde/access">Manage AI access</a> · <a href="/pde/activity">Activity</a></p></section></section>
         <button type="button" data-tg-cancel hidden>Cancel connection</button>
-        <section data-tg-management class="telegram-management"><h3>Telegram connection</h3>
+        <section data-tg-management class="telegram-management" hidden><h3>Telegram connection</h3>
             <p>These actions do not change AI access.</p>
             <p>Close the connection to stop automatic reconnection without ending the session in Telegram.</p><button type="button" data-tg-close hidden>Close connection</button>
             <details data-tg-actions hidden><summary>Sign out of Telegram</summary><form data-tg-logout hidden>
                 <label><input name="confirm" type="checkbox" required> Revoke this browser's Telegram authorization. Other Desk and Gate relationships remain separate.</label>
                 <button class="danger">Log out of Telegram</button>
             </form></details>
-            <details><summary>Remove Telegram data from this browser</summary><p>This removes saved application credentials and the local Telegram session and chat cache. It does not confirm revocation by Telegram. The action cannot be undone.</p><button type="button" data-tg-clear>Remove local Telegram data</button></details>
         </section>
+        <details><summary>Remove Telegram data from this browser</summary><p>This removes saved application credentials and the local Telegram session and chat cache. It does not confirm revocation by Telegram. The action cannot be undone.</p><button type="button" data-tg-clear>Remove local Telegram data</button></details>
     </section>`;
     startup('setup: mounted');
     const verifyButton = /** @type {HTMLButtonElement} */ (root.querySelector('[data-tg-verify]'));
@@ -75,6 +75,8 @@ return async function createSetup({root, logger, runtime}) {
     const sessionDetails = /** @type {HTMLElement} */ (root.querySelector('[data-tg-session]'));
     let verificationGeneration = 0;
     const invalidateVerification = () => {verificationGeneration++; verification.textContent='Session has not been checked.'; sessionDetails.replaceChildren();};
+    const connectPanel = /** @type {HTMLElement} */ (root.querySelector('[data-tg-connect-panel]'));
+    const management = /** @type {HTMLElement} */ (root.querySelector('[data-tg-management]'));
     const disclosure = /** @type {HTMLElement} */ (root.querySelector('[data-tg-disclosure]'));
     const configForm = /** @type {HTMLFormElement} */ (root.querySelector('[data-tg-config]'));
     const challenge = /** @type {HTMLFormElement} */ (root.querySelector('[data-tg-challenge]'));
@@ -137,7 +139,7 @@ return async function createSetup({root, logger, runtime}) {
     const accountSummary = /** @type {HTMLElement} */ (root.querySelector('[data-tg-account-summary]'));
     const accountActions = /** @type {HTMLDetailsElement} */ (root.querySelector('[data-tg-actions]'));
     const idle = () => {
-        invalidateVerification(); disclosure.hidden = false; controller = null; connection = null; clear(); configForm.hidden = false; reconnectButton.hidden = true;
+        invalidateVerification(); connectPanel.hidden = false; management.hidden = true; disclosure.hidden = false; controller = null; connection = null; clear(); configForm.hidden = false; reconnectButton.hidden = true;
         setupHeading.hidden = false; stepTitle.hidden = true; stepTitle.textContent = 'Application credentials'; accountDetails.hidden = true; accountActions.hidden = true; accountActions.open = false;
         logoutForm.hidden = true; closeButton.hidden = true; cancelButton.hidden = true; identity.hidden = true;
     };
@@ -230,7 +232,7 @@ return async function createSetup({root, logger, runtime}) {
         },
         /** @param {unknown} user */ connected(user) {
             clear(); configForm.hidden = true; reconnectButton.hidden = true; identity.replaceChildren();
-            setupHeading.hidden = true; stepTitle.hidden = true; disclosure.hidden = true;
+            setupHeading.hidden = true; stepTitle.hidden = true; disclosure.hidden = true; connectPanel.hidden = true; management.hidden = false;
             const record = /** @type {{id?: unknown, firstName?: unknown, lastName?: unknown, username?: unknown}} */ (user);
             const name = [record.firstName, record.lastName].filter(value => typeof value === 'string').join(' ').trim();
             accountSummary.textContent = typeof record.username === 'string' && record.username ? `Connected as @${record.username.slice(0, 128)}`
