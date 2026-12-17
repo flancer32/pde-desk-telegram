@@ -73,15 +73,16 @@ return async function createSetup({root, logger, runtime}) {
             <section class="telegram-card"><h3>Telegram session</h3><div class="telegram-check"><button type="button" data-tg-verify>Check session</button><p data-tg-verification role="status" aria-live="polite">Not checked</p></div><p data-tg-checked hidden></p><dl data-tg-session class="telegram-fields"></dl><details data-tg-technical hidden><summary>Technical details</summary><dl data-tg-technical-fields class="telegram-fields"></dl></details><p>Match these details in Telegram under Settings → Devices. <a href="/help/security">How to end this session</a></p></section>
         </div>
         <button type="button" data-tg-cancel hidden>Cancel connection</button>
-        <section data-tg-management class="telegram-management" hidden><h3>Telegram connection</h3>
+        <section data-tg-management><div data-tg-connection-controls hidden><h3>Telegram connection</h3>
             <p>These actions do not change AI access.</p>
             <p>Close the connection to stop automatic reconnection without ending the session in Telegram.</p><button type="button" data-tg-close hidden>Close connection</button>
             <details data-tg-actions hidden><summary>Sign out of Telegram</summary><form data-tg-logout hidden>
                 <label><input name="confirm" type="checkbox" required> Revoke this browser's Telegram authorization. Other Desk and Gate relationships remain separate.</label>
                 <button class="danger">Log out of Telegram</button>
             </form></details>
-        </section>
+        </div>
         <details><summary>Remove Telegram data from this browser</summary><p>This removes saved application credentials and the local Telegram session and chat cache. It does not confirm revocation by Telegram. The action cannot be undone.</p><button type="button" data-tg-clear>Remove local Telegram data</button></details>
+        </section>
         <section data-tg-ai class="telegram-card" hidden><h3>AI access</h3><p><a href="/pde/access">Manage AI access</a> · <a href="/pde/activity">Activity</a></p></section>
     </section>`;
     startup('setup: mounted');
@@ -95,6 +96,7 @@ return async function createSetup({root, logger, runtime}) {
     let verificationGeneration = 0;
     const invalidateVerification = () => {verificationGeneration++; verification.textContent='Not checked'; checkedAt.hidden=true; technical.hidden=true; technicalFields.replaceChildren(); sessionDetails.replaceChildren();};
     const connectPanel = /** @type {HTMLElement} */ (root.querySelector('[data-tg-connect-panel]'));
+    const connectionControls = /** @type {HTMLElement} */ (root.querySelector('[data-tg-connection-controls]'));
     const management = /** @type {HTMLElement} */ (root.querySelector('[data-tg-management]'));
     const disclosure = /** @type {HTMLElement} */ (root.querySelector('[data-tg-disclosure]'));
     const configForm = /** @type {HTMLFormElement} */ (root.querySelector('[data-tg-config]'));
@@ -158,7 +160,7 @@ return async function createSetup({root, logger, runtime}) {
     const accountSummary = /** @type {HTMLElement} */ (root.querySelector('[data-tg-account-summary]'));
     const accountActions = /** @type {HTMLDetailsElement} */ (root.querySelector('[data-tg-actions]'));
     const idle = () => {
-        invalidateVerification(); connectPanel.hidden = false; management.hidden = true; aiSection.hidden = true; disclosure.hidden = false; controller = null; connection = null; clear(); configForm.hidden = false; reconnectButton.hidden = true;
+        invalidateVerification(); connectPanel.hidden = false; connectionControls.hidden = true; management.className = ''; aiSection.hidden = true; disclosure.hidden = false; controller = null; connection = null; clear(); configForm.hidden = false; reconnectButton.hidden = true;
         setupHeading.hidden = false; stepTitle.hidden = true; stepTitle.textContent = 'Application credentials'; accountDetails.hidden = true; accountActions.hidden = true; accountActions.open = false;
         logoutForm.hidden = true; closeButton.hidden = true; cancelButton.hidden = true; identity.hidden = true;
     };
@@ -251,7 +253,7 @@ return async function createSetup({root, logger, runtime}) {
         },
         /** @param {unknown} user */ connected(user) {
             clear(); configForm.hidden = true; reconnectButton.hidden = true; identity.replaceChildren();
-            setupHeading.hidden = true; stepTitle.hidden = true; disclosure.hidden = true; connectPanel.hidden = true; management.hidden = false; aiSection.hidden = false;
+            setupHeading.hidden = true; stepTitle.hidden = true; disclosure.hidden = true; connectPanel.hidden = true; connectionControls.hidden = false; management.className = 'telegram-management'; aiSection.hidden = false;
             const normalized = accountIdentity(user);
             accountSummary.textContent = 'Your Telegram account';
             for (const [label, value] of [['Name', normalized.name], ['Username', normalized.username], ['Telegram user ID', normalized.id]]) {
@@ -496,12 +498,12 @@ return async function createSetup({root, logger, runtime}) {
             const result=await session.verifySession(attempt,stage=>log(`verification: ${stage}`));
             if (generation!==verificationGeneration || closed) {log('verification: discarded',{category:'verification_owner_unavailable'},'warn');return;}
             log('verification: completed');
-            verification.textContent=`Confirmed at ${new Date(result.verifiedAt).toLocaleString()}.`;
+            verification.textContent='Confirmed';
             checkedAt.textContent=`Checked at: ${new Date(result.verifiedAt).toLocaleString()}`; checkedAt.hidden=false;
-            const browser = typeof result.deviceModel === 'string' ? (/Firefox\//.test(result.deviceModel) ? 'Firefox' : /(?:Chrome|Chromium)\//.test(result.deviceModel) ? 'Chrome or Chromium' : /Safari\//.test(result.deviceModel) ? 'Safari' : null) : null;
+
             const addRows=(target,entries)=>{for(const [label,value] of entries){if(value===undefined||value===null||value==='')continue;const dt=doc.createElement('dt'),dd=doc.createElement('dd');dt.textContent=label;dd.textContent=String(value);target.append(dt,dd);}};
             const date=value=>typeof value==='number' && Number.isFinite(value) && value>0 ? new Date(value*1000).toLocaleString() : null;
-            addRows(sessionDetails,[['Application',result.appName],['Device',browser],['Platform',result.platform],['Created',date(result.dateCreated)],['Last active',date(result.dateActive)],['IP address',result.ip]]);
+            addRows(sessionDetails,[['Application',result.appName],['Platform',result.platform],['Created',date(result.dateCreated)],['Last active',date(result.dateActive)],['IP address',result.ip]]);
             addRows(technicalFields,[['Device string',result.deviceModel],['Application version',result.appVersion],['System version',result.systemVersion]]);
             technical.hidden=!(result.deviceModel||result.appVersion||result.systemVersion);
         } catch (error) {const summary=safeErrorSummary(error);log('verification: failed',{category:summary.code,errorClass:summary.errorClass},'error');if(generation===verificationGeneration&&!closed)verification.textContent='Could not verify. Check your connection or Telegram Settings → Devices.';}

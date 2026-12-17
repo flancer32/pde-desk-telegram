@@ -88,10 +88,10 @@ test('verification UI clears earlier success on failure and ignores a stale resu
     const create=Setup({session,countdownSeconds:()=>0,deliveryDescription:()=>'',resendAvailability:()=>false,createAttemptId:()=>'',createDiagnostic:()=>()=>{},safeCspDirective:x=>x,safeCspResource:x=>x,safeErrorSummary:()=>({}),qrCodeProvider:{resolve:async()=>null}});
     const mounted=await create({root,runtime});
     const click=elements.get('[data-tg-verify]').listeners.click,status=elements.get('[data-tg-verification]');
-    await click();assert.match(status.textContent,/Confirmed at/);
+    await click();assert.match(status.textContent,/Confirmed/);
     mode='failure';await click();assert.match(status.textContent,/Could not verify/);
     mode='pending';const pending=click();changed({ready:false,owner:false});resolvePending({verifiedAt:'2026-01-01T00:00:00Z'});await pending;
-    assert.doesNotMatch(status.textContent,/Confirmed at/);
+    assert.doesNotMatch(status.textContent,/Confirmed/);
     await mounted.close();
 });
 
