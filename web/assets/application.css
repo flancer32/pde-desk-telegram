@@ -38,6 +38,8 @@ body[data-desk-context="pde"] .telegram-ai-access-link {display:none}
 .telegram-resource form {display: grid;justify-items: start;gap: .75rem;}
 .telegram-resource label {display: grid;gap: .35rem;font-weight: 600;}
 .telegram-resource input {box-sizing: border-box;width: min(100%, 32rem);min-height: 2.75rem;padding: .5rem;border: 1px solid var(--desk-line-strong);border-radius: .35rem;font: inherit;}
+.telegram-resource [data-tg-logout] label {display:flex;align-items:flex-start;gap:.5rem}
+.telegram-resource [data-tg-logout] input[type="checkbox"] {flex:none;width:1.1rem;height:1.1rem;min-height:0;margin:.2rem 0 0;padding:0}
 .telegram-resource button {min-height: 2.75rem;padding: .55rem .9rem;border: 1px solid var(--desk-accent-border);border-radius: .4rem;background: var(--desk-control);color: var(--desk-accent);font: inherit;font-weight: 600;cursor: pointer;}
 .telegram-resource button:focus-visible,.telegram-resource input:focus-visible,.telegram-resource summary:focus-visible,.telegram-resource a:focus-visible {outline: 3px solid var(--desk-focus);outline-offset: 3px;}
 .telegram-resource details {margin-top: 1rem;}
