@@ -64,3 +64,10 @@ body[data-desk-context="pde"] .telegram-ai-access-link {display:none}
     .telegram-table-scroll th,.telegram-table-scroll td {border:0}
     .telegram-table-scroll th {padding-bottom:0}
 }
+.telegram-resource {max-width: 56rem}
+.telegram-card {margin-block:1.25rem;padding:1rem;border:1px solid var(--desk-line);border-radius:.5rem;background:var(--desk-raised)}
+.telegram-card h3:first-child {margin-top:0}
+.telegram-fields {display:grid;grid-template-columns:minmax(8rem, 11rem) minmax(0,1fr);gap:.45rem 1rem;margin-block:1rem}
+.telegram-fields dt {font-weight:650}.telegram-fields dd {margin:0;min-width:0;overflow-wrap:anywhere;word-break:break-word}
+.telegram-check {display:flex;align-items:center;gap:1rem;flex-wrap:wrap}.telegram-check p {margin:0}
+@media (max-width:32rem){.telegram-fields {grid-template-columns:1fr;gap:.2rem}.telegram-fields dd {margin-bottom:.55rem}}
