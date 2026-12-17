@@ -35,7 +35,6 @@ return async function createSetup({root, logger, runtime}) {
             <input id="tg-api-id" name="apiId" type="number" min="1" step="1" required autocomplete="off">
             <label for="tg-api-hash">Telegram application API hash</label>
             <input id="tg-api-hash" name="apiHash" type="password" pattern="[a-fA-F0-9]{32}" required autocomplete="off" spellcheck="false">
-            <p class="note">Saved connection intent restores in this browser when possible. Close connection disables restoration without logging out of Telegram. Sign out also requests Telegram revocation.</p>
 
             <button>Connect Telegram</button>
         </form>
