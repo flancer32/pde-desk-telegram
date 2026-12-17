@@ -26,10 +26,10 @@ return async function createSetup({root, logger, runtime}) {
     };
     view?.addEventListener('securitypolicyviolation', onCspViolation);
     root.innerHTML = `<section aria-label="Telegram account setup">
-        <h3>Connect Telegram</h3>
-        <div data-tg-disclosure><p>Telegram Desk is a full third-party Telegram client session, not a bot. It can access chats available to your account. AI operation policies do not limit the underlying client, and there is no per-chat restriction. Connecting Telegram does not authorize AI; PDE does not give Telegram credentials to AI, but AI can receive permitted results.</p><p>Your browser and JavaScript delivered by this site can access your credentials and session. Local storage does not protect them from compromised browser or site code. Open source does not prove which code this site serves.</p><p>Sign in at <a href="https://my.telegram.org/">my.telegram.org</a>, open API development tools, complete the form and copy your API ID and hash below. See <a href="https://core.telegram.org/api/obtaining_api_id">Telegram's instructions</a>. Keep your hash, login codes and two-step verification password private. <a href="/help/connect">Setup help</a></p></div>
-        <h3 data-tg-step>1 · Application credentials</h3>
         <p data-tg-status role="status" aria-live="polite">Telegram readiness is shown above.</p>
+        <h3>Connect Telegram</h3>
+        <div data-tg-disclosure><p><strong>Before connecting:</strong> This is a full third-party Telegram client, not a bot. It can access chats available to your account; AI policies do not limit the client and cannot restrict individual chats. Connecting Telegram does not authorize AI.</p><p>Your browser and this site's JavaScript can access your credentials and session. Local storage cannot protect them from compromised browser or site code.</p><details><summary>More about trust and AI access</summary><p>PDE does not give Telegram credentials to AI, but AI can receive permitted results. Open source does not prove which code this site serves. <a href="/help/connect">Setup help</a></p></details><h3>Get your Telegram application credentials</h3><ol><li>Sign in at <a href="https://my.telegram.org/">my.telegram.org</a> using your Telegram account.</li><li>Open API development tools and complete the application form.</li><li>Copy the API ID and API hash into the fields below. Keep the hash and login codes private.</li></ol><p>See <a href="https://core.telegram.org/api/obtaining_api_id">Telegram's instructions</a>.</p></div>
+        <h3 data-tg-step>1 · Application credentials</h3>
         <form data-tg-config>
             <label for="tg-api-id">Telegram application API ID</label>
             <input id="tg-api-id" name="apiId" type="number" min="1" step="1" required autocomplete="off">
@@ -58,9 +58,9 @@ return async function createSetup({root, logger, runtime}) {
             <button type="button" data-tg-new-code hidden>Request a new code</button>
         </form>
         <p data-tg-feedback role="alert"></p>
-        <section data-tg-account hidden><h3 data-tg-account-summary>Telegram account connected</h3><dl data-tg-identity hidden></dl><button type="button" data-tg-verify>Check Telegram session</button><p data-tg-verification role="status" aria-live="polite">Session has not been checked.</p><dl data-tg-session></dl><p>Compare these details with Settings → Devices in the official Telegram app. You can terminate the matching session there. A successful check only confirms access at that time.</p><p><a href="/pde/access">AI access</a> · <a href="/pde/activity">Activity</a></p></section>
+        <section data-tg-account hidden><h3 data-tg-account-summary>Telegram account connected</h3><dl data-tg-identity hidden></dl><button type="button" data-tg-verify>Check Telegram session</button><p data-tg-verification role="status" aria-live="polite">Session has not been checked.</p><dl data-tg-session></dl><p>Compare these details with Settings → Devices in the official Telegram app. You can terminate the matching session there. A successful check only confirms access at that time.</p><p><a href="/pde/access">Manage AI access separately</a> · <a href="/pde/activity">Activity</a></p></section>
         <button type="button" data-tg-cancel hidden>Cancel connection</button>
-        <details data-tg-management><summary>Account management</summary>
+        <details data-tg-management><summary>Manage Telegram connection</summary>
             <p>These controls affect Telegram account data only. They do not change the Desk identity, Office attachment, Gate trust, or AI access Policy.</p>
             <button type="button" data-tg-close hidden>Close connection</button>
             <details data-tg-actions hidden><summary>Sign out of Telegram</summary><form data-tg-logout hidden>
@@ -76,6 +76,7 @@ return async function createSetup({root, logger, runtime}) {
     const sessionDetails = /** @type {HTMLElement} */ (root.querySelector('[data-tg-session]'));
     let verificationGeneration = 0;
     const invalidateVerification = () => {verificationGeneration++; verification.textContent='Session has not been checked.'; sessionDetails.replaceChildren();};
+    const disclosure = /** @type {HTMLElement} */ (root.querySelector('[data-tg-disclosure]'));
     const configForm = /** @type {HTMLFormElement} */ (root.querySelector('[data-tg-config]'));
     const challenge = /** @type {HTMLFormElement} */ (root.querySelector('[data-tg-challenge]'));
     const logoutForm = /** @type {HTMLFormElement} */ (root.querySelector('[data-tg-logout]'));
@@ -137,7 +138,7 @@ return async function createSetup({root, logger, runtime}) {
     const accountSummary = /** @type {HTMLElement} */ (root.querySelector('[data-tg-account-summary]'));
     const accountActions = /** @type {HTMLDetailsElement} */ (root.querySelector('[data-tg-actions]'));
     const idle = () => {
-        invalidateVerification(); controller = null; connection = null; clear(); configForm.hidden = false; reconnectButton.hidden = true;
+        invalidateVerification(); disclosure.hidden = false; controller = null; connection = null; clear(); configForm.hidden = false; reconnectButton.hidden = true;
         setupHeading.hidden = false; stepTitle.hidden = false; stepTitle.textContent = '1 · Application credentials'; accountDetails.hidden = true; accountActions.hidden = true; accountActions.open = false;
         logoutForm.hidden = true; closeButton.hidden = true; cancelButton.hidden = true; identity.hidden = true;
     };
@@ -230,7 +231,7 @@ return async function createSetup({root, logger, runtime}) {
         },
         /** @param {unknown} user */ connected(user) {
             clear(); configForm.hidden = true; reconnectButton.hidden = true; identity.replaceChildren();
-            setupHeading.hidden = true; stepTitle.hidden = true;
+            setupHeading.hidden = true; stepTitle.hidden = true; disclosure.hidden = true;
             const record = /** @type {{id?: unknown, firstName?: unknown, lastName?: unknown, username?: unknown}} */ (user);
             const name = [record.firstName, record.lastName].filter(value => typeof value === 'string').join(' ').trim();
             accountSummary.textContent = typeof record.username === 'string' && record.username ? `Connected as @${record.username.slice(0, 128)}`

@@ -78,3 +78,19 @@ test('closing Account invalidates a pending Resource identity restore', async()=
     assert.equal(elements.get('[data-tg-actions]').hidden,true);
     assert.equal(runtimeListener,null);
 });
+
+test('verification UI clears earlier success on failure and ignores a stale result', async()=>{
+    const elements=new Map();let changed,resolvePending,mode='success';
+    const root={ownerDocument:{defaultView:{addEventListener(){},removeEventListener(){}},createElement:()=>node()},
+        querySelector(selector){if(!elements.has(selector)){const element=node();element.listeners={};element.addEventListener=(type,fn)=>{element.listeners[type]=fn;};elements.set(selector,element);}return elements.get(selector);},replaceChildren(){}};
+    const session={onChange(fn){changed=fn;return()=>{};},async verifySession(){if(mode==='failure')throw Error('offline');if(mode==='pending')return new Promise(resolve=>{resolvePending=resolve;});return {verifiedAt:'2026-01-01T00:00:00Z',appName:'Desk'};}};
+    const runtime={ready:Promise.resolve(),getState:()=>({status:'not-configured'}),loadCredentials:async()=>null,onChange:()=>()=>{}};
+    const create=Setup({session,countdownSeconds:()=>0,deliveryDescription:()=>'',resendAvailability:()=>false,createAttemptId:()=>'',createDiagnostic:()=>()=>{},safeCspDirective:x=>x,safeCspResource:x=>x,safeErrorSummary:()=>({}),qrCodeProvider:{resolve:async()=>null}});
+    const mounted=await create({root,runtime});
+    const click=elements.get('[data-tg-verify]').listeners.click,status=elements.get('[data-tg-verification]');
+    await click();assert.match(status.textContent,/Telegram confirmed/);
+    mode='failure';await click();assert.match(status.textContent,/could not be verified/);
+    mode='pending';const pending=click();changed({ready:false,owner:false});resolvePending({verifiedAt:'2026-01-01T00:00:00Z'});await pending;
+    assert.doesNotMatch(status.textContent,/Telegram confirmed/);
+    await mounted.close();
+});
