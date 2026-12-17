@@ -10,3 +10,5 @@ Focused controlled checks cover a fresh provider request, current-only projectio
 Focused controlled checks cover automatic verification after restored and newly connected states, no request when disconnected, one check per readiness episode despite repeated notifications, manual refresh and retry, and invalidation of late results.
 
 Focused controlled checks cover connected → provider-confirmed disconnect → disconnected → explicit Connect, unconfirmed disconnect without false success or data loss, and preservation of previously disabled restoration across upgrade. Transport teardown remains a separate internal lifecycle behavior.
+
+Controlled disconnect checks cover local and Office-owned clients, confirmed revocation followed by teardown and removal of all Telegram-specific stores, unconfirmed revocation and explicit local-only recovery, confirmed revocation with failed cleanup and cleanup retry, and preservation of unrelated PDE data. A test fixture does not establish live Telegram revocation.
