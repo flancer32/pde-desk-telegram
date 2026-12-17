@@ -25,11 +25,11 @@ To get your application credentials, sign in at the official [Telegram applicati
 
 After connecting, check your account identity. Desk checks the session automatically; you can refresh the result or retry a failed check. See [Telegram access: risks and control](/help/security) for verification, independent revocation and the effects of each account action.
 
-The first Telegram authorization requires your interaction. With a previously authorized session and restoration enabled, the Telegram Resource can restore when Office starts in the same browser storage context. The standalone Telegram Desk page does not need to remain open while Office uses Telegram. Closing that page is different from explicitly closing the connection or logging out. A saved session alone does not prove that Telegram is ready.
+The first Telegram authorization requires your interaction. With a previously authorized session and restoration enabled, the Telegram Resource can restore when Office starts in the same browser storage context. The standalone Telegram Desk page does not need to remain open while Office uses Telegram. Closing that page does not itself disconnect Telegram. A saved session alone does not prove that Telegram is ready.
 
 For Office attachment and Gate access, follow the common [Add a Desk](https://pde.network/docs/add-desk) and [AI access](https://pde.network/docs/ai-access) guides. A saved relationship does not prove a live connection. A different browser storage partition may be a different Desk installation.
 
-Account management offers separate actions to close the connection, log out, and remove Telegram data. Close or reconnect the session, log out, remove Telegram data, detach Office and reset PDE data only when you intend their distinct effects. Resetting PDE data creates a new Desk identity and removes its relationships and Policies but keeps Telegram settings and session. Read the control's warning before confirming. [Getting started](/help/getting-started) · [Troubleshooting](/help/troubleshooting)
+Use Disconnect Telegram to end this Desk’s Telegram session; connecting again may require Telegram authorization. Removing local Telegram data is separate and does not prove that Telegram ended the session. These actions do not change AI permissions or undo past actions. Detaching Office and resetting PDE data have different effects. Resetting PDE data creates a new Desk identity and removes its relationships and Policies but keeps Telegram settings and session. Read the control's warning before confirming. [Getting started](/help/getting-started) · [Troubleshooting](/help/troubleshooting)
 
 ## Managing AI access — `/help/ai-access`
 
@@ -78,8 +78,7 @@ Connecting Telegram alone does not authorize AI. PDE does not give your Telegram
 
 | Action | What happens |
 | --- | --- |
-| Close connection | Stops the connection and automatic restoration. Saved session data remains; Telegram is not asked to end the session. |
-| Log out of Telegram | Asks Telegram to end this session. Desk can confirm logout only after Telegram responds successfully. If uncertain, check Devices in Telegram. |
+| Disconnect Telegram | Asks Telegram to end this Desk’s session. Desk confirms it only after Telegram acknowledges it or explicitly reports the authorization is already invalid. If uncertain, retry or check Devices in Telegram. Connecting again may require Telegram authorization. |
 | Remove local Telegram data | Deletes saved credentials, session and cache in this browser. It does not confirm that Telegram ended the session. |
 | End session in Telegram | Independently asks Telegram to end the selected session in its official app. Check the correct session before confirming. |
 
