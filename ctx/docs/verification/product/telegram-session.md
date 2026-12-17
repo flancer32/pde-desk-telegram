@@ -1,0 +1,8 @@
+# Telegram Session Setup and Control Verification
+
+- Primary target: [product scope](../../product/overview.md#informed-telegram-setup-and-session-control)
+- Related: [architecture](../../architecture/overview.md#live-session-evidence), [interface](../../architecture/interface-handoff.md#account-setup-and-verification-composition)
+
+For human acceptance in an authorized environment, understand the risk disclosure and obtain application credentials; connect without Office and compare account identity. Request a live session check and compare the current metadata with the official Telegram app. Terminate that session in Settings → Devices, check again without accepting stale success, then reconnect. Attach Desk to Office and execute `get_me` through an authorized AI Consumer. Record actual observations and any unavailable evidence separately. Real authorization and deployment require separate permission.
+
+Focused controlled checks cover a fresh provider request, current-only projection and privacy, local and Office-owned session paths, failed check after success, stale result invalidation and truthful logout with absent or unconfirmed owner. Check existing login and Resource lifecycle and PDE authorization contracts. Fixtures do not prove live Telegram acceptance, official-app revocation, deployment behavior or uninterrupted operation.

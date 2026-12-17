@@ -10,6 +10,7 @@ This mandatory cross-cutting boundary holds durable verification specifications.
 ## Level Map
 
 - `AGENTS.md` — verification boundary and local routing.
+- `product/telegram-session.md` — bounded setup and session control verification.
 
 ## Navigation And Editing
 
