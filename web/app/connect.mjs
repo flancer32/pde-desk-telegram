@@ -38,12 +38,15 @@ return async function connect({session, config, ui, locks = globalThis.navigator
     /** @type {(error: Error) => void} */ let rejectCancelled;
     const cancelled = new Promise((resolve, reject) => {rejectCancelled = reject;});
     void cancelled.catch(() => {});
+    /** @type {(error: Error) => void} */ let rejectAbort;
+    const aborted = new Promise((resolve,reject) => {rejectAbort=reject;});
+    void aborted.catch(()=>{});
     let attached = false;
     const cancel = () => {
         log('connect: cancelled', {category: 'cancelled'}, 'warn');
         controller.abort();
         if (attached) {session.detach({deferRelease: true}); attached = false;}
-        release(); rejectCancelled(failure('cancelled'));
+        release(); rejectCancelled(failure('cancelled')); rejectAbort(failure('cancelled'));
     };
     signal?.addEventListener('abort', cancel, {once: true});
     log('lock: requesting');
@@ -119,7 +122,7 @@ return async function connect({session, config, ui, locks = globalThis.navigator
                 if (closing || !client || !attached) throw failure();
                 closing = true;
                 session.detach({deferRelease: true}); attached = false;
-                try {await Promise.race([client.logOut(), cancelled]);}
+                try {await Promise.race([client.logOut(), aborted]);}
                 catch(error) {
                     const value=/** @type {{code?:unknown,text?:unknown}} */ (error);
                     if (value?.code !== 401 || !['AUTH_KEY_UNREGISTERED','SESSION_REVOKED'].includes(String(value?.text))) throw failure('execution_failed');

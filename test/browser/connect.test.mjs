@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createMtcuteClient} from '../../web/app/connect.mjs';
 import {connect} from '../helpers/telegram-app.mjs';
+import {createSession} from '../helpers/telegram-components.mjs';
 import * as init from '../../web/app/init.mjs';
 import {createDiagnostic} from '../../web/app/diagnostics.mjs';
 
@@ -198,4 +199,33 @@ test('provider-confirmed invalid authorization permits local teardown',async()=>
     const f=fixture();f.client.logOut=async()=>{f.actions.push('logout');throw {code:401,text:'AUTH_KEY_UNREGISTERED'};};
     const connection=await connect(f.options);await connection.logout();
     assert.deepEqual(f.actions.slice(-4),['detach','logout','destroy','unlock']);
+});
+
+
+test('local teardown does not mask a later provider acknowledgment',async()=>{
+    const f=fixture();let finish;
+    f.client.logOut=()=>new Promise(resolve=>{finish=resolve;});
+    const connection=await connect(f.options);const revocation=connection.logout();
+    await connection.close();assert.equal(f.owned(),false);
+    finish({});await revocation;
+});
+
+test('remote close releases a real Session owner while logout is pending',async()=>{
+    const channels=new Map();
+    class Channel {
+        constructor(name){this.listeners=new Set();this.group=channels.get(name)??new Set();this.group.add(this);channels.set(name,this.group);}
+        addEventListener(_type,listener){this.listeners.add(listener);}
+        postMessage(data){for(const peer of this.group)if(peer!==this)queueMicrotask(()=>{for(const listener of peer.listeners)listener({data:structuredClone(data)});});}
+        close(){this.group.delete(this);}
+    }
+    const opts={channelName:`test-${crypto.randomUUID()}`,channelFactory:name=>new Channel(name)},owner=createSession(opts),viewer=createSession(opts),f=fixture();let finish;
+    for(const name of ['getChat','getUser','getContacts','iterDialogs','getHistory','getMessages','searchMessages','searchGlobal','sendText','editMessage','forwardMessagesById','readHistory'])f.client[name]=async()=>{};
+    f.options.session=owner;f.client.getMe=async()=>({type:'user',id:123,displayName:'Ada',username:null,raw:{}});f.client.logOut=()=>new Promise(resolve=>{finish=resolve;});
+    const local=await connect(f.options);
+    try {
+        await viewer.discoverOwner();const remote=await viewer.joinConnection();
+        const revocation=remote.logout();await new Promise(resolve=>setTimeout(resolve,0));
+        await remote.close();assert.equal(f.owned(),false);assert.equal(owner.isReady(),false);
+        finish({});await revocation;
+    } finally {await local.close();owner.closeCoordination();viewer.closeCoordination();}
 });

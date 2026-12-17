@@ -31,7 +31,7 @@ export default function ResourceRuntime({session,connect,preferences,createAttem
                 diagnostic('resource: restoration_intent');
                 try {
                     const config=await saved.load();
-                    if(!config){setStatus('not-configured');diagnostic('resource: restoration_skipped',{category:'unavailable'});return;}
+                    if(!config){allowJoin=!(await saved.isRestorationDisabled?.());setStatus('not-configured');diagnostic('resource: restoration_skipped',{category:'unavailable'});if(allowJoin&&session.isRemote?.())queueMicrotask(joinRemote);return;}
                     allowJoin=true;
                     diagnostic('resource: restoration_attempt',{mode:'session_restore'});
                     connection=await connect({session,config,ui:{status(){},connected(){}},silent:true,attempt:createAttemptId(),

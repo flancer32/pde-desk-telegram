@@ -40,6 +40,7 @@ export function preferences(factory = globalThis.indexedDB) {
             const record = /** @type {{apiId: number, apiHash: string}} */ (value);
             return {apiId: record.apiId, apiHash: record.apiHash, phone: ''};
         },
+        async isRestorationDisabled() {return (await transaction('readonly',store=>store.get('restore'))) === false;},
         async loadCredentials() {
             const value=await transaction('readonly',store=>store.get('connection'));
             if(value===undefined) return null;

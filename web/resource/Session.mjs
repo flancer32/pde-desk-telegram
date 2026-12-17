@@ -62,8 +62,8 @@ export default class Session {
                 try{const args=message.method==='verifySession'?[message.args?.[0],message.from,message.requestId]:message.args??[];const value=await calls[message.method](args);post({type:'telegram-session-result',to:message.from,requestId:message.requestId,value});}
                 catch(error){const code=error&&typeof error==='object'&&'code'in error?String(error.code):effectMethods.has(message.method)?'unknown_outcome':'unavailable';
                     post({type:'telegram-session-result',to:message.from,requestId:message.requestId,error:code});}
-            } else if(message?.type==='telegram-session-control'&&message.owner===id&&localPhase==='connected'&&remoteActions&&
-                ['close','logout'].includes(message.action)){
+            } else if(message?.type==='telegram-session-control'&&message.owner===id&&remoteActions&&
+                (localPhase==='connected'&&['close','logout'].includes(message.action)||localPhase==='closing'&&message.action==='close')){
                 try{await remoteActions[message.action]();post({type:'telegram-session-result',to:message.from,requestId:message.requestId,value:true});}
                 catch(error){const code=error&&typeof error==='object'&&'code'in error?String(error.code):'unavailable';
                     post({type:'telegram-session-result',to:message.from,requestId:message.requestId,error:code});}
@@ -124,7 +124,7 @@ export default class Session {
         this.detach = ({deferRelease=false}={}) => {
             if (!client) {if(!deferRelease)this.releaseOwner();return;}
             client = undefined; port = undefined; cursors.clear(); revision += 1;
-            if(deferRelease){localPhase='closing';remoteActions=null;notify();}
+            if(deferRelease){localPhase='closing';notify();}
             else this.releaseOwner();
         };
         this.getMtcutePort = () => {

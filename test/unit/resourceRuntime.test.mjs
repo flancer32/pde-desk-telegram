@@ -157,3 +157,11 @@ test('disconnect starts local cleanup without waiting for remote provider and ac
     await runtime.ready;await runtime.getConnection();const result=await runtime.logout();assert.equal(cleaned,true);assert.equal(closeRequested,true);assert.equal(result.cleaned,true);
     resolveLogout();assert.equal(await result.confirmation,true);await runtime.close();
 });
+
+test('previously disabled restoration does not join an existing remote owner',async()=>{
+    let changed,joins=0;
+    const session={onChange(fn){changed=fn;return()=>{};},isRemote:()=>true,joinConnection:async()=>{joins++;return {remote:true};},getCoordinationState:()=>({ownerId:'owner'}),closeCoordination(){}};
+    const runtime=ResourceRuntime({session,connect:async()=>{},preferences:()=>({load:async()=>null,isRestorationDisabled:async()=>true}),createAttemptId:()=>'',createDiagnostic:()=>()=>{},safeErrorSummary:()=>({code:'unavailable'})})({view:'standalone'});
+    await runtime.ready;changed({ready:true,owner:false,ownerId:'owner'});await new Promise(resolve=>setTimeout(resolve,0));
+    assert.equal(joins,0);assert.equal(runtime.getState().status,'not-configured');await runtime.close();
+});
