@@ -12,3 +12,5 @@ Focused controlled checks cover automatic verification after restored and newly 
 Focused controlled checks cover connected → provider-confirmed disconnect → disconnected → explicit Connect, unconfirmed disconnect without false success or delaying local cleanup, and preservation of previously disabled restoration across upgrade. Transport teardown remains a separate internal lifecycle behavior.
 
 Controlled disconnect checks cover local and Office-owned clients, immediate local shutdown and cleanup independent of provider or Office response, blocked database and cleanup retry, and distinct pending or confirmed revocation outcomes, and preservation of unrelated PDE data. A test fixture does not establish live Telegram revocation.
+
+Controlled disconnect checks include a new Runtime starting while a prior remote owner remains alive after credential/session cleanup: it must neither restore nor join until explicit Connect, and a failure to persist the non-sensitive intent marker must be reported.
