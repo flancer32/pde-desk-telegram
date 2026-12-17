@@ -17,13 +17,8 @@ export function accountIdentity(record) {
     return {name: name || 'Not available', username, id: match ? match[1] : 'Not available'};
 }
 
-/** Format provider timestamps consistently without changing their meaning. @param {string|number} value */
-export function formatTime(value) {
-    const date=new Date(value);
-    if (!Number.isFinite(date.getTime())) return 'Not available';
-    const pad=n=>String(n).padStart(2,'0');
-    return `${date.getUTCFullYear()}/${pad(date.getUTCMonth()+1)}/${pad(date.getUTCDate())} ${pad(date.getUTCHours())}:${pad(date.getUTCMinutes())}:${pad(date.getUTCSeconds())} UTC`;
-}
+const timeModule = import.meta.url.startsWith('file:') ? '@flancer32/pde-desk-app-web/format-time' : '/pde/desk/formatTime.mjs';
+export const {formatTime} = await import(timeModule);
 
 /** @param {{session:any,countdownSeconds:any,deliveryDescription:any,resendAvailability:any,createAttemptId:()=>string,createDiagnostic:any,safeCspDirective:any,safeCspResource:any,safeErrorSummary:any,qrCodeProvider:{resolve:()=>Promise<any>}}} deps @returns {(options:{root:HTMLElement,logger?:any,runtime:any})=>Promise<{close:()=>Promise<void>}>} */
 export default function Setup({session, countdownSeconds, deliveryDescription, resendAvailability, createAttemptId, createDiagnostic, safeCspDirective, safeCspResource, safeErrorSummary, qrCodeProvider}) {
