@@ -469,17 +469,22 @@ return async function createSetup({root, logger, runtime}) {
     const unsubscribeRuntime=runtime.onChange?.(onRuntimeChange);
     const onVerify = async () => {
         const generation=++verificationGeneration;
+        const attempt=createAttemptId();
+        const log=createDiagnostic(attempt,undefined,{info:(...args)=>{console.info(...args);logger?.info?.(...args);},error:(...args)=>{console.error(...args);logger?.error?.(...args);}});
+        log('verification: started');
+        log(session.getCoordinationState?.().owner ? 'verification: local_owner' : 'verification: remote_owner');
         sessionDetails.replaceChildren(); verification.textContent='Checking Telegram session…'; verifyButton.disabled=true;
         try {
-            const result=await session.verifySession();
+            const result=await session.verifySession(attempt,stage=>log(`verification: ${stage}`));
             if (generation!==verificationGeneration || closed) return;
+            log('verification: completed');
             verification.textContent=`Telegram confirmed this session at ${new Date(result.verifiedAt).toLocaleString()}.`;
             for (const [label,key] of [['Application','appName'],['Application version','appVersion'],['Device','deviceModel'],['Platform','platform'],['System version','systemVersion'],['Created','dateCreated'],['Last active','dateActive'],['Telegram-observed IP','ip']]) {
                 let value=result[key]; if(value===undefined||value===null||value==='')continue;
                 if(key==='dateCreated'||key==='dateActive')value=new Date(value*1000).toLocaleString();
                 const dt=doc.createElement('dt'),dd=doc.createElement('dd');dt.textContent=label;dd.textContent=String(value);sessionDetails.append(dt,dd);
             }
-        } catch {if(generation===verificationGeneration&&!closed)verification.textContent='Telegram session could not be verified. Check your connection or Telegram Settings → Devices.';}
+        } catch (error) {const summary=safeErrorSummary(error);log('verification: failed',{category:summary.code,errorClass:summary.errorClass},'error');if(generation===verificationGeneration&&!closed)verification.textContent='Telegram session could not be verified. Check your connection or Telegram Settings → Devices.';}
         finally {verifyButton.disabled=false;}
     };
     verifyButton.addEventListener('click',onVerify);

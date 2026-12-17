@@ -31,12 +31,12 @@ export default class Session {
             const item=pending.get(requestId);if(!item)return;pending.delete(requestId);clearTimeout(item.timer);
             if(error)item.reject(failure(error));else item.resolve(value);
         };
-        const requestRemote=(owner,type,action,args,isEffect=false)=>{
+        const requestRemote=(owner,type,action,args,isEffect=false,onProgress=undefined)=>{
             if(!channel||!owner)return Promise.reject(failure('unavailable'));
             const requestId=crypto.randomUUID();
             return new Promise((resolve,reject)=>{
-                const timer=setTimeout(()=>{pending.delete(requestId);reject(failure(isEffect?'unknown_outcome':'unavailable'));},30000);
-                pending.set(requestId,{resolve,reject,timer});
+                const timer=setTimeout(()=>{pending.delete(requestId);reject(failure(isEffect?'unknown_outcome':action==='verifySession'?'verification_timeout':'unavailable'));},30000);
+                pending.set(requestId,{resolve,reject,timer,onProgress});
                 post(type==='telegram-session-call'?{type,owner,from:id,requestId,method:action,args}
                     :{type,owner,from:id,requestId,action});
             });
@@ -47,7 +47,7 @@ export default class Session {
         const calls={
             readIdentity:()=>this.readIdentity(),readPeer:args=>this.readPeer(...args),findPeers:args=>this.findPeers(...args),
             readDialogs:args=>this.readDialogs(...args),readMessages:args=>this.readMessages(...args),readMessagesById:args=>this.readMessagesById(...args),
-            verifySession:()=>this.verifySession(),searchMessages:args=>this.searchMessages(...args),sendText:args=>this.sendText(...args),editMessage:args=>this.editMessage(...args),
+            verifySession:args=>this.verifySession(args[0],stage=>post({type:'telegram-session-progress',to:args[1],requestId:args[2],stage})),searchMessages:args=>this.searchMessages(...args),sendText:args=>this.sendText(...args),editMessage:args=>this.editMessage(...args),
             forwardMessages:args=>this.forwardMessages(...args),markRead:args=>this.markRead(...args),
         };
         if(channel)channel.addEventListener('message',async event=>{
@@ -59,7 +59,7 @@ export default class Session {
             } else if(message?.type==='telegram-session-released'&&message.owner===remoteOwner){
                 lastReleasedOwner=message.owner;remoteOwner=null;remotePhase='idle';notify();
             } else if(message?.type==='telegram-session-call'&&message.owner===id&&localPhase==='connected'&&allowedMethods.has(message.method)){
-                try{const value=await calls[message.method](message.args??[]);post({type:'telegram-session-result',to:message.from,requestId:message.requestId,value});}
+                try{const args=message.method==='verifySession'?[message.args?.[0],message.from,message.requestId]:message.args??[];const value=await calls[message.method](args);post({type:'telegram-session-result',to:message.from,requestId:message.requestId,value});}
                 catch(error){const code=error&&typeof error==='object'&&'code'in error?String(error.code):effectMethods.has(message.method)?'unknown_outcome':'unavailable';
                     post({type:'telegram-session-result',to:message.from,requestId:message.requestId,error:code});}
             } else if(message?.type==='telegram-session-control'&&message.owner===id&&localPhase==='connected'&&remoteActions&&
@@ -67,6 +67,8 @@ export default class Session {
                 try{await remoteActions[message.action]();post({type:'telegram-session-result',to:message.from,requestId:message.requestId,value:true});}
                 catch(error){const code=error&&typeof error==='object'&&'code'in error?String(error.code):'unavailable';
                     post({type:'telegram-session-result',to:message.from,requestId:message.requestId,error:code});}
+            } else if(message?.type==='telegram-session-progress'&&message.to===id){
+                if(['provider_request','provider_response','projection_completed'].includes(message.stage))pending.get(message.requestId)?.onProgress?.(message.stage);
             } else if(message?.type==='telegram-session-result'&&message.to===id){settle(message.requestId,message.value,message.error);}
         });
 
@@ -150,20 +152,34 @@ export default class Session {
                 throw failure('unknown_outcome');
             }
         };
-        this.verifySession = async () => {
+        this.verifySession = async (attempt, progress=()=>{}) => {
             if (!client) {
                 const owner = remoteOwner;
-                const result = await requestRemote(owner,'telegram-session-call','verifySession',[]);
-                if (!owner || remoteOwner !== owner || remotePhase !== 'connected') throw failure('unavailable');
+                if (!owner || remotePhase !== 'connected') throw failure('verification_owner_unavailable');
+                const result = await requestRemote(owner,'telegram-session-call','verifySession',[attempt],false,progress);
+                if (remoteOwner !== owner || remotePhase !== 'connected') throw failure('verification_owner_unavailable');
                 return result;
             }
             const started = revision;
             const currentClient = /** @type {import('@mtcute/web').TelegramClient} */ (/** @type {unknown} */ (client));
-            const response = await currentClient.call({_: 'account.getAuthorizations'});
-            if (started !== revision || client !== currentClient) throw failure('unavailable');
+            if(typeof currentClient.call !== 'function') throw failure('verification_unsupported');
+            progress('provider_request');
+            let response;
+            try {response = await currentClient.call({_: 'account.getAuthorizations'});}
+            catch(error) {
+                const value=/** @type {any} */ (error);
+                const code=typeof value?.code==='number' && typeof value?.text==='string' ? 'verification_rpc_rejected'
+                    : value?.constructor?.name==='MtTimeoutError' ? 'verification_timeout'
+                    : value?.name==='NetworkError' || value?.constructor?.name==='MtConnectionError' ? 'verification_transport' : 'verification_unknown';
+                throw failure(code);
+            }
+            progress('provider_response');
+            if (started !== revision || client !== currentClient) throw failure('verification_owner_unavailable');
+            if(!Array.isArray(response?.authorizations))throw failure('verification_unknown');
             const current = response.authorizations.filter(item => item.current);
-            if (current.length !== 1) throw failure('unavailable');
+            if (current.length !== 1) throw failure(current.length ? 'verification_current_ambiguous' : 'verification_current_missing');
             const item = current[0];
+            progress('projection_completed');
             return {appName:item.appName,appVersion:item.appVersion,deviceModel:item.deviceModel,platform:item.platform,
                 systemVersion:item.systemVersion,dateCreated:item.dateCreated,dateActive:item.dateActive,ip:item.ip,verifiedAt:new Date().toISOString()};
         };

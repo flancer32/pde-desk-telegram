@@ -87,5 +87,13 @@ test('a verification result arriving after the session is detached is rejected',
     telegram.call=()=>new Promise(resolve=>{finish=resolve;});session.attach(telegram);
     const checking=session.verifySession();session.detach();
     finish({authorizations:[{current:true,appName:'Old session'}]});
-    await assert.rejects(checking,{code:'unavailable'});
+    await assert.rejects(checking,{code:'verification_owner_unavailable'});
+});
+
+
+test('verification preserves safe provider category and stages across remote owner',async()=>{
+    const options={channelName:`telegram-test-${crypto.randomUUID()}`,channelFactory:name=>new TestChannel(name)},owner=createSession(options),view=createSession(options);
+    const telegram=client();telegram.call=async()=>{throw Object.assign(Error('sensitive raw data'),{code:400,text:'SENSITIVE'});};owner.attach(telegram);
+    try {await view.discoverOwner();const stages=[];await assert.rejects(view.verifySession('attempt',stage=>stages.push(stage)),{code:'verification_rpc_rejected'});assert.deepEqual(stages,['provider_request']);}
+    finally {owner.closeCoordination();view.closeCoordination();}
 });
