@@ -101,6 +101,7 @@ export function createDiagnostic(attempt, startedAt = now(), logger) {
             diagnosticId: attempt,
             elapsedMs: Math.max(0, Math.round(now() - startedAt)),
             ...(typeof details.phase === 'string' && SAFE_SUBPHASES.has(details.phase) ? {subphase: details.phase} : {}),
+            ...(Number.isSafeInteger(details.retryAfterSeconds) && details.retryAfterSeconds > 0 ? {retryAfterSeconds: details.retryAfterSeconds} : {}),
             ...(typeof details.available === 'boolean' ? {available: details.available} : {}),
             ...(typeof details.challenge === 'string' && SAFE_CHALLENGES.has(details.challenge) ? {challenge: details.challenge} : {}),
             ...(typeof details.mode === 'string' && SAFE_MODES.has(details.mode) ? {mode: details.mode} : {}),
@@ -119,7 +120,9 @@ export function createDiagnostic(attempt, startedAt = now(), logger) {
         for (const listener of diagnosticListeners) {
             try {listener(snapshot);} catch {}
         }
-        if (typeof method === 'function') method.call(logger, `[TelegramDesk] ${stage}`, record);
+        if (typeof method === 'function') {
+            try {method.call(logger, `[TelegramDesk] ${stage}`, record);} catch {}
+        }
     };
 }
 

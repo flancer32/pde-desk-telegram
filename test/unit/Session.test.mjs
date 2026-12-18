@@ -103,3 +103,29 @@ test('disconnect suspension immediately blocks local Resource access until expli
     session.suspend();assert.equal(session.isReady(),false);await assert.rejects(session.readIdentity(),{code:'unavailable'});
     session.resume();assert.equal(session.isReady(),true);assert.equal((await session.readIdentity()).name,'Ada');session.detach();
 });
+
+test('provider rate limits reach remote consumers with a safe wait and diagnostic',async()=>{
+    const {default:Adapter}=await import('../../web/resource/Adapter.mjs');
+    const {definitions}=await import('../../web/app/definition.mjs');
+    const {readDiagnostics}=await import('../../web/app/diagnostics.mjs');
+    const options={channelName:`telegram-test-${crypto.randomUUID()}`,channelFactory:name=>new TestChannel(name)};
+    const owner=createSession(options),view=createSession(options),telegram=client();let calls=0;
+    telegram.getContacts=async()=>{calls++;throw Object.assign(new Error('private provider details'),{code:420,text:'FLOOD_WAIT_%d',seconds:23});};
+    owner.attach(telegram);
+    try {
+        await view.discoverOwner();
+        const adapter=new Adapter({session:view,definitions});
+        const result=await adapter.operations.find(operation=>operation.code==='find_peers').execute({query:'Alex'});
+        assert.equal(result.outcome,'execution-error');
+        assert.equal(result.evidence.reason,'Telegram rate limit. Retry after 23 seconds.');
+        assert.equal(calls,1);
+        const record=readDiagnostics().filter(item=>item.phase==='read: rate_limited').at(-1);
+        assert.equal(record.retryAfterSeconds,23);
+        assert.equal(JSON.stringify(record).includes('private provider details'),false);
+        telegram.getContacts=async()=>{throw Object.assign(new Error('private provider details'),{code:420,text:'OTHER_ERROR',seconds:23});};
+        const other=await adapter.operations.find(operation=>operation.code==='find_peers').execute({query:'Alex'});
+        assert.equal(other.outcome,'execution-error');
+        assert.equal(other.evidence.reason,'Telegram could not complete this read. Check connection status and try again.');
+        assert.equal(JSON.stringify(other).includes('private provider details'),false);
+    } finally {owner.detach();owner.closeCoordination();view.closeCoordination();}
+});

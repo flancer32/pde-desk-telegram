@@ -142,6 +142,7 @@ export default class Session {
             if (!client || suspended) throw failure('unavailable');
             try { return await action(); }
             catch (error) {
+                if (error && typeof error === 'object' && 'code' in error && /^telegram_rate_limited:[1-9][0-9]*$/u.test(String(error.code))) throw failure(String(error.code));
                 if (error && typeof error === 'object' && 'code' in error && ['invalid_input','unavailable'].includes(String(error.code))) throw failure(String(error.code));
                 throw failure('execution_failed');
             }

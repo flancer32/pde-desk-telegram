@@ -33,6 +33,8 @@ export default class Adapter {
                 return {outcome:'execution-success',data,evidence:{origin:'desk',effects:effect?'confirmed':'none',reason:effect?'Telegram confirmed the requested effect.':'Telegram read completed.'}};
             } catch (error) {
                 const code = error && typeof error === 'object' && 'code' in error ? String(error.code) : '';
+                const rateLimit = /^telegram_rate_limited:([1-9][0-9]*)$/u.exec(code);
+                if (rateLimit) return {outcome:'execution-error',evidence:{origin:'resource',effects:'none',reason:`Telegram rate limit. Retry after ${rateLimit[1]} seconds.`}};
                 if (code === 'invalid_input' || code === 'unavailable' || code === 'not_executed')
                     return {outcome:'not-executed',evidence:{origin:'desk',effects:'none',reason:code === 'invalid_input' ? 'Arguments or cursor are invalid.' : code === 'unavailable' ? 'Telegram is not connected.' : 'Telegram could not validate the request before dispatch.'}};
                 if (code === 'unknown_outcome')

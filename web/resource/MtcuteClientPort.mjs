@@ -3,6 +3,8 @@
  */
 // @ts-check
 
+import {createDiagnostic} from '../app/diagnostics.mjs';
+
 /** Private mtcute boundary. Provider cursors and peer context never cross the Resource API. */
 class MtcuteClientPort {
     #client;
@@ -13,6 +15,10 @@ class MtcuteClientPort {
     async #provider(action, allowPeerNotFound = false) {
         try { return await action(); }
         catch (error) {
+            if (error?.code === 420 && error?.text === 'FLOOD_WAIT_%d' && Number.isSafeInteger(error.seconds) && error.seconds > 0) {
+                createDiagnostic(crypto.randomUUID(), undefined, console)('read: rate_limited', {retryAfterSeconds:error.seconds}, 'warn');
+                throw Object.assign(new Error('Telegram rate limit.'), {code:`telegram_rate_limited:${error.seconds}`});
+            }
             if (allowPeerNotFound && error instanceof await this.#mtPeerNotFoundErrorProvider.resolve()) throw error;
             throw Object.assign(new Error('Telegram provider request failed.'), {code:'provider_failed'});
         }
