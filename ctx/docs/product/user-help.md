@@ -67,4 +67,6 @@ The home retains its hero, conversion actions and examples. A compact block betw
 
 The Help index, getting-started, connection, AI access and troubleshooting pages link to relevant trust resources without duplicating them. Account offers a contextual revocation-guide link before and after authorization, preserving its accepted functional UX. Direct navigation and refresh work for each route; do not duplicate navigation entries.
 
+Telegram Resource supplies a device label containing the Desk hostname to help a Person identify a session in Telegram. This is a client-provided hint, not proof of origin or a unique identifier; multiple sessions may share it. The Person compares available device and activity details and avoids terminating an ambiguous session. Telegram controls its presentation, and existing session labels may not update. This requirement does not alter shared PDE contracts.
+
 The published model must use evidence-backed claims. The target architecture is not evidence that a specific deployment behaved as intended. Verify browser storage, Office messaging, Telegram transport and network behavior, restoration, and independent revocation followed by failed operations using authorized sessions; do not publish secrets or personal data. Where evidence is unavailable, state the limitation rather than presenting an assumption as observed fact.
