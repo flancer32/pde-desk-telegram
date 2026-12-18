@@ -176,7 +176,7 @@ async function browserClient(config, diagnostic, telegramClientProvider, safeErr
 /** @param {new (params: object) => {withParams(params: {maxRetryCount:number,floodSleepThreshold:number}):unknown}} TelegramClient @param {{apiId:number,apiHash:string}} config */
 export function createMtcuteClient(TelegramClient, config) {
     return new TelegramClient({apiId: config.apiId, apiHash: config.apiHash,
-        storage: 'pde-telegram-desk', disableUpdates: true, logLevel: 0})
+        storage: 'pde-telegram-desk', updates: false, logLevel: 0})
         .withParams({maxRetryCount:2, floodSleepThreshold:0});
 }
 

@@ -181,3 +181,20 @@ test('local cleanup remains available during a stalled interactive connection',a
         release({close:async()=>{},logout:async()=>{}});await new Promise(resolve=>setTimeout(resolve,0));
     } finally {globalThis.FormData=original;await mounted.close();}
 });
+
+test('scanned QR stays hidden when delayed rendering completes before the password challenge',async()=>{
+    const elements=new Map();let ui,resolveRender,releaseConnection;
+    const root={ownerDocument:{defaultView:{addEventListener(){},removeEventListener(){}},createElement:()=>node()},querySelector(selector){if(!elements.has(selector)){const element=node();element.listeners={};element.addEventListener=(type,fn)=>{element.listeners[type]=fn;};elements.set(selector,element);}return elements.get(selector);},replaceChildren(){}};
+    const runtime={ready:Promise.resolve(),getState:()=>({status:'not-configured'}),loadCredentials:async()=>null,onChange:()=>()=>{},connectInteractive:options=>{ui=options.ui;return new Promise(resolve=>{releaseConnection=resolve;});}};
+    const session={onChange:()=>()=>{}};
+    const create=Setup({session,countdownSeconds:()=>0,deliveryDescription:()=>'',resendAvailability:()=>false,createAttemptId:()=>'',createDiagnostic:()=>()=>{},safeCspDirective:x=>x,safeCspResource:x=>x,safeErrorSummary:()=>({}),qrCodeProvider:{resolve:async()=>async()=>new Promise(resolve=>{resolveRender=resolve;})}});
+    const mounted=await create({root,runtime});const original=globalThis.FormData;
+    try {
+        globalThis.FormData=class {get(key){return key==='apiId'?'1':'a'.repeat(32);}};
+        elements.get('[data-tg-config]').listeners.submit({preventDefault(){}});
+        ui.qrStarted();const rendering=ui.qrCode('tg://login?token=test',new Date(Date.now()+30000));
+        await new Promise(resolve=>setTimeout(resolve,0));ui.qrScanned();ui.qrPassword();
+        resolveRender();await rendering;
+        assert.equal(elements.get('[data-tg-qr]').hidden,true);
+    } finally {releaseConnection({close:async()=>{},logout:async()=>{}});globalThis.FormData=original;await mounted.close();}
+});

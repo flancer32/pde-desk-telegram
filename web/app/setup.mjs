@@ -229,8 +229,8 @@ return async function createSetup({root, logger, runtime}) {
             qrDraw = drawing.catch(() => {});
             return drawing;
         },
-        qrScanned() {qrScanned = true; qrStatus.textContent = 'Telegram detected the QR scan and is completing authentication…';},
-        qrPassword() {qrStatus.textContent = 'Telegram requires your two-step verification password.'; switchPhoneButton.hidden = true;},
+        qrScanned() {clearQr(); qrScanned = true; status.textContent = 'Telegram detected the QR scan and is completing authentication…';},
+        qrPassword() {clearQr(); status.textContent = 'Telegram requires your two-step verification password.';},
         qrCleared: clearQr,
         /** @param {string} message */ status(message) {status.textContent = message;},
         /** @param {string} message */ feedback(message) {feedback.textContent = message;},
