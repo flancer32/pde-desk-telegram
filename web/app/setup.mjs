@@ -255,7 +255,7 @@ return async function createSetup({root, logger, runtime}) {
             updateResend();
         },
         /** @param {unknown} user */ connected(user) {
-            clear(); configForm.hidden = true; reconnectButton.hidden = true; identity.replaceChildren();
+            clear(); configForm.hidden = true; reconnectButton.hidden = true; recovery.hidden = true; identity.replaceChildren();
             setupHeading.hidden = true; stepTitle.hidden = true; disclosure.hidden = true; connectPanel.hidden = true; connectionControls.hidden = false; management.className = 'telegram-management'; aiSection.hidden = false;
             const normalized = accountIdentity(user);
             accountSummary.textContent = 'Connected account';

@@ -38,6 +38,7 @@ test('Account controls follow Resource readiness changes after setup has mounted
     assert.equal(joined,1);
     assert.equal(elements.get('[data-tg-config]').hidden,true);
     assert.equal(elements.get('[data-tg-logout]').hidden,false);
+    assert.equal(elements.get('[data-tg-recovery]').hidden,true);
     await mounted.close();
     assert.equal(runtimeListener,null);
 });
