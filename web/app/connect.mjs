@@ -173,10 +173,11 @@ async function browserClient(config, diagnostic, telegramClientProvider, safeErr
 
 }
 
-/** @param {new (params: object) => {withParams(params: {maxRetryCount:number,floodSleepThreshold:number}):unknown}} TelegramClient @param {{apiId:number,apiHash:string}} config */
-export function createMtcuteClient(TelegramClient, config) {
+/** @param {new (params: object) => {withParams(params: {maxRetryCount:number,floodSleepThreshold:number}):unknown}} TelegramClient @param {{apiId:number,apiHash:string}} config @param {string} [hostname] */
+export function createMtcuteClient(TelegramClient, config, hostname = globalThis.location.hostname) {
     return new TelegramClient({apiId: config.apiId, apiHash: config.apiHash,
-        storage: 'pde-telegram-desk', updates: false, logLevel: 0})
+        storage: 'pde-telegram-desk', updates: false, logLevel: 0,
+        initConnectionOptions: {deviceModel: `Telegram Desk (${hostname})`}})
         .withParams({maxRetryCount:2, floodSleepThreshold:0});
 }
 
