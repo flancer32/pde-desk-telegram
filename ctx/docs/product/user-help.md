@@ -1,7 +1,7 @@
 # Telegram Desk User Help
 
 - Path: `ctx/docs/product/user-help.md`
-- Changed: `20261211`
+- Changed: `20261218`
 
 This English content contract governs local help pages. They remain readable before Telegram login and Office attachment, without PDE Runtime. Common PDE concepts and resource-independent procedures belong to pde.network; local Help owns Telegram setup, operation scope, access and limitations.
 
@@ -53,33 +53,18 @@ For technical details, use scoped Telegram diagnostics on the Telegram page and 
 When Office opens Access for a Desk, it selects the Office locally in a separate tab. If that selection is invalid or unknown, check the intended Desk attachment; it does not grant access or silently select all Offices. Closing this tab does not itself close the Office's Desk execution channel.
 
 
-## Telegram access: risks and control — `/help/security`
+## Trust information architecture
 
-### What can Telegram Desk access?
+The public trust resources are available before Telegram authorization and without JavaScript or PDE Runtime. Use mobile-first presentation, plain language and progressive disclosure. Each page owns one primary question; other pages link to it rather than repeating its full content. Preserve existing routes and shared `/pde/*` contracts.
 
-Telegram Desk connects to your account as another Telegram app, not as a bot. It can access chats available to your account, subject to Telegram's restrictions. You can end its session yourself in the official Telegram app. Connecting Telegram does not give AI access.
+- `/help/security` is a short navigation hub linking to revocation, security model and independent inspection.
+- `/help/security/revoke` explains how to identify and end the correct Desk session independently in the official Telegram app: Settings → Devices, matching available session details, selecting the matching session and confirming termination. Explain that an already authorized Telegram device may be needed, that Desk and its developer are not needed for this action, and that previously shared information and actions cannot be undone. Link relevant official Telegram guidance. Use real mobile screenshots supplied or approved by the Person; do not fabricate screenshots. A failed Desk check alone does not establish revocation. Explain the distinct outcomes of ending a session in Telegram, Disconnect Telegram, and retrying incomplete local cleanup: Disconnect requests provider revocation and local cleanup independently; full completion requires confirmation of both, and closing other Desk views may help retry blocked cleanup. These actions do not change AI permissions.
+- `/help/security/model` explains the browser storage and served-code trust boundary, the Telegram client session and its account-wide privileges subject to Telegram restrictions, the absence of chat-level filtering, Office messaging, and how AI Operation policies differ from the underlying session. A concise diagram leads into expandable detail and residual risks. Connecting Telegram alone does not authorize AI. Access already granted to AI can expose results and already admitted work may complete. Do not promise absolute security. Explain that ending a Telegram session does not change AI permissions.
+- `/help/security/source` offers two distinct inspection scenarios: reviewing the five public PDE source repositories and inspecting the application delivered to Chrome DevTools. List and link `pde-desk-telegram`, `pde-desk-app-web`, `pde-desk-core`, `pde-desk-api`, and `pde-wire`, with a dependency diagram. Supply copyable privacy-safe prompts and relevant official Chrome documentation. Recommend a clean browser profile and inspection before connecting an account; instruct people not to read, extract or transmit credentials, session material or personal data. Published source does not prove which executable code a site delivers, and either inspection can miss problems. The reported Gemini experiment demonstrates feasibility, not certification or complete coverage.
+- `/about` presents Alex Gusev in the first person, his location in Riga, Latvia, professional background, PDE role and responsibility for released software including agent-written code. Link GitHub, Wired Geese and direct contact; use the Person-supplied photograph as a locally hosted asset. Keep Contacts and Legal consistent without inventing guarantees or removing statutory rights.
 
-### How do I find and end the session?
+The home retains its hero, conversion actions and examples. A compact block between hero and examples links the four trust foundations to their owning pages: independent phone revocation, browser session and Telegram connection, independent AI inspection, and developer accountability. Preserve the existing value proposition and invitation-only qualification.
 
-1. On [Telegram account](/account), check the account name and wait for the automatic session check. Use refresh to check again or retry if the check fails. A successful check means Telegram responded at the time shown. It does not promise future access.
-2. In an official Telegram app, open **Settings → Devices**. Compare the app, device, creation time, last activity and IP address shown there with the details in Desk. An IP address is the network address Telegram saw. Some details may differ or be unavailable. If you are unsure which session matches, investigate before ending it.
-3. Select the matching session and end it. Telegram's [Devices screen](https://translations.telegram.org/screenshots/7593) shows its session controls.
-4. Return to Desk and refresh the session check. A failed check means Desk could not verify access; it does not by itself prove the session ended. Check Devices in Telegram. You can reconnect later.
+The Help index, getting-started, connection, AI access and troubleshooting pages link to relevant trust resources without duplicating them. Account offers a contextual revocation-guide link before and after authorization, preserving its accepted functional UX. Direct navigation and refresh work for each route; do not duplicate navigation entries.
 
-### What do I need to trust?
-
-Your application credentials and Telegram session are saved in this browser. The API hash is one of your application's secret credentials. Keep it, login codes, your two-step verification password and session private. Code running in your browser, including code served by this site, can access the saved data. Browser storage cannot protect it from a compromised browser or malicious code served by this site. The [source code](https://github.com/flancer32/pde-desk-telegram) is public, but that does not prove which code this site serves. Telegram explains [how to get application credentials](https://core.telegram.org/api/obtaining_api_id).
-
-### What can AI do?
-
-Connecting Telegram alone does not authorize AI. PDE does not give your Telegram credentials to AI. If you separately allow an AI to use Desk, it can receive the information and perform the actions you allow. These permissions apply to Desk requests, not the Telegram app session itself. You cannot limit access to individual chats. A new Office connection initially selects all eleven available actions, including sending and editing text. Review [AI access](/pde/access) and the [PDE access guide](https://pde.network/docs/ai-access).
-
-### What do the controls do?
-
-| Action | What happens |
-| --- | --- |
-| Disconnect Telegram | Ends this Desk’s session and removes its saved Telegram credentials and local data from this browser. Full completion requires both steps. If termination cannot be confirmed, retry or check Devices in Telegram. After complete removal, connecting again requires setup and authorization. If cleanup or revocation is incomplete, an explicit Connect or Reconnect may reuse a still-valid authorization. |
-| Retry cleanup | If local removal is blocked or fails, close other Desk views and retry without another logout. |
-| End session in Telegram | Independently asks Telegram to end the selected session in its official app. Check the correct session before confirming. |
-
-None of these actions changes AI permissions. Ending access cannot take back information already shared, undo actions already performed or guarantee that work already admitted has stopped. If an action's outcome is uncertain, check Telegram before trying again. [Connecting Telegram](/help/connect) · [Managing AI access](/help/ai-access) · [PDE trust guide](https://pde.network/docs/trust)
+The published model must use evidence-backed claims. The target architecture is not evidence that a specific deployment behaved as intended. Verify browser storage, Office messaging, Telegram transport and network behavior, restoration, and independent revocation followed by failed operations using authorized sessions; do not publish secrets or personal data. Where evidence is unavailable, state the limitation rather than presenting an assumption as observed fact.
