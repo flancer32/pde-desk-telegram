@@ -108,7 +108,8 @@ body[data-desk-context="pde"] .telegram-ai-access-link {display:none}
 .telegram-account-setup :is([data-tg-switch-phone],[data-tg-switch-qr],[data-tg-cancel],[data-tg-resend],[data-tg-new-code],[data-tg-change-credentials]):disabled {opacity:.55}
 
 .telegram-guide-image { display: block; max-width: min(100%, 22rem); height: auto; margin: 1rem 0; }
-.telegram-portrait { max-width: min(100%, 14rem); height: auto; border-radius: 50%; }
+.telegram-portrait { float: right; width: min(38%, 14rem); height: auto; margin: 0 0 1rem 1.5rem; border-radius: 50%; }
+.desk-public:has(.telegram-portrait) { display: flow-root; }
 .telegram-trust-links { display: flex; flex-wrap: wrap; gap: .6rem; }
 .desk-public pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 
