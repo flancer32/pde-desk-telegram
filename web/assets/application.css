@@ -86,3 +86,20 @@ body[data-desk-context="pde"] .telegram-ai-access-link {display:none}
 [data-tg-qr] canvas[hidden] {display: none}
 [data-tg-config] input, [data-tg-challenge] input {max-width: 100%; box-sizing: border-box}
 [data-tg-disclosure] details {margin-block: .75rem}
+
+/* The account flow is a single, narrow working area at every screen size. */
+.telegram-resource {max-width: 32rem; margin-inline: auto}
+.telegram-visually-hidden {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.telegram-account-setup .telegram-connect-panel,.telegram-account-setup .telegram-card,.telegram-account-setup .telegram-management {margin:0;padding:0;border:0;background:transparent}
+.telegram-account-setup h3 {font-size:1.55rem;line-height:1.2;margin:0 0 1rem}
+.telegram-account-setup form {width:100%;gap:.55rem}
+.telegram-account-setup form input {width:100%;max-width:none}
+.telegram-account-setup [data-tg-config] button,.telegram-account-setup [data-tg-continue],.telegram-account-setup [data-tg-reconnect] {width:100%;background:#07533f;color:#fff}
+.telegram-account-setup .telegram-trust-note {margin:.5rem 0;padding:.65rem .75rem;font-size:.9rem;line-height:1.4}
+.telegram-account-setup [data-tg-qr] {text-align:left}
+.telegram-account-setup [data-tg-qr] canvas {max-width:min(100%,14rem)}
+.telegram-account-setup [data-tg-status]:empty,.telegram-account-setup [data-tg-feedback]:empty {display:none}
+/* Alternatives remain subordinate to the current step's primary action. */
+.telegram-account-setup :is([data-tg-switch-phone],[data-tg-switch-qr],[data-tg-cancel],[data-tg-resend],[data-tg-new-code],[data-tg-change-credentials]) {display:inline-flex;align-items:center;width:auto;min-height:2.75rem;padding:.35rem .35rem;border:0;background:transparent;color:var(--desk-accent);text-decoration:underline;text-underline-offset:.15em}
+.telegram-account-setup :is([data-tg-switch-phone],[data-tg-switch-qr],[data-tg-cancel],[data-tg-resend],[data-tg-new-code],[data-tg-change-credentials])[hidden] {display:none}
+.telegram-account-setup :is([data-tg-switch-phone],[data-tg-switch-qr],[data-tg-cancel],[data-tg-resend],[data-tg-new-code],[data-tg-change-credentials]):disabled {opacity:.55}

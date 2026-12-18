@@ -89,7 +89,9 @@ function mountResourcePresentation(input) {
     const diagnosticsList = document.createElement('ol');
     diagnosticsList.setAttribute('aria-live', 'polite');
     diagnosticsPanel.append(diagnosticsHeading, diagnosticsDescription, diagnosticsList);
-    resourceRoot.append(heading, state, setupRoot, help, diagnosticsPanel);
+    heading.className = 'telegram-visually-hidden';
+    state.className = 'telegram-visually-hidden';
+    resourceRoot.append(heading, state, setupRoot, diagnosticsPanel);
     container.append(resourceRoot);
 
     const runtime = input.runtime ?? getResourceRuntime();

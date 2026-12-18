@@ -4,7 +4,7 @@ import Setup, {accountIdentity, formatTime} from '../../web/app/setup.mjs';
 
 function node() {
     return {hidden:false, open:false, value:'', textContent:'', innerHTML:'', dataset:{}, children:[],
-        addEventListener(){}, removeEventListener(){}, remove(){}, focus(){}, reset(){}, replaceChildren(){this.children=[];}, append(...items){this.children.push(...items);},
+        addEventListener(){}, removeEventListener(){}, remove(){}, after(){}, focus(){}, reset(){}, replaceChildren(){this.children=[];}, append(...items){this.children.push(...items);},
         setAttribute(){}, reportValidity(){return true;}, getContext(){return {clearRect(){}};}};
 }
 
@@ -166,7 +166,7 @@ test('local cleanup remains available while startup is stalled',async()=>{
     release();const mounted=await pending;await mounted.close();
 });
 
-test('local cleanup remains available during a stalled interactive connection',async()=>{
+test('local cleanup remains hidden during an interactive connection',async()=>{
     const elements=new Map();let release,cleanups=0;
     const root={ownerDocument:{defaultView:{addEventListener(){},removeEventListener(){},confirm(){return true;}},createElement:()=>node()},querySelector(selector){if(!elements.has(selector)){const element=node();element.listeners={};element.addEventListener=(type,fn)=>{element.listeners[type]=fn;};elements.set(selector,element);}return elements.get(selector);},replaceChildren(){}};
     const runtime={ready:Promise.resolve(),getState:()=>({status:'not-configured'}),loadCredentials:async()=>null,onChange:()=>()=>{},connectInteractive:()=>new Promise(resolve=>{release=resolve;}),removeData:async()=>{cleanups++;}};
@@ -176,8 +176,8 @@ test('local cleanup remains available during a stalled interactive connection',a
     try {
         globalThis.FormData=class {get(key){return key==='apiId'?'1':'a'.repeat(32);}};
         elements.get('[data-tg-config]').listeners.submit({preventDefault(){}});
-        assert.equal(elements.get('[data-tg-recovery]').hidden,false);
-        elements.get('[data-tg-clear]').listeners.click();await new Promise(resolve=>setTimeout(resolve,0));assert.equal(cleanups,1);
+        assert.equal(elements.get('[data-tg-recovery]').hidden,true);
+        assert.equal(cleanups,0);
         release({close:async()=>{},logout:async()=>{}});await new Promise(resolve=>setTimeout(resolve,0));
     } finally {globalThis.FormData=original;await mounted.close();}
 });
