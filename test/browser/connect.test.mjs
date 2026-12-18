@@ -31,7 +31,7 @@ test('browser mtcute client uses bounded internal retries and surfaces flood wai
     }
     const client=createMtcuteClient(/** @type {any} */ (TelegramClientMock),{apiId:1,apiHash:'a'.repeat(32)},'telegram2.the.desk.pde.network');
     assert.deepEqual(configured,{maxRetryCount:2,floodSleepThreshold:0});
-    assert.deepEqual(/** @type {any} */ (client).params,{apiId:1,apiHash:'a'.repeat(32),storage:'pde-telegram-desk',updates:false,logLevel:0,initConnectionOptions:{deviceModel:'Telegram Desk (telegram2.the.desk.pde.network)'}});
+    assert.deepEqual(/** @type {any} */ (client).params,{apiId:1,apiHash:'a'.repeat(32),storage:'pde-telegram-desk',updates:false,logLevel:0,initConnectionOptions:{deviceModel:'telegram2.the.desk.pde.network'}});
 });
 
 test('browser declaration stays declarative and setup keeps lock through authorized lifetime/teardown', async () => {

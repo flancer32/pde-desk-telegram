@@ -177,7 +177,7 @@ async function browserClient(config, diagnostic, telegramClientProvider, safeErr
 export function createMtcuteClient(TelegramClient, config, hostname = globalThis.location.hostname) {
     return new TelegramClient({apiId: config.apiId, apiHash: config.apiHash,
         storage: 'pde-telegram-desk', updates: false, logLevel: 0,
-        initConnectionOptions: {deviceModel: `Telegram Desk (${hostname})`}})
+        initConnectionOptions: {deviceModel: hostname}})
         .withParams({maxRetryCount:2, floodSleepThreshold:0});
 }
 
