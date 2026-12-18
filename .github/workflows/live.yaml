@@ -30,7 +30,7 @@ env:
 
 jobs:
   build:
-    if: github.repository == 'flancer32/pde-desk-telegram'
+    if: github.repository == 'flancer32/pde-desk-telegram' && !inputs.preflight_only
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -56,11 +56,9 @@ jobs:
           export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $AUTH"
           rm -rf node_modules "$RUNNER_TEMP/npm-cache"
           npm update --cache "$RUNNER_TEMP/npm-cache" --ignore-scripts --install-links=true
-      - name: Smoke checks
+      - name: Build browser assets
         working-directory: pde-desk-telegram
-        run: |
-          npm run build:web
-          node --test .github/deployment/release.test.mjs
+        run: npm run build:web
       - name: Assemble self-contained production release
         working-directory: pde-desk-telegram
         run: |
@@ -68,6 +66,11 @@ jobs:
           node .github/scripts/report-pde-dependencies.mjs --production > source-revisions.txt
           cat source-revisions.txt
           node .github/deployment/build-release.mjs "$RELEASE_ID" telegram.tar.gz
+      - name: Smoke test production archive
+        working-directory: pde-desk-telegram
+        env:
+          RELEASE_ARCHIVE: telegram.tar.gz
+        run: node --test .github/deployment/release.test.mjs
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ${{ env.DESK_ID }}-${{ env.RELEASE_ID }}
@@ -77,9 +80,11 @@ jobs:
 
   publish:
     needs: build
+    if: always() && github.repository == 'flancer32/pde-desk-telegram' && (needs.build.result == 'success' || (inputs.preflight_only && needs.build.result == 'skipped'))
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: ${{ !inputs.preflight_only }}
         with:
           name: ${{ env.DESK_ID }}-${{ env.RELEASE_ID }}
           path: incoming

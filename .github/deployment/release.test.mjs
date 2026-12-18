@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {mkdtemp, readFile, rm, writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
-import {join} from 'node:path';
+import {join, resolve} from 'node:path';
 import {execFileSync, spawn} from 'node:child_process';
 import {fileURLToPath, pathToFileURL} from 'node:url';
 import net from 'node:net';
@@ -11,18 +11,24 @@ const root = fileURLToPath(new URL('../../', import.meta.url));
 
 test('release archive contains the Telegram delivery, browser modules and release identity', async () => {
     const temp = await mkdtemp(join(tmpdir(), 'telegram-release-test-'));
-    const release = `${'a'.repeat(40)}-1-1`;
-    const archive = join(temp, 'telegram.tar.gz');
+    const suppliedArchive = process.env.RELEASE_ARCHIVE;
+    const release = suppliedArchive ? process.env.RELEASE_ID : `${'a'.repeat(40)}-1-1`;
+    assert.ok(release, 'RELEASE_ID is required with RELEASE_ARCHIVE');
+    const archive = suppliedArchive ? resolve(root, suppliedArchive) : join(temp, 'telegram.tar.gz');
     const extracted = join(temp, 'extracted');
     const revisions = join(root, 'source-revisions.txt');
+    let createdRevisions = false;
     try {
-        await writeFile(revisions, 'node_modules/@flancer32/pde-desk-api git:abc\n');
-        execFileSync('node', ['.github/deployment/build-release.mjs', release, archive], {cwd: root, stdio: 'inherit'});
+        if (!suppliedArchive) {
+            await writeFile(revisions, 'node_modules/@flancer32/pde-desk-api git:abc\n', {flag: 'wx'});
+            createdRevisions = true;
+            execFileSync('node', ['.github/deployment/build-release.mjs', release, archive], {cwd: root, stdio: 'inherit'});
+        }
         execFileSync('mkdir', ['-p', extracted]);
         execFileSync('tar', ['-xzf', archive, '-C', extracted]);
         const manifest = JSON.parse(await readFile(join(extracted, 'release.json'), 'utf8'));
         assert.deepEqual(manifest, {format: 1, application: 'pde-desk-telegram', release});
-        assert.equal(await readFile(join(extracted, 'source-revisions.txt'), 'utf8'), 'node_modules/@flancer32/pde-desk-api git:abc\n');
+        assert.ok((await readFile(join(extracted, 'source-revisions.txt'), 'utf8')).length > 0);
         for (const path of [
             'src/Cli/Plugin.mjs', 'web/app/application.mjs', 'web/app/resource.mjs', 'web/app/definition.mjs', 'web/vendor/QrCode.mjs', 'web/vendor/qrcode-license.txt', 'web/vendor/dijkstrajs-license.txt', 'web/app/CodeDelivery.mjs',
             '.env.example',
@@ -87,7 +93,7 @@ test('release archive contains the Telegram delivery, browser modules and releas
             if (child.exitCode === null) child.kill('SIGKILL');
         }
     } finally {
-        await rm(revisions, {force: true});
+        if (createdRevisions) await rm(revisions, {force: true});
         await rm(temp, {recursive: true, force: true});
     }
 });

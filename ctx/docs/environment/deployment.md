@@ -1,7 +1,7 @@
 # Telegram Deployment Preparation
 
 - Path: `ctx/docs/environment/deployment.md`
-- Changed: `20261122`
+- Changed: `20261218`
 
 The `.github/workflows/live.yaml` is manually dispatched. Run it with `preflight_only=true` to inspect the live host and effective configuration without staging or deploying; use the default `false` only after the read-only preflight is clear. The target origin is `https://telegram.the.desk.pde.network/`; Telegram uses the same server as Echo with an independent application root, service, listener, origin and browser storage.
 
@@ -9,4 +9,4 @@ The workflow requires repository secrets `PDE_PACKAGES_READ_TOKEN` and `SSH_KEY`
 
 The current LIVE host allowlist is exactly `["https://garage.gate.pde.network","https://star.gate.pde.network"]`. Preflight and rollout validate this exact HTTPS origin list and copy it from the private systemd EnvironmentFile into the release-specific `PDE_DESK_TELEGRAM__TRUSTED_OFFICE_ORIGINS`. The private EnvironmentFile remains outside release directories and is never modified by deployment. Each release `.env` is created from `.env.example`, mapping those host and trust values to `TEQFW_WEB__HOST`, `TEQFW_WEB__PORT` and `PDE_DESK_TELEGRAM__TRUSTED_OFFICE_ORIGINS`; the template engine remains selected by `.env.example`. TeqFW CLI loads process environment after the application-root dotenv source, so the legacy names do not override the current TeqFW settings. The independent service launches the release from `current` with Node 24. Configure HTTPS reverse proxy and DNS separately for the target origin. The default local listener is `127.0.0.2:4060` and must not be assumed available on the server.
 
-CI uses `.github/workflows/ci.yaml`; local release assembly uses `.github/deployment/build-release.mjs`. The archive test exercises a controlled local release and is not deployment evidence. Record actual validation results separately; no production or real Telegram acceptance is implied.
+The manually dispatched LIVE workflow builds the production archive and smoke-tests that same archive before transfer. Preflight-only skips dependency installation, building and artifact transfer. There is no automatic CI on push or pull request. Local release assembly uses `.github/deployment/build-release.mjs`. The archive test exercises a controlled local release and is not deployment evidence. Record actual validation results separately; no production or real Telegram acceptance is implied. A failed restart or readiness check does not automatically roll back the current symlink; restore the previous release deliberately.
