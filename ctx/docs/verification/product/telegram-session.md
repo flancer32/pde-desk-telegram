@@ -1,5 +1,8 @@
 # Telegram Session Setup and Control Verification
 
+- Path: `ctx/docs/verification/product/telegram-session.md`
+- Changed: `20261218`
+
 - Primary target: [product scope](../../product/overview.md#informed-telegram-setup-and-session-control)
 - Related: [architecture](../../architecture/overview.md#live-session-evidence), [interface](../../architecture/interface-handoff.md#account-setup-and-verification-composition)
 

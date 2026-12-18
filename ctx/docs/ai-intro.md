@@ -1,7 +1,10 @@
 # Developer Orientation
 
 - Path: `ctx/docs/ai-intro.md`
-- Changed: `20261014`
+- Template Version: `20260623`
+- Changed: `20261218`
+
+This package is a standalone PDE v3 Browser Desk for a Person's Telegram account, used by that Person and authorized AI Consumers. It provides browser-local Telegram access through a Resource integrated with Desk Web; it is not a bot account or a Node Telegram client. Node.js serves the browser application; the Resource uses native ESM and mtcute in the browser.
 
 Read [product scope](product/overview.md), [target architecture](architecture/overview.md), relevant environment/code records and the public package skill. Global allocation follows the canonical [Desk component](https://github.com/flancer32/pde-skill/blob/main/skills/pde-skill/references/components/desk.md) and [package architecture](https://github.com/flancer32/pde-skill/blob/main/skills/pde-skill/references/implementation/package-architecture.md).
 

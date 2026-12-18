@@ -1,6 +1,7 @@
 # Telegram Browser Desk Product Scope
 
 - Path: `ctx/docs/product/overview.md`
+- Template Version: `20260702`
 - Changed: `20261209`
 
 The accepted target is an independently installable PDE v3 Browser Desk for a Person's Telegram account. It starts and remains administrable without Telegram configuration, Telegram authorization, Office attachment or Gate connectivity. Telegram setup and authentication are independent of Office attachment, Gate Trust and Consumer enrollment.

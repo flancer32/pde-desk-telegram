@@ -1,7 +1,7 @@
 # Cognitive Context
 
 - Path: `ctx/AGENTS.md`
-- Template Version: `20260702`
+- Template Version: `20261118`
 - Changed: `20261117`
 
 ## Purpose

@@ -1,8 +1,8 @@
 # Agent External Context
 
 - Path: `ctx/agent/AGENTS.md`
-- Template Version: `20260702`
-- Changed: `20260817`
+- Template Version: `20261024`
+- Changed: `20261218`
 
 ## Purpose
 
@@ -36,3 +36,4 @@ Does NOT define:
 ## Local Rule
 
 Project-specific subdirectories and files under `ctx/agent/` are local project material rather than part of the reusable template baseline.
+Follow the applicable instruction hierarchy and keep operational materials consistent with accepted declarations. They cannot grant authority to change accepted meaning or bypass approval and escalation requirements; surface conflicts to the human. Preserve existing project-specific materials and add new ones only for concrete needs.

@@ -1,6 +1,7 @@
 # Implementation Context
 
 - Path: `ctx/docs/code/overview.md`
+- Template Version: `20261205`
 - Changed: `20261203`
 
 The browser application implements the [v3 Resource contract](../architecture/migration/v3-resource-contract.md). Consult source and verification reports for exact behavior and evidence limits. [Resource integration](../architecture/migration/v3-baseline.md) defines the current shared and Resource boundaries.

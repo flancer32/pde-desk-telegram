@@ -1,9 +1,10 @@
 # Testing and Evidence
 
 - Path: `ctx/docs/code/testing.md`
-- Changed: `20261211`
+- Template Version: `20261205`
+- Changed: `20261218`
 
-Choose focused deterministic checks according to the changed slice and current package scripts. Verify application composition and delivery, assets and startup; controlled Session/client restoration; Operation validation and bounded projections; and confirmed, pre-dispatch refusal and uncertain send outcomes. Adapt useful v2 tests but do not treat their SDK v1/PRT assertions as v3 evidence. Test the real v3 Adapter composition for migrated Operations. Use controlled client and browser-storage substitutes; do not build a broad network or browser E2E framework.
+Choose focused deterministic checks according to the changed slice and current package scripts. Verify application composition and delivery, assets and startup; controlled Session/client restoration; Operation validation and projections with bounded page counts; and confirmed, pre-dispatch refusal and uncertain send outcomes. For changes to read projections or their schemas, check that representative provider data is preserved and that output constraints have the basis required by the [Resource contract](../architecture/migration/v3-resource-contract.md#operation-catalog-and-definitions); include the observed long-message regression when relevant. Adapt useful v2 tests but do not treat their SDK v1/PRT assertions as v3 evidence. Test the real v3 Adapter composition for migrated Operations. Use controlled client and browser-storage substitutes; do not build a broad network or browser E2E framework.
 
 For Resource lifecycle changes, a controlled previously authorized session must restore in the execution document without presentation and execute a read through its Adapter. Opening and closing standalone presentation must leave that execution Resource usable without constructing a competing client. Preserve checks for explicit disconnect and logout; a fixture does not establish live Telegram acceptance.
 

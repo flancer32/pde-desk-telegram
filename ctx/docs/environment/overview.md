@@ -1,6 +1,7 @@
 # Browser Desk Environment
 
 - Path: `ctx/docs/environment/overview.md`
+- Template Version: `20261205`
 - Changed: `20261113`
 
 The accepted target is a browser Resource using `@mtcute/web`, with a Node delivery process, not a Node Telegram client. A secure browser context, document ESM delivery, WebAssembly, WebSocket, IndexedDB and Web Locks are required by the existing browser client profile. Deliver the required ESM/WASM assets for the selected Desk iframe, including its document import map where used. PDE worker modules resolve independently of that import map. Qualify actual document and worker CSP, WASM, websocket origins and deployed assets. Node and browser compatibility are established by focused checks against the actual package and environment, not by this target declaration.

@@ -1,7 +1,7 @@
 # Cognitive Context
 
 - Path: `ctx/README.md`
-- Template Version: `20260623`
+- Template Version: `20261024`
 - Changed: `20260817`
 
 ## Purpose

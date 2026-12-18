@@ -1,7 +1,7 @@
 # Telegram Resource v3 Contract
 
 - Path: `ctx/docs/architecture/migration/v3-resource-contract.md`
-- Changed: `20261126`
+- Changed: `20261218`
 
 This records the current browser Resource boundary. [Product scope](../../product/overview.md), [architecture](../overview.md), [Resource integration](v3-baseline.md), and `pde-desk-api/types.d.ts` govern the public boundary.
 
@@ -16,6 +16,10 @@ Local API ID/hash and mtcute session stay in the Resource browser storage contex
 The Resource Adapter exposes eleven Operation Codes: seven read Operations (`get_me`, `get_peer`, `find_peers`, `list_dialogs`, `list_messages`, `get_messages`, `search_messages`) and four state-changing Operations (`send_text`, `edit_message`, `forward_messages`, `mark_read`). All eleven current Operations are the initial Default Exposition of a new attachment; the Person can change the saved default, and new Policies use its current value; saved Policies do not automatically expand. The old MVP catalog is removed without aliases or a migration mechanism. Historic Desk Policies do not transfer to the Person-initiated clean Desk installation. Desk Core Operation Policy remains the authorization boundary; there is no Resource-local chat scope or Consumer confirmation. Text effects validate and preflight before dispatch, forward only inspected text-only messages, and report uncertain acknowledgments honestly without Resource-level retries. See the [effect implementation report](../../../assets/reports/issue-14-telegram-text-effects.md).
 
 Each Definition has format `urn:pde:definition:json-schema:1`, title, meaningful description, inputSchema and outputSchema using JSON Schema 2020-12. All objects reject additional properties. Output schemas describe success data, not the PDE outcome envelope. Read annotations are `{readOnlyHint: true, openWorldHint: true}`. Validate canonical IDs, Unicode queries, limits, uniqueness and cursor shape before provider interaction.
+
+Input limits govern caller requests, not provider results. Read projections and their output schemas preserve provider text, captions and peer names without truncation or limits borrowed from text effects. A page bound limits the number of results and provider work, not the length of each result. Fail fast for actual violations of the Resource's public contract; do not invent inbound restrictions or repeat guarantees of the trusted provider.
+
+Before adding an explicit validation or schema constraint, identify the contract owned by this boundary and its source; for a provider-derived restriction, verify it against the applicable provider contract. A requirement for one direction does not establish a requirement for the other. If there is no such basis, do not add the constraint. Do not mask valid provider data through truncation, fallback or skipped records.
 
 IDs use `user:<id>`, `group:<id>` for basic groups and `channel:<id>` for channel-backed peers. Peer IDs use positive canonical decimal values without leading zero, within the safe numeric range accepted by the provider. Message IDs are positive canonical decimal strings up to 2147483647 and are meaningful only with a peer ID.
 

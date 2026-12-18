@@ -1,8 +1,8 @@
 # Project Documentation
 
 - Path: `ctx/docs/AGENTS.md`
-- Template Version: `20260702`
-- Changed: `20261117`
+- Template Version: `20261118`
+- Changed: `20261218`
 
 ## Purpose
 
@@ -55,6 +55,7 @@ Does NOT define:
 - When a level deliberately exceeds either value, add a `## Documentation Capacity Exception` section to that level's `AGENTS.md` that states the exception and its reason.
 - Place durable verification specifications under their primary declarative targets and link secondary targets. Keep specifications separate from observations, evidence records, and operational feedback state.
 - Put visual, generated, rendered, or auxiliary artifacts under `ctx/assets/**`.
+- Maintain `Path` and `Changed` attributes in stable documents.
 
 ## Isolated Desk Documentation Scope
 

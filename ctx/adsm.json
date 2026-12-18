@@ -1,6 +1,6 @@
 {
   "schema": "adsm-context",
-  "version": "0.8",
+  "version": "0.9",
   "notes": [
     "Initial context created from the canonical adsm-ctx template set."
   ],

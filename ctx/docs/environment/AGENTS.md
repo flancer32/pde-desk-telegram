@@ -1,7 +1,7 @@
 # Environment Documentation
 
 - Path: `ctx/docs/environment/AGENTS.md`
-- Template Version: `20260702`
+- Template Version: `20260708`
 - Changed: `20261117`
 
 ## Purpose
