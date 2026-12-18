@@ -1,6 +1,6 @@
-# Telegram Agent API Implementation Plan
+# Historical Telegram Agent API Artifact
 
 - Path: `ctx/docs/architecture/proposals/telegram-agent-plan.md`
-- Changed: `20261116`
+- Changed: `20261218`
 
-This file points to the unapproved implementation plan maintained under the ADSM agent branch: [canonical review artifact](../../../agent/proposals/telegram-agent-plan.md). Issue [#9](https://github.com/flancer32/pde-desk-telegram/issues/9) redesigns the artifact as a greenfield text-only proposal. The proposal remains pending Person approval; it does not change accepted product/architecture context, implementation, Operation permissions or grants.
+This historical implementation plan is retained as a [review artifact](../../../agent/proposals/telegram-agent-plan.md); it does not define the current contract. See the [Resource contract](../migration/v3-resource-contract.md).
