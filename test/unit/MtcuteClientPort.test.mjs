@@ -21,10 +21,11 @@ test('canonical IDs and text message projection retain non-text presence',()=>{
 
 test('port resolves peers privately and maps provider paging/search/direct retrieval',async()=>{
     const calls=[];
+    const longText='😀'.repeat(4532);
     const client={
         getMe:async()=>user(7,'Ada','ada'),getUser:async id=>{calls.push(['getUser',id]);return user(typeof id==='number'?id:23,'Sam','sam');},
         getChat:async id=>{calls.push(['getChat',id]);return channel(id,'Room');},getContacts:async()=>[user(23,'Sam','sam')],
-        async *iterDialogs(params){calls.push(['iterDialogs',params]);yield {peer:{...group(-9,'Friends'),inputPeer:{peerId:9}},unreadCount:2,lastMessage:message(31,group(-9,'Friends'),user(7,'Ada')),raw:{topMessage:31},};},
+        async *iterDialogs(params){calls.push(['iterDialogs',params]);yield {peer:{...group(-9,'Friends'),inputPeer:{peerId:9}},unreadCount:2,lastMessage:message(31,group(-9,'Friends'),user(7,'Ada'),{text:longText}),raw:{topMessage:31},};},
         getHistory:async id=>{calls.push(['getHistory',id]);const out=/** @type {any} */ ([message(41,channel(id,'Room'),user(7,'Ada'),{media:{}})]);out.next={id:40,date:0};return out;},
         getMessages:async(_id,ids)=>{calls.push(['getMessages',ids]);return [message(41,channel(-1000000000012,'Room'),user(7,'Ada')),null];},
         searchMessages:async params=>{calls.push(['searchMessages',params]);const out=/** @type {any} */ ([message(41,channel(params.chatId,'Room'),user(7,'Ada'))]);out.next=40;return out;},
@@ -36,7 +37,7 @@ test('port resolves peers privately and maps provider paging/search/direct retri
     assert.deepEqual(Object.keys(port),[]); assert.equal((await port.getIdentity()).id,'user:7');
     assert.equal((await port.resolvePeer('channel:12')).id,'channel:12');
     assert.equal((await port.findPeers('@sam')).length,1);
-    const dialogs=await port.listDialogs(1); assert.equal(dialogs.items[0].peer.id,'group:9'); assert.ok(dialogs.nextOffset);
+    const dialogs=await port.listDialogs(1); assert.equal(dialogs.items[0].peer.id,'group:9'); assert.equal(dialogs.items[0].lastMessage.text,longText); assert.ok(dialogs.nextOffset);
     const history=await port.listMessages('channel:12',1); assert.equal(history.items[0].hasNonText,true); assert.equal(history.nextOffset.id,40);
     assert.equal((await port.getMessages('channel:12',['41','42'])).length,1);
     assert.equal((await port.searchMessages('hello',undefined,1)).nextOffset.id,40);

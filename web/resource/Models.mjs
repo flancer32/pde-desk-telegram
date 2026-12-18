@@ -61,9 +61,9 @@ export function messageIdFromMtcute(id) {
 export function projectPeer(peer) {
     const kind = peerKind(peer);
     const name = kind === 'user' ? peer.displayName : peer.title;
-    if (typeof name !== 'string' || !name.isWellFormed() || [...name].length > 256) throw new TypeError('Unsupported Telegram peer.');
+    if (typeof name !== 'string') throw new TypeError('Unsupported Telegram peer.');
     const username = peer.username ?? null;
-    if (username !== null && (typeof username !== 'string' || !username.isWellFormed() || [...username].length > 256))
+    if (username !== null && (typeof username !== 'string'))
         throw new TypeError('Unsupported Telegram peer.');
     return Object.freeze({id: peerIdFromMtcute(peer.id, kind), kind, name, username});
 }
@@ -81,7 +81,7 @@ export function projectMessage(message) {
         || !Number.isFinite(message.date.getTime())) throw new TypeError('Unsupported Telegram message.');
     const chat = projectPeer(message.chat);
     const text = message.text ?? null;
-    if (text !== null && (typeof text !== 'string' || !text.isWellFormed() || [...text].length > 4096))
+    if (text !== null && (typeof text !== 'string'))
         throw new TypeError('Unsupported Telegram message.');
     const sender = message.sender && message.sender.type !== 'anonymous' ? projectPeer(message.sender) : null;
     /** @type {{id:string,peerId:string,sender:ReturnType<typeof projectPeer>|null,sentAt:string,text:string|null,hasNonText:boolean,replyToMessageId?:string}} */

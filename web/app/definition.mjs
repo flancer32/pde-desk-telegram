@@ -26,8 +26,8 @@ const peerIdPattern = `^(?:user|group):${positiveIntegerPattern(Number.MAX_SAFE_
 const definitionsCommon = {
     peerId:{type:'string',pattern:peerIdPattern,maxLength:24},
     messageId:{type:'string',pattern:`^${positiveIntegerPattern(2147483647)}$`,maxLength:10},
-    peer:{type:'object',properties:{id:{$ref:'#/$defs/peerId'},kind:{type:'string',enum:['user','group','channel']},name:{type:'string',maxLength:256},username:{type:['string','null'],maxLength:256}},required:['id','kind','name','username'],additionalProperties:false},
-    message:{type:'object',properties:{id:{$ref:'#/$defs/messageId'},peerId:{$ref:'#/$defs/peerId'},sender:{anyOf:[{$ref:'#/$defs/peer'},{type:'null'}]},sentAt:{type:'string',format:'date-time'},text:{type:['string','null'],maxLength:4096},hasNonText:{type:'boolean'},replyToMessageId:{$ref:'#/$defs/messageId'}},required:['id','peerId','sender','sentAt','text','hasNonText'],additionalProperties:false},
+    peer:{type:'object',properties:{id:{$ref:'#/$defs/peerId'},kind:{type:'string',enum:['user','group','channel']},name:{type:'string'},username:{type:['string','null']}},required:['id','kind','name','username'],additionalProperties:false},
+    message:{type:'object',properties:{id:{$ref:'#/$defs/messageId'},peerId:{$ref:'#/$defs/peerId'},sender:{anyOf:[{$ref:'#/$defs/peer'},{type:'null'}]},sentAt:{type:'string',format:'date-time'},text:{type:['string','null']},hasNonText:{type:'boolean'},replyToMessageId:{$ref:'#/$defs/messageId'}},required:['id','peerId','sender','sentAt','text','hasNonText'],additionalProperties:false},
     dialog:{type:'object',properties:{peer:{$ref:'#/$defs/peer'},unreadCount:{type:['integer','null'],minimum:0},lastMessage:{anyOf:[{$ref:'#/$defs/message'},{type:'null'}]}},required:['peer','unreadCount','lastMessage'],additionalProperties:false},
     page:{type:'object',properties:{items:{type:'array'},nextCursor:{type:['string','null'],maxLength:256}},required:['items','nextCursor'],additionalProperties:false},
 };
@@ -42,7 +42,7 @@ const text = {type:'string',minLength:1,maxLength:4096,pattern:messageTextPatter
 const messageIds = {type:'array',minItems:1,maxItems:10,uniqueItems:true,items:{$ref:'#/$defs/messageId'}};
 
 export const definitions = Object.freeze({
-    get_me:read('Get Telegram account','Read the connected Telegram account identity. The Consumer cannot choose the account.',empty,output({id:{$ref:'#/$defs/peerId'},name:{type:'string',maxLength:256},username:{type:['string','null'],maxLength:256}},['id','name','username'])),
+    get_me:read('Get Telegram account','Read the connected Telegram account identity. The Consumer cannot choose the account.',empty,output({id:{$ref:'#/$defs/peerId'},name:{type:'string'},username:{type:['string','null']}},['id','name','username'])),
     get_peer:read('Get Telegram peer','Resolve one exact canonical peer ID available to the connected account.',schema({type:'object',properties:{peerId:{$ref:'#/$defs/peerId'}},required:['peerId'],additionalProperties:false}),output({peer:{$ref:'#/$defs/peer'}})),
     find_peers:read('Find Telegram peers','Find matching account contacts by display name or username. An exact public username may be resolved when Telegram supports it. This is bounded discovery, not an exhaustive directory.',schema({type:'object',properties:{query:{type:'string',minLength:2,maxLength:100,pattern:peerQueryPattern},limit:{type:'integer',minimum:1,maximum:50,default:20}},required:['query'],additionalProperties:false}),output({items:{type:'array',items:{$ref:'#/$defs/peer'},maxItems:50}})),
     list_dialogs:read('List Telegram dialogs','Read a bounded newest-first page of dialogs visible to this account. unreadOnly filters each bounded provider page and may return an empty page with a continuation.',pageInput({unreadOnly:{type:'boolean',default:false}}),output({items:{type:'array',items:{$ref:'#/$defs/dialog'},maxItems:50},nextCursor:{type:['string','null'],maxLength:256}})),
