@@ -86,7 +86,7 @@ return async function createSetup({root, logger, runtime}) {
         </div>
         <div data-tg-recovery hidden><p data-tg-recovery-description></p><button type="button" data-tg-clear>Remove local Telegram data</button></div>
         </section>
-        <section data-tg-ai class="telegram-card" hidden><h3>AI access</h3><p><a href="/pde/access">Manage AI access</a> · <a href="/pde/activity">Activity</a></p></section>
+        <section data-tg-ai class="telegram-card" hidden><h4>AI access</h4><p><a href="/pde/access">Manage AI access</a> · <a href="/pde/activity">Activity</a></p></section>
         <p><a href="/help/connect" target="_blank" rel="noopener noreferrer">Connection help</a> · <a href="/help/troubleshooting" target="_blank" rel="noopener noreferrer">Troubleshooting</a></p>
     </section>`;
     startup('setup: mounted');

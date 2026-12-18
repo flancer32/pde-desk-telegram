@@ -92,6 +92,9 @@ body[data-desk-context="pde"] .telegram-ai-access-link {display:none}
 .telegram-visually-hidden {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .telegram-account-setup .telegram-connect-panel,.telegram-account-setup .telegram-card,.telegram-account-setup .telegram-management {margin:0;padding:0;border:0;background:transparent}
 .telegram-account-setup h3 {font-size:1.55rem;line-height:1.2;margin:0 0 1rem}
+.telegram-account-setup [data-tg-ai] {margin-block:1.5rem;padding-top:1.5rem;border-top:1px solid var(--desk-line);border-radius:0}
+.telegram-account-setup [data-tg-ai] h4 {margin:0}
+.telegram-account-setup [data-tg-ai] p {margin-bottom:0}
 .telegram-account-setup form {width:100%;gap:.55rem}
 .telegram-account-setup form input {width:100%;max-width:none}
 .telegram-account-setup [data-tg-config] button,.telegram-account-setup [data-tg-continue],.telegram-account-setup [data-tg-reconnect] {width:100%;background:#07533f;color:#fff}
