@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createMtcuteClient} from '../../web/app/connect.mjs';
+import {createMtcuteClient, deviceModel} from '../../web/app/connect.mjs';
 import {connect} from '../helpers/telegram-app.mjs';
 import {createSession} from '../helpers/telegram-components.mjs';
 import * as init from '../../web/app/init.mjs';
@@ -29,9 +29,9 @@ test('browser mtcute client uses bounded internal retries and surfaces flood wai
         constructor(params) {this.params=params;}
         withParams(params) {configured=params;return this;}
     }
-    const client=createMtcuteClient(/** @type {any} */ (TelegramClientMock),{apiId:1,apiHash:'a'.repeat(32)},'telegram2.the.desk.pde.network');
+    const client=createMtcuteClient(/** @type {any} */ (TelegramClientMock),{apiId:1,apiHash:'a'.repeat(32)},deviceModel('telegram2.the.desk.pde.network', '123456'));
     assert.deepEqual(configured,{maxRetryCount:2,floodSleepThreshold:0});
-    assert.deepEqual(/** @type {any} */ (client).params,{apiId:1,apiHash:'a'.repeat(32),storage:'pde-telegram-desk',updates:false,logLevel:0,initConnectionOptions:{deviceModel:'telegram2.the.desk.pde.network'}});
+    assert.deepEqual(/** @type {any} */ (client).params,{apiId:1,apiHash:'a'.repeat(32),storage:'pde-telegram-desk',updates:false,logLevel:0,initConnectionOptions:{deviceModel:'telegram2.the.desk.pde.network 123456'}});
 });
 
 test('browser declaration stays declarative and setup keeps lock through authorized lifetime/teardown', async () => {

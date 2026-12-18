@@ -77,3 +77,34 @@ export function preferences(factory = globalThis.indexedDB) {
         },
     });
 }
+
+/** Get the non-secret browser installation hint in one serialized transaction. */
+export async function installationId(factory = globalThis.indexedDB) {
+    if (!factory || !globalThis.crypto) throw new Error('Telegram installation identifier unavailable.');
+    const db = await new Promise((resolve, reject) => {
+        const request = factory.open('pde-telegram-installation', 1);
+        request.onupgradeneeded = () => request.result.createObjectStore('installation');
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(new Error('Telegram installation identifier unavailable.'));
+    });
+    try {
+        return await new Promise((resolve, reject) => {
+            const tx = db.transaction('installation', 'readwrite');
+            const store = tx.objectStore('installation');
+            const request = store.get('id');
+            let id;
+            request.onsuccess = () => {
+                id = request.result;
+                if (id === undefined) {
+                    const value = new Uint32Array(1);
+                    crypto.getRandomValues(value);
+                    id = String(value[0] % 1000000).padStart(6, '0');
+                    store.put(id, 'id');
+                }
+                if (!/^\d{6}$/.test(id)) tx.abort();
+            };
+            tx.oncomplete = () => resolve(id);
+            tx.onerror = tx.onabort = () => reject(new Error('Telegram installation identifier unavailable.'));
+        });
+    } finally { db.close(); }
+}

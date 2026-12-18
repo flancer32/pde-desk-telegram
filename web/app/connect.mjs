@@ -6,8 +6,8 @@
 /** @typedef {{remote?:boolean,user?:any,close: () => Promise<void>, logout: () => Promise<void>}} Connection */
 
 /** @param {{authorize:any,createAttemptId:()=>string,createDiagnostic:any,safeCode:any,safeErrorSummary:any,telegramClientProvider:{resolve:()=>Promise<any>},ownerHandoffTimeoutMs?:number}} deps @returns {(options:any)=>Promise<Connection>} */
-export default function Connect({authorize, createAttemptId, createDiagnostic, safeCode, safeErrorSummary, telegramClientProvider, ownerHandoffTimeoutMs=30_000}) {
-return async function connect({session, config, ui, locks = globalThis.navigator?.locks, signal, silent = false, createClient = (config, diagnostic) => browserClient(config, diagnostic, telegramClientProvider, safeErrorSummary),
+export default function Connect({authorize, createAttemptId, createDiagnostic, safeCode, safeErrorSummary, telegramClientProvider, installationId, ownerHandoffTimeoutMs=30_000}) {
+return async function connect({session, config, ui, locks = globalThis.navigator?.locks, signal, silent = false, createClient = (config, diagnostic) => browserClient(config, diagnostic, telegramClientProvider, safeErrorSummary, installationId),
     diagnostic, attempt = createAttemptId()}) {
     const log = diagnostic ?? createDiagnostic(attempt);
     /** @param {string} [code] */
@@ -152,7 +152,7 @@ return async function connect({session, config, ui, locks = globalThis.navigator
 }
 
 /** @param {{apiId: number, apiHash: string}} config @param {((stage: string, details?: Record<string, string | number | boolean | undefined>, level?: 'info'|'warn'|'error') => void)|undefined} diagnostic @param {{resolve:()=>Promise<any>}} telegramClientProvider @param {any} safeErrorSummary @returns {Promise<import('@mtcute/web').TelegramClient>} */
-async function browserClient(config, diagnostic, telegramClientProvider, safeErrorSummary) {
+async function browserClient(config, diagnostic, telegramClientProvider, safeErrorSummary, installationId) {
     if (!globalThis.crypto?.subtle || !globalThis.indexedDB) throw Object.assign(new Error('Browser APIs unavailable.'), {code: 'browser_api_unavailable'});
     if (!Number.isSafeInteger(config.apiId) || config.apiId <= 0 || !/^[a-f0-9]{32}$/i.test(config.apiHash))
         throw Object.assign(new Error('Application configuration invalid.'), {code: 'invalid_credentials'});
@@ -164,7 +164,7 @@ async function browserClient(config, diagnostic, telegramClientProvider, safeErr
     }
     diagnostic?.('mtcute: imported');
     try {
-        return /** @type {import('@mtcute/web').TelegramClient} */ (/** @type {unknown} */ (createMtcuteClient(TelegramClient, config)));
+        return /** @type {import('@mtcute/web').TelegramClient} */ (/** @type {unknown} */ (createMtcuteClient(TelegramClient, config, deviceModel(globalThis.location.hostname, await installationId()))));
     } catch (error) {
         diagnostic?.('client: construction_failed', {category: 'client_construction_failed', errorClass: safeErrorSummary(error).errorClass}, 'error');
         throw Object.assign(new Error('Telegram browser client could not be constructed.'), {code: 'client_construction_failed'});
@@ -172,6 +172,9 @@ async function browserClient(config, diagnostic, telegramClientProvider, safeErr
 }
 
 }
+
+/** @param {string} hostname @param {string} id */
+export function deviceModel(hostname, id) {return `${hostname} ${id}`;}
 
 /** @param {new (params: object) => {withParams(params: {maxRetryCount:number,floodSleepThreshold:number}):unknown}} TelegramClient @param {{apiId:number,apiHash:string}} config @param {string} [hostname] */
 export function createMtcuteClient(TelegramClient, config, hostname = globalThis.location.hostname) {
@@ -182,6 +185,7 @@ export function createMtcuteClient(TelegramClient, config, hostname = globalThis
 }
 
 export const __deps__ = Object.freeze({default:Object.freeze({
+    installationId:'Pde_Desk_Telegram_Web_app_preferences__installationId',
     authorize:'Pde_Desk_Telegram_Web_app_authorization$',
     createAttemptId:'Pde_Desk_Telegram_Web_app_diagnostics__createAttemptId',
     createDiagnostic:'Pde_Desk_Telegram_Web_app_diagnostics__createDiagnostic',

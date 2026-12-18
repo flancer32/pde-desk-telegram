@@ -21,7 +21,7 @@ const timeModule = import.meta.url.startsWith('file:') ? '@flancer32/pde-desk-ap
 export const {formatTime} = await import(timeModule);
 
 /** @param {{session:any,countdownSeconds:any,deliveryDescription:any,resendAvailability:any,createAttemptId:()=>string,createDiagnostic:any,safeCspDirective:any,safeCspResource:any,safeErrorSummary:any,qrCodeProvider:{resolve:()=>Promise<any>}}} deps @returns {(options:{root:HTMLElement,logger?:any,runtime:any})=>Promise<{close:()=>Promise<void>}>} */
-export default function Setup({session, countdownSeconds, deliveryDescription, resendAvailability, createAttemptId, createDiagnostic, safeCspDirective, safeCspResource, safeErrorSummary, qrCodeProvider}) {
+export default function Setup({session, countdownSeconds, deliveryDescription, resendAvailability, createAttemptId, createDiagnostic, safeCspDirective, safeCspResource, safeErrorSummary, qrCodeProvider, installationId}) {
 return async function createSetup({root, logger, runtime}) {
     if (!runtime) throw Error('Telegram Resource Runtime is unavailable.');
     const startup = createDiagnostic('setup', undefined, logger);
@@ -40,7 +40,7 @@ return async function createSetup({root, logger, runtime}) {
     };
     view?.addEventListener('securitypolicyviolation', onCspViolation);
     root.innerHTML = `<section aria-label="Telegram account setup">
-        <h3 data-tg-progress-heading hidden>Connecting Telegram</h3><p data-tg-status role="status" aria-live="polite"></p>
+        <p>Browser installation code: <strong data-tg-installation-id>Loading</strong>. This is a matching hint, not a unique session identifier; compare other session details too. Existing Telegram sessions may show different information.</p><h3 data-tg-progress-heading hidden>Connecting Telegram</h3><p data-tg-status role="status" aria-live="polite"></p>
         <section data-tg-connect-panel class="telegram-connect-panel"><h3>Connect Telegram</h3>
         <div data-tg-disclosure><p>Get your API credentials from <a href="https://my.telegram.org/" target="_blank" rel="noopener noreferrer">my.telegram.org</a>. <a href="https://core.telegram.org/api/obtaining_api_id" target="_blank" rel="noopener noreferrer">How to get API credentials</a></p></div>
         <p data-tg-step hidden></p>
@@ -96,6 +96,8 @@ return async function createSetup({root, logger, runtime}) {
     const checkedAt = /** @type {HTMLElement} */ (root.querySelector('[data-tg-checked]'));
     const technical = /** @type {HTMLElement} */ (root.querySelector('[data-tg-technical]'));
     const technicalFields = /** @type {HTMLElement} */ (root.querySelector('[data-tg-technical-fields]'));
+    const installationIdElement = root.querySelector('[data-tg-installation-id]');
+    void installationId().then(id => {installationIdElement.textContent = id;}, () => {installationIdElement.textContent = 'Unavailable';});
     const sessionDetails = /** @type {HTMLElement} */ (root.querySelector('[data-tg-session]'));
     let verificationGeneration = 0, connectedEpisode=false, verifyInFlight=false, autoQueued=false;
     let lastSessionKey=null;
@@ -585,6 +587,7 @@ return async function createSetup({root, logger, runtime}) {
 }
 
 export const __deps__ = Object.freeze({default:Object.freeze({
+    installationId:'Pde_Desk_Telegram_Web_app_preferences__installationId',
     session:'Pde_Desk_Telegram_Session$',
     countdownSeconds:'Pde_Desk_Telegram_Web_app_CodeDelivery__countdownSeconds',
     deliveryDescription:'Pde_Desk_Telegram_Web_app_CodeDelivery__deliveryDescription',
