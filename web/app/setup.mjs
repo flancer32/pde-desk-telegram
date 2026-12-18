@@ -51,7 +51,7 @@ return async function createSetup({root, logger, runtime}) {
             <label for="tg-api-hash">Telegram application API hash</label>
             <input id="tg-api-hash" name="apiHash" type="password" pattern="[a-fA-F0-9]{32}" required autocomplete="off" spellcheck="false">
 
-            <p class="telegram-trust-note">Trust this browser and this site's code: your Telegram session is saved here. Connecting does not give AI access. Revoke the session in Telegram Settings → Devices. <a href="/help/security">Risks and control</a></p>
+            <p class="telegram-trust-note">Trust this browser and this site's code: your Telegram session is saved here. Connecting does not give AI access. Revoke the session in Telegram Settings → Devices. <a href="/help/security/revoke">How to end this session</a></p>
             <button>Connect Telegram</button>
         </form></section>
         <section data-tg-qr hidden aria-label="Telegram QR login">
@@ -78,7 +78,7 @@ return async function createSetup({root, logger, runtime}) {
             <div class="telegram-account-header"><h3 data-tg-account-summary>Connected account</h3><span data-tg-verification role="status" aria-live="polite">Not checked</span></div>
             <dl data-tg-identity class="telegram-fields"></dl>
             <div class="telegram-session-heading"><h4>Session details</h4><div class="telegram-check"><span data-tg-checked hidden></span><button type="button" data-tg-verify hidden>Refresh verification</button></div></div>
-            <dl data-tg-session class="telegram-fields"></dl><details data-tg-technical hidden><summary>Technical details</summary><dl data-tg-technical-fields class="telegram-fields"></dl></details><p>Match these details in Telegram under Settings → Devices. <a href="/help/security">How to end this session</a></p>
+            <dl data-tg-session class="telegram-fields"></dl><details data-tg-technical hidden><summary>Technical details</summary><dl data-tg-technical-fields class="telegram-fields"></dl></details><p>Match these details in Telegram under Settings → Devices. <a href="/help/security/revoke">How to end this session</a></p>
         </section>
         <section data-tg-management><div data-tg-connection-controls hidden>
             <p>Disconnect Telegram to end this Desk’s Telegram session. AI permissions and past actions are unchanged.</p>

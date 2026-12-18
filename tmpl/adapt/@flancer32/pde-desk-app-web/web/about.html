@@ -1,0 +1,7 @@
+{% extends "layout.html" %}
+{% block document_title %}{{ documentTitle }}{% endblock %}
+{% block brand_mark %}{% include "brand-mark.html" %}{% endblock %}
+{% block document_head %}{{ super() }}<link rel="stylesheet" href="/own/assets/application.css">{% endblock %}
+{% block context_links %}{% include "telegram-page-links.html" %}{% endblock %}
+{% block footer_network %}{% include "telegram-footer-links.html" %}{% endblock %}
+{% block document_body %}<main class="desk-public"><h1>About the developer</h1><img class="telegram-portrait" src="/own/assets/alex-gusev.jpg" alt="Alex Gusev"><p>I'm Alex Gusev, a software developer based in Riga, Latvia. I build web applications and websites, and develop the Personal Digital Embassy and Telegram Desk with AI-assisted software development.</p><p>I am responsible for the software I release, including code written with the help of AI agents.</p><p>Find me on <a href="https://github.com/flancer32">GitHub</a> and <a href="https://wiredgeese.com/">Wired Geese</a>, or <a href="/contacts">contact me directly</a>.</p></main>{% endblock %}

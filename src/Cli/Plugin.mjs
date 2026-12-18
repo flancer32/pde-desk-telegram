@@ -85,6 +85,7 @@ export default class Plugin {
             documents.set('/account', await renderDocument('resource-document.html', '/account', {documentTitle:title('Telegram Account'), pageContext:'resource'}));
             documents.set('/legal', await renderDocument('legal.html', '/legal', {documentTitle:title('Legal')}));
             documents.set('/contacts', await renderDocument('contacts.html', '/contacts', {documentTitle:title('Contacts')}));
+            documents.set('/about', await renderDocument('about.html', '/about', {documentTitle:title('About')}));
             for (const route of helpRoutes) {
                 const page = renderHelpPage(route);
                 documents.set(route, await renderDocument('help-document.html', route, {

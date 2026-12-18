@@ -150,7 +150,7 @@ test('Desk CLI plugin configures the TeqFW Web pipeline for web:start', async t 
     assert.equal(helpIndex.status, 200);
     assert.match(await helpIndex.text(), /Getting started/);
 
-    for (const route of ['/help/getting-started', '/help/connect', '/help/ai-access', '/help/troubleshooting']) {
+    for (const route of ['/help/getting-started', '/help/connect', '/help/security', '/help/security/revoke', '/help/security/model', '/help/security/source', '/help/ai-access', '/help/troubleshooting']) {
         const help = await fetch(`${origin}${route}`);
         assert.equal(help.status, 200);
         assert.match(help.headers.get('content-type'), /text\/html/);
@@ -160,6 +160,9 @@ test('Desk CLI plugin configures the TeqFW Web pipeline for web:start', async t 
         assert.match(helpMarkup, /href="\/help\//);
         assert.doesNotMatch(helpMarkup, /desk-entry\.mjs|resource-entry\.mjs/);
     }
+
+    assert.equal((await fetch(`${origin}/about`)).status, 200);
+    for (const asset of ['alex-gusev.jpg', 'telegram-settings.webp', 'telegram-active-sessions.webp', 'telegram-terminate-session.webp']) assert.equal((await fetch(`${origin}/own/assets/${asset}`)).status, 200, asset);
 
     const deskEntry = await fetch(`${origin}/pde/desk/desk-entry.mjs`);
     assert.equal(deskEntry.status, 200);
