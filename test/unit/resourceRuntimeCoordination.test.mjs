@@ -19,7 +19,7 @@ class TestChannel {
 
 function client(id){
     return {getMe:async()=>({type:'user',id,displayName:'Ada',username:'ada'}),getChat:async()=>{},getUser:async()=>{},
-        getContacts:async()=>[],async *iterDialogs(){},getHistory:async()=>[],getMessages:async()=>[],searchMessages:async()=>[],
+        getPeer:async()=>{},getContacts:async()=>[],async *iterDialogs(){},getHistory:async()=>[],getMessages:async()=>[],searchMessages:async()=>[],
         searchGlobal:async()=>[],sendText:async()=>{},editMessage:async()=>{},forwardMessagesById:async()=>[],readHistory:async()=>{},
         destroy:async()=>{}};
 }

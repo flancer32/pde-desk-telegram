@@ -23,7 +23,7 @@ try {
         getMe:async()=>({type:'user',id:12,displayName:'Ada Example',username:'ada'}),
         getChat:async()=>peer,
         getUser:async()=>({type:'user',id:12,displayName:'Ada Example',username:'ada'}),
-        getContacts:async()=>[],
+        getPeer:async()=>{},getContacts:async()=>[],
         async *iterDialogs() {},
         getHistory:async()=>[],
         getMessages:async()=>[],

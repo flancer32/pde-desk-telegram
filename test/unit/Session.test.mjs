@@ -13,7 +13,7 @@ class TestChannel {
 }
 function client(){
     return {getMe:async()=>({type:'user',id:123,displayName:'Ada',username:'ada'}),getChat:async id=>peer(id,'Room'),getUser:async id=>({type:'user',id,displayName:'Grace',username:'grace'}),
-        getContacts:async()=>[],async *iterDialogs(){yield {peer:peer(-12,'Room'),unreadCount:0,lastMessage:message(4,peer(-12,'Room')),raw:{topMessage:4}};},
+        getPeer:async()=>{},getContacts:async()=>[],async *iterDialogs(){yield {peer:peer(-12,'Room'),unreadCount:0,lastMessage:message(4,peer(-12,'Room')),raw:{topMessage:4}};},
         getHistory:async()=>[],getMessages:async()=>[],searchMessages:async()=>[],searchGlobal:async()=>[],sendText:async()=>{},editMessage:async()=>{},forwardMessagesById:async()=>[],readHistory:async()=>{}};
 }
 

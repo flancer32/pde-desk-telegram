@@ -27,7 +27,7 @@ IDs use `user:<id>`, `group:<id>` for basic groups and `channel:<id>` for channe
 | --- | --- | --- |
 | `get_me` | `{}` | `{id, name, username}` for the connected account; account selection is never caller-controlled. |
 | `get_peer` | `{peerId}` | `{peer: Peer}` resolved by exact canonical ID. |
-| `find_peers` | `{query, limit?}` | `{items: Peer[]}` from account contacts by name/username, plus exact public username resolution when supported. This is not an exhaustive directory. |
+| `find_peers` | `{query, limit?}` | `{items: Peer[]}` from account contacts by name/username; if contact results leave room within the limit, a query beginning with `@` additionally resolves that exact public username when supported, including users and channels. Bare queries search contacts only. This is not an exhaustive directory. |
 | `list_dialogs` | `{limit?, cursor?, unreadOnly?}` | `{items: Dialog[], nextCursor}` in provider order, newest first. `unreadOnly` filters each bounded provider page; an empty result page can continue. |
 | `list_messages` | `{peerId, limit?, cursor?}` | `{items: Message[], nextCursor}` for bounded newest-first history in one peer. |
 | `get_messages` | `{peerId, messageIds}` | `{items: Message[]}` for 1–20 distinct IDs in one peer; unavailable messages are omitted. |

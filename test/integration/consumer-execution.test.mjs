@@ -34,7 +34,7 @@ test('current Desk Core passes consumerId and lets an unrelated invocation compl
         getMe:()=>{identityStarted=true; return identity;},
         getUser:async id=>({type:'user', id:Number(id), displayName:'Controlled peer', username:null}),
         getChat:async id=>({type:'chat', chatType:'group', id:-Number(id), title:'Controlled chat', username:null}),
-        getContacts:async()=>[], iterDialogs:async function*(){}, getHistory:async()=>[], getMessages:async()=>[],
+        getPeer:async()=>{},getContacts:async()=>[], iterDialogs:async function*(){}, getHistory:async()=>[], getMessages:async()=>[],
         searchMessages:async()=>[], searchGlobal:async()=>[], editMessage:async()=>{}, forwardMessagesById:async()=>[],
         readHistory:async()=>{},
         sendText:async()=>{sendCalls++; throw Error('Unexpected denied send');},

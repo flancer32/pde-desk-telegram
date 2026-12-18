@@ -18,6 +18,7 @@ function provider() {
         getMe:async()=>user(12,'Ada','ada'),
         getUser:async id => typeof id==='string'?user(90,'Public user',id):user(id,'Grace','grace'),
         getChat:async id=>chat(id,'Room'),
+        getPeer:async username=>user(90,'Public user',username),
         getContacts:async()=>[user(13,'Grace Hopper','grace'),user(14,'Graceful')],
         iterDialogs:async function* (params={}) { const start=params.offsetPeer?.peerId===31?1:params.offsetPeer?.peerId===32?2:0; for(const value of dialogs.slice(start,start+(params.limit??50))) yield value; },
         getHistory:async(_peer,params={})=>{ const out=/** @type {any} */ (history.filter(item=>!params.offset||item.id<params.offset.id).slice(0,params.limit??50)); if(out.length) out.next={id:out.at(-1).id,date:0}; return out; },
@@ -123,7 +124,7 @@ test('validation, session reset and sanitized read failures fail fast',async()=>
     const codes=/** @type {any} */ (Object.fromEntries(adapter.operations.map(op=>[op.code,op])));
     assert.equal((await codes.get_me.execute({})).outcome,'not-executed');
     let calls=0; const telegram=provider();
-    for(const key of ['getMe','getUser','getChat','getContacts','iterDialogs','getHistory','getMessages','searchMessages','searchGlobal','sendText','editMessage','forwardMessagesById','readHistory']) {
+    for(const key of ['getMe','getUser','getChat','getPeer','getContacts','iterDialogs','getHistory','getMessages','searchMessages','searchGlobal','sendText','editMessage','forwardMessagesById','readHistory']) {
         const original=telegram[key]; telegram[key]=(...args)=>{calls++; return original(...args);};
     }
     session.attach(telegram);
@@ -143,7 +144,7 @@ test('validation, session reset and sanitized read failures fail fast',async()=>
 test('exact username misses are empty matches while unrelated provider errors remain errors',async()=>{
     const session=createSession(); const telegram=provider();
     telegram.getContacts=async()=>[user(90,'Public user','public')];
-    telegram.getUser=async()=>{throw new MtPeerNotFoundError('No public username match');};
+    telegram.getPeer=async()=>{throw new MtPeerNotFoundError('No public username match');};
     session.attach(telegram);
     const adapter=new Adapter({session,definitions});
     const find=adapter.operations.find(operation=>operation.code==='find_peers');
@@ -151,7 +152,7 @@ test('exact username misses are empty matches while unrelated provider errors re
 
     telegram.getContacts=async()=>[];
     assert.deepEqual(success(await find.execute({query:'@missing'})).items,[]);
-    telegram.getUser=async()=>{throw new Error('private provider detail');};
+    telegram.getPeer=async()=>{throw new Error('private provider detail');};
     const failed=await find.execute({query:'@unknown'});
     assert.equal(failed.outcome,'execution-error');
     assert.equal(JSON.stringify(failed).includes('private provider detail'),false);

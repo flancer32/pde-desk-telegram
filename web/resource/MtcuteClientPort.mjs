@@ -20,7 +20,7 @@ class MtcuteClientPort {
 
     /** @param {{client:import('@mtcute/web').TelegramClient,assertCurrent?:()=>void,models:any,mtPeerNotFoundErrorProvider:{resolve:()=>Promise<any>}}} deps */
     constructor({client, assertCurrent = () => {}, models, mtPeerNotFoundErrorProvider}) {
-        const methods = ['getMe','getChat','getUser','getContacts','iterDialogs','getHistory','getMessages','searchMessages','searchGlobal','sendText','editMessage','forwardMessagesById','readHistory'];
+        const methods = ['getMe','getChat','getUser','getPeer','getContacts','iterDialogs','getHistory','getMessages','searchMessages','searchGlobal','sendText','editMessage','forwardMessagesById','readHistory'];
         if (!client || methods.some(name => typeof /** @type {any} */ (client)[name] !== 'function'))
             throw new TypeError('mtcute client does not support the Telegram Resource port.');
         this.#client = client;
@@ -63,7 +63,7 @@ class MtcuteClientPort {
         if (needle.startsWith('@') && found.size < limit) {
             const username = needle.slice(1);
             try {
-                const resolved = this.#models.projectPeer(await this.#call(() => this.#client.getUser(username),true));
+                const resolved = this.#models.projectPeer(await this.#call(() => this.#client.getPeer(username),true));
                 if (resolved.username && normalize(resolved.username) === username) found.set(resolved.id, resolved);
             } catch (error) {
                 if (!(error instanceof await this.#mtPeerNotFoundErrorProvider.resolve())) throw error;

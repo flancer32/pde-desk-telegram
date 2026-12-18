@@ -24,7 +24,7 @@ test('port resolves peers privately and maps provider paging/search/direct retri
     const longText='😀'.repeat(4532);
     const client={
         getMe:async()=>user(7,'Ada','ada'),getUser:async id=>{calls.push(['getUser',id]);return user(typeof id==='number'?id:23,'Sam','sam');},
-        getChat:async id=>{calls.push(['getChat',id]);return channel(id,'Room');},getContacts:async()=>[user(23,'Sam','sam')],
+        getChat:async id=>{calls.push(['getChat',id]);return channel(id,'Room');},getPeer:async username=>username==='sam'?user(23,'Sam','sam'):username==='publicchannel'?{...channel(-1003007063592,'Public channel'),username}:user(90,'Public user',username),getContacts:async()=>[user(23,'Sam','sam')],
         async *iterDialogs(params){calls.push(['iterDialogs',params]);yield {peer:{...group(-9,'Friends'),inputPeer:{peerId:9}},unreadCount:2,lastMessage:message(31,group(-9,'Friends'),user(7,'Ada'),{text:longText}),raw:{topMessage:31},};},
         getHistory:async id=>{calls.push(['getHistory',id]);const out=/** @type {any} */ ([message(41,channel(id,'Room'),user(7,'Ada'),{media:{}})]);out.next={id:40,date:0};return out;},
         getMessages:async(_id,ids)=>{calls.push(['getMessages',ids]);return [message(41,channel(-1000000000012,'Room'),user(7,'Ada')),null];},
@@ -37,6 +37,9 @@ test('port resolves peers privately and maps provider paging/search/direct retri
     assert.deepEqual(Object.keys(port),[]); assert.equal((await port.getIdentity()).id,'user:7');
     assert.equal((await port.resolvePeer('channel:12')).id,'channel:12');
     assert.equal((await port.findPeers('@sam')).length,1);
+    assert.deepEqual(await port.findPeers('@publicchannel'),[{id:'channel:3007063592',kind:'channel',name:'Public channel',username:'publicchannel'}]);
+    assert.equal((await port.findPeers('@publicuser'))[0].id,'user:90');
+    assert.deepEqual(await port.findPeers('publicchannel'),[]);
     const dialogs=await port.listDialogs(1); assert.equal(dialogs.items[0].peer.id,'group:9'); assert.equal(dialogs.items[0].lastMessage.text,longText); assert.ok(dialogs.nextOffset);
     const history=await port.listMessages('channel:12',1); assert.equal(history.items[0].hasNonText,true); assert.equal(history.nextOffset.id,40);
     assert.equal((await port.getMessages('channel:12',['41','42'])).length,1);
@@ -50,7 +53,7 @@ test('port resolves peers privately and maps provider paging/search/direct retri
 });
 
 test('existing Session owns one attached client and revokes the port and cursors on detach',async()=>{
-    const client={getMe:async()=>user(7,'Ada'),getChat:async id=>channel(id,'Room'),getUser:async id=>user(id,'Sam'),getContacts:async()=>[],
+    const client={getMe:async()=>user(7,'Ada'),getChat:async id=>channel(id,'Room'),getUser:async id=>user(id,'Sam'),getPeer:async()=>{},getContacts:async()=>[],
         async *iterDialogs(){},getHistory:async()=>[],getMessages:async()=>[],searchMessages:async()=>[],searchGlobal:async()=>[],sendText:async()=>{},editMessage:async()=>{},forwardMessagesById:async()=>[],readHistory:async()=>{}};
     const session=createSession(); assert.throws(()=>session.getMtcutePort(),{code:'unavailable'}); session.attach(/** @type {any} */ (client));
     const port=session.getMtcutePort(); assert.equal(session.getMtcutePort(),port); assert.equal((await port.getIdentity()).id,'user:7');
@@ -58,6 +61,6 @@ test('existing Session owns one attached client and revokes the port and cursors
 });
 
 test('port hides provider failures',async()=>{
-    const client={getMe:async()=>{throw Object.assign(new Error('private provider detail'),{code:'PRIVATE'});},getChat(){},getUser(){},getContacts(){},iterDialogs(){},getHistory(){},getMessages(){},searchMessages(){},searchGlobal(){},sendText(){},editMessage(){},forwardMessagesById(){},readHistory(){}};
+    const client={getMe:async()=>{throw Object.assign(new Error('private provider detail'),{code:'PRIVATE'});},getChat(){},getUser(){},getPeer(){},getContacts(){},iterDialogs(){},getHistory(){},getMessages(){},searchMessages(){},searchGlobal(){},sendText(){},editMessage(){},forwardMessagesById(){},readHistory(){}};
     await assert.rejects(createPort(/** @type {any} */ (client)).getIdentity(),/** @param {any} error */ error=>error.message==='Telegram provider request failed.'&&!String(error).includes('private provider detail'));
 });

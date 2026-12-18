@@ -12,7 +12,7 @@ test('execution Resource restores once before presentation and survives standalo
     const config = {apiId:123, apiHash:'a'.repeat(32), phone:''};
     let clientConstructions = 0, connectCalls = 0;
     const client = {getMe:async()=>({type:'user',id:321,displayName:'Ada',username:'ada'}), getChat:async()=>{}, getUser:async()=>{},
-        getContacts:async()=>[], async *iterDialogs(){}, getHistory:async()=>[], getMessages:async()=>[], searchMessages:async()=>[],
+        getPeer:async()=>{},getContacts:async()=>[], async *iterDialogs(){}, getHistory:async()=>[], getMessages:async()=>[], searchMessages:async()=>[],
         searchGlobal:async()=>[], sendText:async()=>{}, editMessage:async()=>{}, forwardMessagesById:async()=>[], readHistory:async()=>{}};
     const start = ResourceRuntime({session, preferences:()=>({load:async()=>config, loadCredentials:async()=>config}),
         createAttemptId:()=>`attempt-${++connectCalls}`, createDiagnostic:()=>()=>{}, safeErrorSummary:()=>({code:'unavailable',errorClass:'Error'}),
