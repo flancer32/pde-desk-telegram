@@ -42,8 +42,9 @@ return async function createSetup({root, logger, runtime}) {
     root.innerHTML = `<section aria-label="Telegram account setup">
         <p data-tg-status role="status" aria-live="polite"></p>
         <section data-tg-connect-panel class="telegram-connect-panel"><h3>Connect Telegram</h3>
-        <div data-tg-disclosure><p class="telegram-trust-note">Telegram Desk connects to your account as another Telegram app. Your session is saved in this browser, so trust this browser and the code this site serves. Connecting Telegram does not give AI access. You can end this session in Telegram under Settings → Devices. <a href="/help/security">Risks and control</a></p><ol><li>Sign in at <a href="https://my.telegram.org/">my.telegram.org</a> using your Telegram account.</li><li>Open API development tools and complete the application form.</li><li>Copy the API ID and API hash into the fields below. Keep the hash and login codes private.</li></ol><p>See <a href="https://core.telegram.org/api/obtaining_api_id">Telegram's instructions</a>.</p></div>
+        <div data-tg-disclosure><p class="telegram-trust-note">Telegram Desk connects to your account as another Telegram app. Your session is saved in this browser, so trust this browser and the code this site serves. Connecting Telegram does not give AI access. You can end this session in Telegram under Settings → Devices. <a href="/help/security">Risks and control</a></p><details><summary>How to get API credentials</summary><ol><li>Sign in at <a href="https://my.telegram.org/" target="_blank" rel="noopener noreferrer">my.telegram.org</a> using your Telegram account.</li><li>Open API development tools and complete the application form.</li><li>Copy the API ID and API hash into the fields below. Keep the hash and login codes private.</li></ol><p>See <a href="https://core.telegram.org/api/obtaining_api_id" target="_blank" rel="noopener noreferrer">Telegram's instructions</a>.</p></details></div>
         <p data-tg-step hidden></p>
+        <div data-tg-saved hidden><p>Saved settings are available in this browser. Reconnect to restore your Telegram session.</p><button type="button" data-tg-reconnect>Reconnect Telegram</button><button type="button" data-tg-change-credentials>Use different credentials</button></div>
         <form data-tg-config>
             <label for="tg-api-id">Telegram application API ID</label>
             <input id="tg-api-id" name="apiId" type="number" min="1" step="1" required autocomplete="off">
@@ -52,10 +53,9 @@ return async function createSetup({root, logger, runtime}) {
 
             <button>Connect Telegram</button>
         </form></section>
-        <button type="button" data-tg-reconnect hidden>Reconnect saved Telegram account</button>
         <section data-tg-qr hidden aria-label="Telegram QR login">
             <h3>Login via QR code</h3>
-            <p>Telegram on your phone → Settings → Devices → Link Desktop Device → Scan QR code.</p>
+            <p>Open <a href="https://telegram.org/apps" target="_blank" rel="noopener noreferrer">Telegram on your phone</a> → Settings → Devices → Link Desktop Device, then scan this code.</p>
             <canvas data-tg-qr-canvas width="256" height="256" aria-label="Telegram login QR code" hidden></canvas>
             <p data-tg-qr-status role="status" aria-live="polite"></p>
             <p data-tg-qr-validity aria-live="polite" hidden></p>
@@ -70,7 +70,7 @@ return async function createSetup({root, logger, runtime}) {
             <button type="button" data-tg-resend disabled>Resend code</button>
             <button type="button" data-tg-new-code hidden>Request a new code</button>
         </form>
-        <p data-tg-feedback role="alert"></p>
+        <p data-tg-feedback role="alert"></p><p><a href="/help/connect" target="_blank" rel="noopener noreferrer">Connection help</a> · <a href="/help/troubleshooting" target="_blank" rel="noopener noreferrer">Troubleshooting</a> · <a href="https://pde.network/" target="_blank" rel="noopener noreferrer">About PDE</a></p>
         <section data-tg-account class="telegram-card" hidden>
             <div class="telegram-account-header"><h3 data-tg-account-summary>Connected account</h3><span data-tg-verification role="status" aria-live="polite">Not checked</span></div>
             <dl data-tg-identity class="telegram-fields"></dl>
@@ -115,6 +115,8 @@ return async function createSetup({root, logger, runtime}) {
     const recoveryDescription = /** @type {HTMLElement} */ (root.querySelector('[data-tg-recovery-description]'));
     let cleanupPending = false;
     const clearButton = /** @type {HTMLButtonElement} */ (root.querySelector('[data-tg-clear]'));
+    const savedPanel = /** @type {HTMLElement} */ (root.querySelector('[data-tg-saved]'));
+    const changeCredentials = /** @type {HTMLButtonElement} */ (root.querySelector('[data-tg-change-credentials]'));
     const reconnectButton = /** @type {HTMLButtonElement} */ (root.querySelector('[data-tg-reconnect]'));
     const resendButton = /** @type {HTMLButtonElement} */ (root.querySelector('[data-tg-resend]'));
     const newCodeButton = /** @type {HTMLButtonElement} */ (root.querySelector('[data-tg-new-code]'));
@@ -163,7 +165,7 @@ return async function createSetup({root, logger, runtime}) {
     const accountDetails = /** @type {HTMLDetailsElement} */ (root.querySelector('[data-tg-account]'));
     const accountSummary = /** @type {HTMLElement} */ (root.querySelector('[data-tg-account-summary]'));
     const idle = () => {
-        connectedEpisode=false; autoQueued=false; invalidateVerification(); connectPanel.hidden = false; connectionControls.hidden = true; management.className = ''; aiSection.hidden = true; disclosure.hidden = false; controller = null; connection = null; clear(); configForm.hidden = false; reconnectButton.hidden = true;
+        connectedEpisode=false; autoQueued=false; invalidateVerification(); connectPanel.hidden = false; connectionControls.hidden = true; management.className = ''; aiSection.hidden = true; disclosure.hidden = false; controller = null; connection = null; clear(); configForm.hidden = false; reconnectButton.hidden = false; savedPanel.hidden = true;
         setupHeading.hidden = false; stepTitle.hidden = true; stepTitle.textContent = 'Application credentials'; accountDetails.hidden = true;
         logoutForm.hidden = true; cancelButton.hidden = true; identity.hidden = true;
     };
@@ -172,6 +174,7 @@ return async function createSetup({root, logger, runtime}) {
         ask(next, initial = '', signal = undefined) {
             controller?.signal.throwIfAborted();
             if (next !== 'code') {
+                resendButton.hidden = true; newCodeButton.hidden = true;
                 delivery.hidden = true;
                 resendCode = null; requestNewCode = null;
                 if (codeTimer !== undefined) clearInterval(codeTimer);
@@ -255,7 +258,7 @@ return async function createSetup({root, logger, runtime}) {
             updateResend();
         },
         /** @param {unknown} user */ connected(user) {
-            clear(); configForm.hidden = true; reconnectButton.hidden = true; recovery.hidden = true; identity.replaceChildren();
+            clear(); configForm.hidden = true; savedPanel.hidden = true; recovery.hidden = true; identity.replaceChildren();
             setupHeading.hidden = true; stepTitle.hidden = true; disclosure.hidden = true; connectPanel.hidden = true; connectionControls.hidden = false; management.className = 'telegram-management'; aiSection.hidden = false;
             const normalized = accountIdentity(user);
             accountSummary.textContent = 'Connected account';
@@ -335,7 +338,7 @@ return async function createSetup({root, logger, runtime}) {
         cancelRetry();
         activeDiagnostic = diagnose;
         diagnose('connect: started', {mode: restoring ? 'session_restore' : 'interactive'});
-        clear(); configForm.hidden = true; feedback.textContent = ''; controller = new AbortController();
+        clear(); connectPanel.hidden = true; configForm.hidden = true; disclosure.hidden = true; savedPanel.hidden = true; feedback.textContent = ''; controller = new AbortController();
         recovery.hidden=false; recoveryDescription.textContent='If connecting takes too long, you can remove local Telegram data. This does not confirm that Telegram ended the session; check Settings → Devices in Telegram.';
         cancelButton.hidden = false;
         work = (async () => {
@@ -355,6 +358,11 @@ return async function createSetup({root, logger, runtime}) {
                 const summary = safeErrorSummary(error);
                 diagnose('setup: connection_failed', {category: wasCancelled ? 'cancelled' : summary.code, errorClass: summary.errorClass}, wasCancelled ? 'warn' : 'error');
                 idle(); status.textContent = wasCancelled ? 'Connection cancelled.' : 'Telegram connection unavailable. Check application credentials, connectivity or account challenges, then try again.';
+                const saved = await runtime.loadCredentials();
+                if (closed || generation !== restoreGeneration) return;
+                savedPanel.hidden = !saved; configForm.hidden = Boolean(saved); disclosure.hidden = Boolean(saved);
+                recovery.hidden = wasCancelled;
+                if (!wasCancelled) recoveryDescription.textContent = 'If you cannot reconnect or disconnect, you can remove local Telegram data. Check Settings → Devices in Telegram to confirm the session has ended.';
             } finally {
                 activeDiagnostic = null;
                 work = null;
@@ -383,8 +391,9 @@ return async function createSetup({root, logger, runtime}) {
             if(state.status==='failed')feedback.textContent='Saved Telegram connection could not be restored. Your saved settings were retained; review them or reconnect.';
             const credentials=await runtime.loadCredentials();
             if (closed || generation !== restoreGeneration) return;
-            reconnectButton.hidden=!credentials;
-            if(credentials || state.status==='failed') {
+            savedPanel.hidden=!credentials; configForm.hidden=Boolean(credentials); disclosure.hidden=Boolean(credentials);
+            recovery.hidden = state.status !== 'failed';
+            if(state.status==='failed') {
                 recovery.hidden=false;
                 recoveryDescription.textContent='If you cannot disconnect, you can remove local Telegram data. This does not confirm that Telegram ended the session; check Settings → Devices in Telegram.';
                 clearButton.textContent='Remove local Telegram data';
@@ -397,6 +406,7 @@ return async function createSetup({root, logger, runtime}) {
             feedback.textContent = 'Saved Telegram connection unavailable. Local storage requires review.';
         }
     };
+    changeCredentials.addEventListener('click', () => {savedPanel.hidden = true; configForm.hidden = false; disclosure.hidden = false;});
     const onReconnect = () => {
         if(closed||work||controller||stopping) return;
         void runtime.loadCredentials().then((/** @type {{apiId:number,apiHash:string,phone:string}|null} */ config)=>{
@@ -423,7 +433,7 @@ return async function createSetup({root, logger, runtime}) {
                 await work;
                 idle();
                 status.textContent = 'Connection cancelled.';
-                reconnectButton.hidden = !(await runtime.loadCredentials());
+                savedPanel.hidden = !(await runtime.loadCredentials()); configForm.hidden = !savedPanel.hidden; disclosure.hidden = !savedPanel.hidden;
             } catch(error) {
                 const summary=safeErrorSummary(error);
                 startup('setup: cancellation_failed',{category:summary.code,errorClass:summary.errorClass},'warn');

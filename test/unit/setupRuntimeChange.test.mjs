@@ -198,3 +198,21 @@ test('scanned QR stays hidden when delayed rendering completes before the passwo
         assert.equal(elements.get('[data-tg-qr]').hidden,true);
     } finally {releaseConnection({close:async()=>{},logout:async()=>{}});globalThis.FormData=original;await mounted.close();}
 });
+
+test('saved credentials remain available after a failed reconnect and recovery is contextual', async()=>{
+    const elements=new Map();
+    const root={ownerDocument:{defaultView:{addEventListener(){},removeEventListener(){}},createElement:()=>node()},querySelector(selector){if(!elements.has(selector)){const element=node();element.listeners={};element.addEventListener=(type,fn)=>{element.listeners[type]=fn;};elements.set(selector,element);}return elements.get(selector);},replaceChildren(){}};
+    const credentials={apiId:1,apiHash:'a'.repeat(32),phone:''};
+    const runtime={ready:Promise.resolve(),getState:()=>({status:'not-configured'}),loadCredentials:async()=>credentials,onChange:()=>()=>{},connectInteractive:async()=>{throw Error('unavailable');}};
+    const session={onChange:()=>()=>{}};
+    const create=Setup({session,countdownSeconds:()=>0,deliveryDescription:()=>'',resendAvailability:()=>false,createAttemptId:()=>'',createDiagnostic:()=>()=>{},safeCspDirective:x=>x,safeCspResource:x=>x,safeErrorSummary:()=>({code:'unavailable'}),qrCodeProvider:{resolve:async()=>null}});
+    const mounted=await create({root,runtime});
+    assert.equal(elements.get('[data-tg-saved]').hidden,false);
+    assert.equal(elements.get('[data-tg-recovery]').hidden,true);
+    elements.get('[data-tg-reconnect]').listeners.click();
+    await new Promise(resolve=>setTimeout(resolve,0));
+    assert.equal(elements.get('[data-tg-saved]').hidden,false);
+    assert.equal(elements.get('[data-tg-config]').hidden,true);
+    assert.equal(elements.get('[data-tg-recovery]').hidden,false);
+    await mounted.close();
+});

@@ -78,3 +78,11 @@ body[data-desk-context="pde"] .telegram-ai-access-link {display:none}
 
 /* Prose links should follow the surrounding text line box. */
 .desk-public :is(p, li, td) a {display:inline;min-height:0}
+
+/* Keep each connection step compact and usable on narrow screens. */
+[data-tg-connect-panel], [data-tg-qr], [data-tg-challenge], [data-tg-account] {max-width: 42rem}
+[data-tg-qr] {text-align: center}
+[data-tg-qr] canvas {display: block; max-width: min(100%, 16rem); height: auto; margin: 1rem auto}
+[data-tg-qr] canvas[hidden] {display: none}
+[data-tg-config] input, [data-tg-challenge] input {max-width: 100%; box-sizing: border-box}
+[data-tg-disclosure] details {margin-block: .75rem}
