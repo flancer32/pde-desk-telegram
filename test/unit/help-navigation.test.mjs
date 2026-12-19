@@ -51,6 +51,8 @@ test('security hub links to distinct resources and revocation uses real illustra
 test('security model explains distribution, local authorization and remaining risks', () => {
     const html = renderHelpPage('/help/security/model').html;
     assert.ok(html.indexOf('telegram-delivery-diagram') < html.indexOf('Runtime communication model'));
-    for (const text of ['Code delivery', 'does not transfer authorization', 'Results returned to AI can leave the browser', 'malicious delivered JavaScript', 'href="/help/security/revoke"']) assert.ok(html.includes(text), text);
+    for (const text of ['Code delivery', 'does not transfer your Telegram session', 'Results returned to AI can leave the browser', 'malicious delivered JavaScript', 'href="/help/security/revoke"']) assert.ok(html.includes(text), text);
+    for (const text of ['telegram-delivery-wide', 'telegram-delivery-mobile', 'Your laptop', 'Your phone', "Another user's", 'Your devices', 'Another person', 'Local authorization keys, if connected']) assert.ok(html.includes(text), text);
+    assert.match(html, /role="img" aria-label="One website delivers code separately/);
     assert.match(html, /<details><summary>Runtime communication model/);
 });
