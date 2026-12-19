@@ -54,6 +54,8 @@ test('Desk CLI plugin configures the TeqFW Web pipeline for web:start', async t 
     assert.doesNotMatch(policy, /unsafe-inline/);
     assert.match(rootMarkup, /Let your AI see Telegram through your eyes\./);
     assert.match(rootMarkup, /Your Telegram, not a bot's/);
+    assert.ok(rootMarkup.indexOf('Your session stays in your browser') < rootMarkup.indexOf('Control access from your phone'));
+    assert.match(rootMarkup, /same (?:site|address|URL)/i);
     assert.match(rootMarkup, /Your account\. Your decisions\./);
     assert.match(rootMarkup, /individual-chat restrictions are not supported/);
     assert.match(rootMarkup, /invitation-only early access/i);

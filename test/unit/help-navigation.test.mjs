@@ -46,3 +46,11 @@ test('security hub links to distinct resources and revocation uses real illustra
     assert.match(source, /before connecting Telegram/);
     assert.match(source, /does not prove which executable code/);
 });
+
+
+test('security model explains distribution, local authorization and remaining risks', () => {
+    const html = renderHelpPage('/help/security/model').html;
+    assert.ok(html.indexOf('telegram-delivery-diagram') < html.indexOf('Runtime communication model'));
+    for (const text of ['Code delivery', 'does not transfer authorization', 'Results returned to AI can leave the browser', 'malicious delivered JavaScript', 'href="/help/security/revoke"']) assert.ok(html.includes(text), text);
+    assert.match(html, /<details><summary>Runtime communication model/);
+});

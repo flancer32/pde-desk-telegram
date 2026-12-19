@@ -40,7 +40,7 @@ return async function createSetup({root, logger, runtime}) {
     };
     view?.addEventListener('securitypolicyviolation', onCspViolation);
     root.innerHTML = `<section aria-label="Telegram account setup">
-        <p>Browser installation code: <strong data-tg-installation-id>Loading</strong>. This is a matching hint, not a unique session identifier; compare other session details too. Existing Telegram sessions may show different information.</p><h3 data-tg-progress-heading hidden>Connecting Telegram</h3><p data-tg-status role="status" aria-live="polite"></p>
+        <h2>Desk in this browser</h2><p>When you connect Telegram, the connection belongs to this browser’s storage context. Opening the same site elsewhere does not automatically transfer it.</p><p>Browser installation code: <strong data-tg-installation-id>Loading</strong>. This is a matching hint, not a unique session identifier; compare other session details too. Existing Telegram sessions may show different information. <a href="/help/security/revoke">How to end a Telegram session</a></p><h3 data-tg-progress-heading hidden>Connecting Telegram</h3><p data-tg-status role="status" aria-live="polite"></p>
         <section data-tg-connect-panel class="telegram-connect-panel"><h3>Connect Telegram</h3>
         <div data-tg-disclosure><p>Get your API credentials from <a href="https://my.telegram.org/" target="_blank" rel="noopener noreferrer">my.telegram.org</a>. <a href="https://core.telegram.org/api/obtaining_api_id" target="_blank" rel="noopener noreferrer">How to get API credentials</a></p></div>
         <p data-tg-step hidden></p>

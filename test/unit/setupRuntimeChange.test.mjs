@@ -26,6 +26,8 @@ test('Account controls follow Resource readiness changes after setup has mounted
         createAttemptId:()=> 'attempt',createDiagnostic,safeCspDirective:(/** @type {string} */ value)=>value,safeCspResource:(/** @type {string} */ value)=>value,
         safeErrorSummary:()=>({code:'unavailable',errorClass:'Error'}),qrCodeProvider:{resolve:async()=>null}});
     const mounted=await create({root:/** @type {any} */ (root),runtime});
+    assert.ok(root.innerHTML.indexOf('Desk in this browser') < root.innerHTML.indexOf('Browser installation code'));
+    assert.match(root.innerHTML, /When you connect Telegram/);
     assert.equal(elements.get('[data-tg-installation-id]').textContent,'123456');
     assert.equal(elements.get('[data-tg-config]').hidden,false);
     assert.equal(elements.get('[data-tg-logout]').hidden,true);
