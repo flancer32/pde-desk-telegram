@@ -87,3 +87,25 @@ test('security model explains distribution, local authorization and remaining ri
     assert.match(html, /role="img" aria-label="One website delivers code separately/);
     assert.match(html, /<details><summary>Runtime communication model/);
 });
+
+test('Telegram credential screenshots keep approved sources, captions, alt text and section anchors', async () => {
+    const {readFile} = await import('node:fs/promises');
+    const {resolve} = await import('node:path');
+    const {fileURLToPath} = await import('node:url');
+    const connect = renderHelpPage('/help/connect').html;
+    const credentials = connect.match(/<li id="telegram-credentials">([\s\S]*?)<\/li>/)?.[1] ?? '';
+    assert.ok(credentials.indexOf('telegram-credential-copy') < credentials.indexOf('telegram-credential-images'));
+    for (const [file, alt, caption] of [
+        ['telegram-core-development-tools.webp', 'Telegram API page showing the Development Tools option', 'Select Development Tools'],
+        ['telegram-core-api-credentials.webp', 'Telegram API credentials page showing the API ID and API Hash fields', 'Locate your API ID and API Hash'],
+    ]) {
+        assert.ok(credentials.includes(`src="/own/assets/${file}"`));
+        assert.ok(credentials.includes(`href="/own/assets/${file}"`));
+        assert.ok(credentials.includes(`alt="${alt}"`));
+        assert.ok(credentials.includes(`<figcaption>${caption}</figcaption>`));
+        const bytes = await readFile(resolve(fileURLToPath(new URL('../..', import.meta.url)), 'web/assets', file));
+        assert.equal(bytes.subarray(0, 4).toString('ascii'), 'RIFF');
+        assert.equal(bytes.subarray(8, 12).toString('ascii'), 'WEBP');
+    }
+    for (const id of ['telegram-credentials', 'configure-telegram-desk', 'connect-telegram-account']) assert.ok(connect.includes(`id="${id}"`));
+});
