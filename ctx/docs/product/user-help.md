@@ -27,7 +27,7 @@ Outcome: connect an existing Telegram account to this browser and verify its ide
 
 Before the steps and any link to the Telegram portal or authorization action, show this warning: Telegram Desk is a third-party user client. Its session is stored in this browser; trust your browser and the code served by this site. Connecting Telegram does not authorize AI. You can independently revoke the session in the official Telegram app under Settings → Devices. Read [Telegram access: risks and control](/help/security) before connecting.
 
-Present three numbered blocks with meaningful icons and expected visible results:
+Present three numbered blocks with meaningful icons and expected visible results. Place images beside instructions on wide screens and immediately below on mobile, with meaningful alt text and legible sizing. Preserve the existing section anchors `telegram-credentials`, `configure-telegram-desk` and `connect-telegram-account`.
 
 1. **Get your Telegram API credentials:** briefly explain that Desk needs an API ID and API hash as application credentials, distinct from a Telegram session. Link [Telegram's official instructions](https://core.telegram.org/api/obtaining_api_id); keep credentials private. Do not reproduce the external registration walkthrough.
 2. **Configure Telegram Desk:** open [Telegram settings](/account) and enter the credentials using the actual field and button names.
@@ -35,7 +35,9 @@ Present three numbered blocks with meaningful icons and expected visible results
 
 Finish with a distinct `Telegram is connected` success block and optional next task [Connect your AI](/help/connect-ai). Link `/help/security` and `/help/troubleshooting` for trust and recovery. Provide stable section anchors for contextual links, including the credentials block; the contextual help planned in #71 links to these sections, not a separate credentials document.
 
-Real, sanitized screenshots should primarily show Desk configuration, sign-in and verification; an external credentials screen is optional. Only human-approved assets may be incorporated; never fabricate images or expose secrets or personal identifiers. The detailed illustrated guide and asset selection are separate follow-up work.
+In the credentials block, use the two supplied real screenshots: `telegram-core-development-tools.webp`, captioned `Select Development Tools`, and `telegram-core-api-credentials.webp`, captioned `Locate your API ID and API Hash`. They illustrate where to find credentials alongside the official instructions, without reproducing the external registration walkthrough. Include only sanitized, human-approved images; never expose credentials, live QR tokens, codes, passwords, phone numbers, account identifiers or session material.
+
+When approved real Desk screenshots become available, illustrate configuration in the second block and sign-in and verified connection in the third. The guide may be implemented incrementally before those screenshots are available; omit missing images without placeholders. Never fabricate screenshots.
 
 After connecting, check your account identity. Desk checks the session automatically; you can refresh the result or retry a failed check. See [Telegram access: risks and control](/help/security) for verification, independent revocation and the effects of each account action.
 
