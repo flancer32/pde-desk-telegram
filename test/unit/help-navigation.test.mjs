@@ -36,7 +36,7 @@ test('Telegram and AI help preserve setup, access and trust guidance', () => {
     for (const id of ['telegram-credentials', 'configure-telegram-desk', 'connect-telegram-account']) assert.ok(connect.includes(`id="${id}"`), id);
     assert.match(setup, /telegram-step-icon/);
     assert.match(connect, /Telegram is connected/);
-    for (const detail of ['Telegram application API ID', 'Telegram application API hash', 'Connect Telegram', 'Settings → Devices → Link Desktop Device', 'two-step verification']) assert.ok(connect.includes(detail), detail);
+    for (const detail of ['Telegram application API ID', 'Telegram application API hash', 'Connect Telegram', 'Add Device', 'Link Desktop Device', 'two-step verification']) assert.ok(connect.includes(detail), detail);
     const access = renderHelpPage('/help/ai-access').html;
     assert.match(access, /new attachment initially defaults to all eleven operations/);
     assert.match(access, /existing Policies/);
@@ -108,4 +108,12 @@ test('Telegram credential screenshots keep approved sources, captions, alt text 
         assert.equal(bytes.subarray(8, 12).toString('ascii'), 'WEBP');
     }
     for (const id of ['telegram-credentials', 'configure-telegram-desk', 'connect-telegram-account']) assert.ok(connect.includes(`id="${id}"`));
+    for (const file of ['telegram-desk-configure-credentials.webp', 'telegram-desk-scan-qr.webp', 'telegram-mobile-add-device.webp', 'telegram-desk-phone-login.webp', 'telegram-desk-two-step-verification.webp', 'telegram-desk-verified-account.webp', 'telegram-new-login-notification.webp']) {
+        assert.ok(connect.includes(`/own/assets/${file}`), file);
+        const bytes = await readFile(resolve(fileURLToPath(new URL('../..', import.meta.url)), 'web/assets', file));
+        assert.equal(bytes.subarray(8, 12).toString('ascii'), 'WEBP');
+    }
+    assert.match(connect, /Yes it's me/);
+    assert.doesNotMatch(connect, /telegram-confirm-new-login\.webp/);
+    assert.match(connect, /<details><summary>Use phone sign-in or two-step verification/);
 });
