@@ -168,7 +168,7 @@ test('Desk CLI plugin configures the TeqFW Web pipeline for web:start', async t 
             assert.match(helpMarkup, /effective browser storage context/);
             assert.match(helpMarkup, /Gate A/);
             assert.match(helpMarkup, /Gate B/);
-            assert.match(helpMarkup, /one active Telegram account in this browser storage context/i);
+            assert.match(helpMarkup, /one Gate Account is active at a time/);
             assert.match(helpMarkup, /Office origins allowed by Desk/);
             assert.match(helpMarkup, /Saved relationships do not guarantee simultaneous live execution/);
         }
