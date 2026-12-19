@@ -55,12 +55,13 @@ test('Desk CLI plugin configures the TeqFW Web pipeline for web:start', async t 
     assert.match(rootMarkup, /Let your AI see Telegram through your eyes\./);
     assert.match(rootMarkup, /Connect your Telegram[\s\S]*?No PDE account or invitation is required/);
     assert.match(rootMarkup, /Connect your AI[\s\S]*?Experimental Gate access may require an invitation/);
+    assert.match(rootMarkup, /Experimental, invitation-only Gate access/);
     assert.match(rootMarkup, /Your Telegram, not a bot's/);
     assert.ok(rootMarkup.indexOf('Your session stays in your browser') < rootMarkup.indexOf('Control access from your phone'));
     assert.match(rootMarkup, /same (?:site|address|URL)/i);
     assert.match(rootMarkup, /Your account\. Your decisions\./);
     assert.match(rootMarkup, /individual-chat restrictions are not supported/);
-    assert.match(rootMarkup, /invitation-only early access/i);
+    assert.match(rootMarkup, /invitation-only Gate access/i);
     assert.doesNotMatch(rootMarkup, /class="telegram-diagram"/);
     assert.doesNotMatch(rootMarkup, /<main id="resource-app"|<script[^>]*(?:resource-entry|desk-entry)\.mjs|<script type="importmap"|Starting the Telegram Resource/);
     for (const example of ['parallel-conversations', 'agent-notifications', 'multilingual-publishing'])
@@ -171,6 +172,9 @@ test('Desk CLI plugin configures the TeqFW Web pipeline for web:start', async t 
             assert.match(helpMarkup, /one Gate Account is active at a time/);
             assert.match(helpMarkup, /Office origins allowed by Desk/);
             assert.match(helpMarkup, /Saved relationships do not guarantee simultaneous live execution/);
+            assert.match(helpMarkup, /<svg class="topology-svg"[^>]+role="img"/);
+            assert.match(helpMarkup, /Account 2 connected to Office 2/);
+            assert.match(helpMarkup, /<path d="[^"]*M125 136L220 280M245 172L300 280M535 136L500 280/);
         }
         assert.match(helpMarkup, /href="\/help\//);
         assert.doesNotMatch(helpMarkup, /desk-entry\.mjs|resource-entry\.mjs/);
