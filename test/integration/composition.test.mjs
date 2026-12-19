@@ -172,9 +172,9 @@ test('Desk CLI plugin configures the TeqFW Web pipeline for web:start', async t 
             assert.match(helpMarkup, /one Gate Account is active at a time/);
             assert.match(helpMarkup, /Office origins allowed by Desk/);
             assert.match(helpMarkup, /Saved relationships do not guarantee simultaneous live execution/);
-            assert.match(helpMarkup, /<svg class="topology-svg"[^>]+role="img"/);
+            assert.match(helpMarkup, /<div class="topology-scroll" tabindex="0" role="region"[^>]*><svg class="topology-svg"[^>]+role="img"/);
             assert.match(helpMarkup, /Account 2 connected to Office 2/);
-            assert.match(helpMarkup, /<path d="[^"]*M125 136L220 280M245 172L300 280M535 136L500 280/);
+            assert.match(helpMarkup, /<path d="[^"]*M125 136L250 280M245 172L300 280M535 136L470 280/);
         }
         assert.match(helpMarkup, /href="\/help\//);
         assert.doesNotMatch(helpMarkup, /desk-entry\.mjs|resource-entry\.mjs/);
