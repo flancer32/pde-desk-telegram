@@ -53,6 +53,8 @@ test('Desk CLI plugin configures the TeqFW Web pipeline for web:start', async t 
     for (const [,css] of styles) assert.ok(policy.includes(`'sha256-${createHash('sha256').update(css).digest('base64')}'`));
     assert.doesNotMatch(policy, /unsafe-inline/);
     assert.match(rootMarkup, /Let your AI see Telegram through your eyes\./);
+    assert.match(rootMarkup, /Connect your Telegram[\s\S]*?No PDE account or invitation is required/);
+    assert.match(rootMarkup, /Connect your AI[\s\S]*?Experimental Gate access may require an invitation/);
     assert.match(rootMarkup, /Your Telegram, not a bot's/);
     assert.ok(rootMarkup.indexOf('Your session stays in your browser') < rootMarkup.indexOf('Control access from your phone'));
     assert.match(rootMarkup, /same (?:site|address|URL)/i);
@@ -159,6 +161,17 @@ test('Desk CLI plugin configures the TeqFW Web pipeline for web:start', async t 
         const helpMarkup = await help.text();
         assert.match(helpMarkup,/class="desk-brand" href="\/"/);
         assert.match(helpMarkup, /<main class="desk-public">/);
+        if (route === '/help/connect') {
+            assert.match(helpMarkup, /Set up Telegram in five steps/);
+            assert.match(helpMarkup, /my\.telegram\.org/);
+            assert.match(helpMarkup, /API development tools/);
+            assert.match(helpMarkup, /effective browser storage context/);
+            assert.match(helpMarkup, /Gate A/);
+            assert.match(helpMarkup, /Gate B/);
+            assert.match(helpMarkup, /one active Telegram account in this browser storage context/i);
+            assert.match(helpMarkup, /Office origins allowed by Desk/);
+            assert.match(helpMarkup, /Saved relationships do not guarantee simultaneous live execution/);
+        }
         assert.match(helpMarkup, /href="\/help\//);
         assert.doesNotMatch(helpMarkup, /desk-entry\.mjs|resource-entry\.mjs/);
     }

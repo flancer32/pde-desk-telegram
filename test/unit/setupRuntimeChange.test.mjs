@@ -28,6 +28,8 @@ test('Account controls follow Resource readiness changes after setup has mounted
     const mounted=await create({root:/** @type {any} */ (root),runtime});
     assert.ok(root.innerHTML.indexOf('Desk in this browser') < root.innerHTML.indexOf('Browser installation code'));
     assert.match(root.innerHTML, /When you connect Telegram/);
+    assert.match(root.innerHTML, /You do not need a PDE account, Office or invitation for this step/);
+    assert.match(root.innerHTML, /Connecting Telegram does not authorize AI/);
     assert.equal(elements.get('[data-tg-installation-id]').textContent,'123456');
     assert.equal(elements.get('[data-tg-config]').hidden,false);
     assert.equal(elements.get('[data-tg-logout]').hidden,true);
