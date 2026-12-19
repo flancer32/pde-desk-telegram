@@ -5,19 +5,27 @@
 
 This English content contract governs local help pages. They remain readable before Telegram login and Office attachment, without PDE Runtime. Common PDE concepts and resource-independent procedures belong to pde.network; local Help owns Telegram setup, operation scope, access and limitations.
 
+## Help index and task routes
+
+At `/help`, show H1 `Help` and at most one short orientation sentence. Present five equal cards in this order, two or three columns when space permits and one column on phones. Each entire card is one accessible link with an outlined meaningful icon, heading and exactly one concise description. Use the existing palette and shared components; retain visible focus and readable mobile layout. Do not add badges, decorative numbers, repeated links or generic paragraphs.
+
+| Icon | Heading | Description | Destination |
+| --- | --- | --- | --- |
+| smartphone | Connect Telegram | Set up Telegram Desk without a PDE account. | `/help/connect` |
+| network | Connect your AI | Connect Telegram Desk to your PDE Office. | `/help/connect-ai` |
+| sliders-horizontal | Manage AI access | Choose what your AI can see and do. | `/help/ai-access` |
+| shield-check | Trust and security | Understand, verify and control your connection. | `/help/security` |
+| wrench | Troubleshooting | Find a solution when something goes wrong. | `/help/troubleshooting` |
+
 ## Getting started — `/help/getting-started`
 
-Telegram setup is independent of Office. Experimental PDE early access is invitation-only; [request an invitation](/contacts) for help with Office access, but an invitation is not required to configure Telegram.
+This brief overview offers two visually separate choices in order: connect Telegram independently, without a Gate account or invitation, linking to `/help/connect`; then optionally connect AI, requiring PDE access, linking to `/help/connect-ai`. Experimental Gate access may require an invitation; link `/contacts`. Explain that Telegram authorization alone does not grant AI access. Do not duplicate the full guides. Keep this existing entry directly accessible and linked from the home and relevant help navigation.
 
-1. Configure and connect your account in [Telegram settings](/account); see [Connecting Telegram](/help/connect).
-2. Obtain access to your Office using the [Office guide](https://pde.network/docs/office).
-3. Add this configured Desk from Office using [Add a Desk](https://pde.network/docs/add-desk).
-4. Before authorizing AI or its first valid request, review and save starting access. A new attachment initially selects all eleven supported operations, including four state-changing actions. See [Managing AI access](/help/ai-access) and the [common access guide](https://pde.network/docs/ai-access). This selection is not itself Gate authorization or an existing Consumer Policy.
-5. [Connect your AI](https://pde.network/docs/connect-ai). For a first read-only task, ask which Telegram account is connected and compare the answer with the actual connected identity; see [Using AI](https://pde.network/docs/using-ai).
+## Connect Telegram — `/help/connect`
 
-Connecting Telegram alone does not authorize AI. Access applies across chats available to your account, subject to Telegram's restrictions; individual-chat filtering is unavailable. Search can be incomplete. Session material in this browser's effective storage context is accessible to trusted scripts; browser suspension can interrupt execution. [Troubleshooting](/help/troubleshooting).
+Outcome: a verified Telegram identity in this browser. No PDE account or invitation is required. State the Telegram account and official application credentials as prerequisites. Show the existing five ordered setup steps: official my.telegram.org, API development tools, enter API ID and hash locally, authorize by QR or phone with two-step verification when prompted, then verify the displayed identity. Keep official links and the existing short instructions; leave room for real illustrated material later. Next link to `/help/connect-ai` for optional AI connection, and `/help/security` and `/help/troubleshooting` for trust and recovery.
 
-## Connecting Telegram and Office — `/help/connect`
+Show the following third-party client and browser trust warning before the link to the Telegram portal or any authorization action, not only after the setup steps.
 
 Telegram Desk is a third-party user client. Its session is stored in this browser; trust your browser and the code served by this site. Connecting Telegram does not authorize AI. You can independently revoke the session in the official Telegram app under Settings → Devices. Read [Telegram access: risks and control](/help/security) before connecting.
 
@@ -27,19 +35,26 @@ After connecting, check your account identity. Desk checks the session automatic
 
 The first Telegram authorization requires your interaction. With a previously authorized session and restoration enabled, the Telegram Resource can restore when Office starts in the same browser storage context. The standalone Telegram Desk page does not need to remain open while Office uses Telegram. Closing that page does not itself disconnect Telegram. A saved session alone does not prove that Telegram is ready.
 
+Use Disconnect Telegram to end this Desk’s Telegram session and remove saved Telegram credentials and local Telegram data from this browser. After complete removal, connecting again requires setup and authorization. If cleanup or revocation is incomplete, an explicit Connect or Reconnect may reuse a still-valid authorization. Desk attempts local shutdown and removal immediately, without waiting for Telegram. If termination is not confirmed, check Devices in Telegram. If local cleanup is blocked or fails, close other Desk views and retry cleanup. These actions do not change AI permissions or undo past actions. Detaching Office and resetting PDE data have different effects. Resetting PDE data creates a new Desk identity and removes its relationships and Policies but keeps Telegram settings and session. Read the control's warning before confirming. [Getting started](/help/getting-started) · [Troubleshooting](/help/troubleshooting)
+
+
+## Connect your AI — `/help/connect-ai`
+
+Outcome: an Office attachment ready for the separate AI authorization and access review. Prerequisites: a configured Telegram Desk, access to a PDE Office and its Gate account; experimental access may require an invitation. Begin in Office: open Office, use Add a Desk to attach this configured Desk, review the attachment's starting access and save any changes before authorizing AI or its first valid request, then authorize the AI through Gate and manage its individual Policy. Link the common [Office guide](https://pde.network/docs/office), [Add a Desk](https://pde.network/docs/add-desk), [Connect your AI](https://pde.network/docs/connect-ai) and local [Manage AI access](/help/ai-access). Describe the visible established attachment as the result; a saved relationship does not prove a live connection or AI authorization. Offer troubleshooting as a next task. Before authorization or first valid request, retain the warning that a new attachment initially selects all eleven operations including four state-changing actions, across available chats without per-chat filtering; the default is not a Gate authorization or existing Consumer Policy.
+
+Place the existing approved multi-Office diagram and the following topology qualifications in a clearly labeled secondary section. Move the current diagram intact from `/help/connect`; do not redraw it or modify the separate security model diagram.
+
 For Office attachment and Gate access, follow the common [Add a Desk](https://pde.network/docs/add-desk) and [AI access](https://pde.network/docs/ai-access) guides. A saved relationship does not prove a live connection. A different browser storage partition may be a different Desk installation.
 
 A configured Desk can retain separate attachments to Offices for different accounts on the same Gate and on different Gates when they reach the same effective browser storage context and the relevant origins are allowed. Each Office attachment has its own default exposition and independently managed Consumer Policies; select the Office to review its access. Removing an Office on the Desk removes its Desk-side attachment and deactivates its Consumer Policies; Remove in Office removes the Office-side relationship locally. A different or inaccessible storage partition can have a separate Desk identity and Telegram session. Within one browser Embassy only one Gate Account runs at a time: switching accounts closes the previous Office runtime while preserving saved relationships. Telegram has one client session owner in the shared partition. Saved relationships or available channels do not guarantee simultaneous execution: availability depends on the active runtime, browser partitioning and channel lifecycle. Place the shared effective storage context and allowed Office origins conditions alongside the multi-Office diagram caption.
 
-Use Disconnect Telegram to end this Desk’s Telegram session and remove saved Telegram credentials and local Telegram data from this browser. After complete removal, connecting again requires setup and authorization. If cleanup or revocation is incomplete, an explicit Connect or Reconnect may reuse a still-valid authorization. Desk attempts local shutdown and removal immediately, without waiting for Telegram. If termination is not confirmed, check Devices in Telegram. If local cleanup is blocked or fails, close other Desk views and retry cleanup. These actions do not change AI permissions or undo past actions. Detaching Office and resetting PDE data have different effects. Resetting PDE data creates a new Desk identity and removes its relationships and Policies but keeps Telegram settings and session. Read the control's warning before confirming. [Getting started](/help/getting-started) · [Troubleshooting](/help/troubleshooting)
-
-## Managing AI access — `/help/ai-access`
+## Manage AI access — `/help/ai-access`
 
 Before authorizing AI or its first valid request, open [Access](/pde/access), select the Office and Default policy, review the starting operations and save any changes. Saving the default does not change existing Policies. After explicitly approving an AI through Gate, select the AI under Policy to manage that enrollment independently. Check the Office and Account shown, change operations, then choose Review changes and Save changes. Until the Desk confirms the save, saved access remains in effect. See the common [AI access](https://pde.network/docs/ai-access) and [trust](https://pde.network/docs/trust) guides. A new attachment initially defaults to all eleven operations currently available: seven read operations and four actions that send text, edit a message, forward text-only messages, or mark history read. Read and search can expose information across chats available to your connected account. There is no per-chat restriction. Telegram's own restrictions still apply. Reads and search return text projections and flag non-text content without returning it; search coverage depends on Telegram and may be incomplete. Forwarding accepts messages inspected as text-only. Results returned to AI can be read by that AI. Open operation details for descriptions and technical information.
 
 Existing selections, including an empty selection, stay as saved. New operations added later are not automatically allowed. For an existing enrollment, choose Allow all deliberately if you want the current complete catalog, or Deny all to clear the selection; review and save to apply either choice. Denying all keeps the enrollment. Removing the enrollment deletes its Policy; a later valid request can recreate it with the then-current default. To stop Gate admission, manage the relevant Permission in Gate as well. If the saved state is stale or unavailable, refresh and review it before retrying; an unconfirmed save is not proof of success.
 
-A saved change governs new invocation admissions immediately; work already admitted may still complete. Your AI may optionally refresh its MCP tools list to see current availability. An old cached tool list does not grant permission. Telegram must also be ready for an authorized action to work. [Connecting Telegram and Office](/help/connect) · [Troubleshooting](/help/troubleshooting)
+A saved change governs new invocation admissions immediately; work already admitted may still complete. Your AI may optionally refresh its MCP tools list to see current availability. An old cached tool list does not grant permission. Telegram must also be ready for an authorized action to work. [Connect your AI](/help/connect-ai) · [Troubleshooting](/help/troubleshooting)
 
 ## Troubleshooting — `/help/troubleshooting`
 
