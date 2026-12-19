@@ -4,7 +4,7 @@ import {HELP_PAGES, HELP_ROUTES, renderHelpPage} from '../../web/app/help.mjs';
 
 test('shared PDE routes and contextual help routes are complete', () => {
     assert.deepEqual(HELP_ROUTES, [
-        '/help', '/help/getting-started', '/help/connect', '/help/security', '/help/security/revoke', '/help/security/model', '/help/security/source', '/help/ai-access', '/help/troubleshooting',
+        '/help', '/help/getting-started', '/help/connect', '/help/connect-ai', '/help/security', '/help/security/revoke', '/help/security/model', '/help/security/source', '/help/ai-access', '/help/troubleshooting',
     ]);
     assert.deepEqual(Object.keys(HELP_PAGES), HELP_ROUTES);
 });
@@ -18,28 +18,59 @@ test('each help page renders the approved local links and English content', () =
     }
 });
 
-test('Telegram setup and operation help describe the current owner-controlled route', () => {
+test('Telegram and AI help preserve setup, access and trust guidance', () => {
     const gettingStarted = renderHelpPage('/help/getting-started').html;
     assert.match(gettingStarted, /href="\/account"/);
-    assert.doesNotMatch(gettingStarted, /href="\/"[^>]*>Telegram account/);
-    assert.ok(gettingStarted.indexOf('review and save starting access') < gettingStarted.indexOf('Connect your AI'));
-    assert.match(gettingStarted, /https:\/\/pde\.network\/docs\/add-desk/);
+    assert.match(gettingStarted, /href="\/help\/connect"/);
+    assert.match(gettingStarted, /href="\/help\/connect-ai"/);
+    assert.match(gettingStarted, /does not grant AI access/);
     const connect = renderHelpPage('/help/connect').html;
-    assert.match(connect, /https:\/\/my\.telegram\.org\//);
+    assert.match(connect, /href="\/help\/security"/);
+    assert.match(connect, /Connect an existing Telegram account to this browser/);
+    assert.match(connect, /do not need a PDE account or invitation/);
+    const setup = connect.match(/<ol class="telegram-setup-sequence">([\s\S]*?)<\/ol>/)?.[1] ?? '';
+    assert.equal((setup.match(/<li\b/g) ?? []).length, 3);
+    for (const heading of ['Get your Telegram API credentials', 'Configure Telegram Desk', 'Connect your Telegram account and verify the connection']) assert.ok(setup.includes(heading), heading);
+    assert.match(setup, /https:\/\/core\.telegram\.org\/api\/obtaining_api_id/);
+    assert.doesNotMatch(setup, /my\.telegram\.org|API development tools|application form/);
+    for (const id of ['telegram-credentials', 'configure-telegram-desk', 'connect-telegram-account']) assert.ok(connect.includes(`id="${id}"`), id);
+    assert.match(setup, /telegram-step-icon/);
+    assert.match(connect, /Telegram is connected/);
+    for (const detail of ['Telegram application API ID', 'Telegram application API hash', 'Connect Telegram', 'Settings → Devices → Link Desktop Device', 'two-step verification']) assert.ok(connect.includes(detail), detail);
     const access = renderHelpPage('/help/ai-access').html;
     assert.match(access, /new attachment initially defaults to all eleven operations/);
     assert.match(access, /existing Policies/);
     assert.match(access, /no per-chat restriction/);
+});
 
+test('Office relationship diagram is moved intact and Telegram control disclosures remain', () => {
+    const telegram = renderHelpPage('/help/connect').html;
+    const ai = renderHelpPage('/help/connect-ai').html;
+    assert.doesNotMatch(telegram, /telegram-topology/);
+    for (const fragment of ['telegram-topology', 'topology-svg', 'topology-text-alternative', 'Diagram in words:', 'switching accounts closes the previous Office runtime', 'deactivates its Consumer Policies', 'storage context and Office origins']) assert.ok(ai.includes(fragment), fragment);
+    for (const fragment of ['restoration enabled', 'Closing that page does not itself disconnect', 'Disconnect Telegram', 'retry cleanup', 'Resetting PDE data', 'keeps Telegram settings and session']) assert.ok(telegram.includes(fragment), fragment);
+    for (const fragment of ['all eleven operations', 'four state-changing actions', 'does not prove a live connection or AI authorization', 'href="https://pde.network/docs/office"', 'href="https://pde.network/docs/connect-ai"', 'href="https://pde.network/docs/using-ai"']) assert.ok(ai.includes(fragment), fragment);
+    assert.ok(ai.indexOf('all eleven operations') < ai.indexOf('Authorize the AI through Gate'));
+    assert.match(renderHelpPage('/help/security').html, /href="\/about">Meet the developer/);
+    assert.match(renderHelpPage('/help/connect').html, /does not verify your session/);
+    assert.equal((ai.match(/all eleven (?:supported )?operations/g) || []).length, 1);
+    assert.equal((ai.match(/<\/section>/g) || []).length, (ai.match(/<section\b/g) || []).length);
 });
 
 test('unknown help routes are rejected without producing a page', () => {
     assert.throws(() => renderHelpPage('/help/unknown'), /Unknown help route/);
 });
 
+test('help index follows the five task cards and independent routes',()=>{
+ const html=renderHelpPage('/help').html;
+ for(const path of ['/help/connect','/help/connect-ai','/help/ai-access','/help/security','/help/troubleshooting']) assert.ok(html.includes(`href="${path}"`));
+ assert.equal((html.match(/class="help-task-card"/g)||[]).length,5);
+ assert.match(renderHelpPage('/help/security').heading,/Telegram access: risks and control/);
+});
+
 test('security hub links to distinct resources and revocation uses real illustrations',()=>{
     const hub=renderHelpPage('/help/security').html;
-    for (const route of ['/help/security/revoke','/help/security/model','/help/security/source','/about']) assert.ok(hub.includes(`href="${route}"`));
+    for (const route of ['/help/security/revoke','/help/security/model','/help/security/source']) assert.ok(hub.includes(`href="${route}"`));
     const guide=renderHelpPage('/help/security/revoke').html;
     for (const text of ['Settings','telegram-settings.webp','telegram-active-sessions.webp','telegram-terminate-session.webp','does not prove']) assert.ok(guide.includes(text),text);
     const source=renderHelpPage('/help/security/source').html;
