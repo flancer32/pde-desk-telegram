@@ -23,13 +23,19 @@ This brief overview offers two visually separate choices in order: connect Teleg
 
 ## Connect Telegram — `/help/connect`
 
-Outcome: a verified Telegram identity in this browser. No PDE account or invitation is required. State the Telegram account and official application credentials as prerequisites. Show the existing five ordered setup steps: official my.telegram.org, API development tools, enter API ID and hash locally, authorize by QR or phone with two-step verification when prompted, then verify the displayed identity. Keep official links and the existing short instructions; leave room for real illustrated material later. Next link to `/help/connect-ai` for optional AI connection, and `/help/security` and `/help/troubleshooting` for trust and recovery.
+Outcome: connect an existing Telegram account to this browser and verify its identity. No PDE account or invitation is required. State the Telegram account as a prerequisite. Document this product and its interaction with external products; link authoritative external documentation rather than reproducing it. Do not create a separate credentials tutorial.
 
-Show the following third-party client and browser trust warning before the link to the Telegram portal or any authorization action, not only after the setup steps.
+Before the steps and any link to the Telegram portal or authorization action, show this warning: Telegram Desk is a third-party user client. Its session is stored in this browser; trust your browser and the code served by this site. Connecting Telegram does not authorize AI. You can independently revoke the session in the official Telegram app under Settings → Devices. Read [Telegram access: risks and control](/help/security) before connecting.
 
-Telegram Desk is a third-party user client. Its session is stored in this browser; trust your browser and the code served by this site. Connecting Telegram does not authorize AI. You can independently revoke the session in the official Telegram app under Settings → Devices. Read [Telegram access: risks and control](/help/security) before connecting.
+Present three numbered blocks with meaningful icons and expected visible results:
 
-To get your application credentials, sign in at the official [Telegram application portal](https://my.telegram.org/), open **API development tools**, and complete the application form. Copy your API ID and API hash to [Telegram settings](/account). See Telegram's [application instructions](https://core.telegram.org/api/obtaining_api_id). Keep the hash, login codes, two-step verification password and session private. Choose QR login and scan the code using Telegram, or choose phone login and follow the delivery method Telegram reports. Complete two-step verification when prompted. A code request does not confirm delivery.
+1. **Get your Telegram API credentials:** briefly explain that Desk needs an API ID and API hash as application credentials, distinct from a Telegram session. Link [Telegram's official instructions](https://core.telegram.org/api/obtaining_api_id); keep credentials private. Do not reproduce the external registration walkthrough.
+2. **Configure Telegram Desk:** open [Telegram settings](/account) and enter the credentials using the actual field and button names.
+3. **Connect your Telegram account and verify the connection:** explain supported QR sign-in and where to scan in official Telegram, then check the connected identity and its browser storage context. Offer phone and two-step verification separately or on demand. A code request does not confirm delivery. Keep login codes, passwords and session material private.
+
+Finish with a distinct `Telegram is connected` success block and optional next task [Connect your AI](/help/connect-ai). Link `/help/security` and `/help/troubleshooting` for trust and recovery. Provide stable section anchors for contextual links, including the credentials block; the contextual help planned in #71 links to these sections, not a separate credentials document.
+
+Real, sanitized screenshots should primarily show Desk configuration, sign-in and verification; an external credentials screen is optional. Only human-approved assets may be incorporated; never fabricate images or expose secrets or personal identifiers. The detailed illustrated guide and asset selection are separate follow-up work.
 
 After connecting, check your account identity. Desk checks the session automatically; you can refresh the result or retry a failed check. See [Telegram access: risks and control](/help/security) for verification, independent revocation and the effects of each account action.
 
