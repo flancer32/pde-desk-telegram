@@ -4,7 +4,7 @@ import {HELP_PAGES, HELP_ROUTES, renderHelpPage} from '../../web/app/help.mjs';
 
 test('shared PDE routes and contextual help routes are complete', () => {
     assert.deepEqual(HELP_ROUTES, [
-        '/help', '/help/getting-started', '/help/connect', '/help/connect-ai', '/help/security', '/help/security/revoke', '/help/security/model', '/help/security/source', '/help/ai-access', '/help/troubleshooting',
+        '/help', '/help/feedback', '/help/getting-started', '/help/connect', '/help/connect-ai', '/help/security', '/help/security/revoke', '/help/security/model', '/help/security/source', '/help/ai-access', '/help/troubleshooting',
     ]);
     assert.deepEqual(Object.keys(HELP_PAGES), HELP_ROUTES);
 });
@@ -63,10 +63,10 @@ test('unknown help routes are rejected without producing a page', () => {
     assert.throws(() => renderHelpPage('/help/unknown'), /Unknown help route/);
 });
 
-test('help index follows the five task cards and independent routes',()=>{
+test('help index follows the six task cards and independent routes',()=>{
  const html=renderHelpPage('/help').html;
- for(const path of ['/help/connect','/help/connect-ai','/help/ai-access','/help/security','/help/troubleshooting']) assert.ok(html.includes(`href="${path}"`));
- assert.equal((html.match(/class="help-task-card"/g)||[]).length,5);
+ for(const path of ['/help/connect','/help/connect-ai','/help/ai-access','/help/security','/help/troubleshooting','/help/feedback']) assert.ok(html.includes(`href="${path}"`));
+ assert.equal((html.match(/class="help-task-card"/g)||[]).length,6);
  assert.match(renderHelpPage('/help/security').heading,/Telegram access: risks and control/);
 });
 
@@ -121,4 +121,9 @@ test('Telegram credential screenshots keep approved sources, captions, alt text 
     const confirm = await readFile(resolve(fileURLToPath(new URL('../..', import.meta.url)), 'web/assets/telegram-confirm-new-login.webp'));
     assert.equal(confirm.subarray(8, 12).toString('ascii'), 'WEBP');
     assert.match(connect, /<details><summary>Use phone sign-in or two-step verification/);
+});
+
+test('feedback offers public forms and private contact with a privacy warning', () => {
+ const html = renderHelpPage('/help/feedback').html;
+ for (const value of ['bug.yml', 'enhancement.yml', 'question.yml', 'issues and attachments are public', '/contacts', 'login codes', 'Troubleshooting']) assert.ok(html.includes(value), value);
 });

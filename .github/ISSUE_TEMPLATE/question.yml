@@ -1,0 +1,22 @@
+name: Ask a question
+description: Ask a question for Telegram Desk
+labels: ["question"]
+body:
+  - type: markdown
+    attributes:
+      value: >-
+        GitHub issues and attachments are public. Do not share phone numbers, private chats, personal or installation identifiers, Telegram API credentials, login codes, passwords, QR or session material, or unredacted logs or screenshots. For sensitive matters or security vulnerabilities use https://telegram.the.desk.pde.network/contacts.
+  - type: textarea
+    id: field-0
+    attributes:
+      label: Intended task
+      description: What are you trying to do?
+    validations:
+      required: true
+  - type: textarea
+    id: field-1
+    attributes:
+      label: Question
+      description: What would you like to know?
+    validations:
+      required: true

@@ -1,0 +1,22 @@
+name: Suggest an improvement
+description: Suggest an improvement for Telegram Desk
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: >-
+        GitHub issues and attachments are public. Do not share phone numbers, private chats, personal or installation identifiers, Telegram API credentials, login codes, passwords, QR or session material, or unredacted logs or screenshots. For sensitive matters or security vulnerabilities use https://telegram.the.desk.pde.network/contacts.
+  - type: textarea
+    id: field-0
+    attributes:
+      label: Problem
+      description: What problem are you trying to solve?
+    validations:
+      required: true
+  - type: textarea
+    id: field-1
+    attributes:
+      label: Desired outcome
+      description: What would you like to happen?
+    validations:
+      required: true

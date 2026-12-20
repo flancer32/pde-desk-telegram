@@ -75,7 +75,7 @@ test('Desk CLI plugin configures the TeqFW Web pipeline for web:start', async t 
     assert.match(rootMarkup, /href="\/help\/getting-started"/);
     assert.match(rootMarkup, /class="telegram-ai-access-link" href="\/pde\/access">AI Access/);
     assert.match(rootMarkup, /body:not\(\[data-desk-context="pde"\]\) \.desk-nav-pde \{display:grid\}/);
-    assert.match(rootMarkup, /<footer[\s\S]*href="\/legal">Legal<\/a><a href="\/contacts">Contacts<\/a>/);
+    assert.match(rootMarkup, /<footer[\s\S]*href="\/legal">Legal<\/a><a href="\/help\/feedback">Feedback<\/a><a href="\/contacts">Contacts<\/a>/);
     const rootNav = rootMarkup.match(/<nav aria-label="Desk pages">([\s\S]*?)<\/nav>/)?.[1] ?? '';
     assert.equal((rootNav.match(/href="\/account"/g) ?? []).length, 1, 'Telegram account has one menu entry');
     assert.doesNotMatch(rootNav, /href="\/(?:legal|contacts)"/);
@@ -155,7 +155,7 @@ test('Desk CLI plugin configures the TeqFW Web pipeline for web:start', async t 
     assert.equal(helpIndex.status, 200);
     assert.match(await helpIndex.text(), /Getting started/);
 
-    for (const route of ['/help/getting-started', '/help/connect', '/help/security', '/help/security/revoke', '/help/security/model', '/help/security/source', '/help/ai-access', '/help/troubleshooting']) {
+    for (const route of ['/help/feedback', '/help/getting-started', '/help/connect', '/help/security', '/help/security/revoke', '/help/security/model', '/help/security/source', '/help/ai-access', '/help/troubleshooting']) {
         const help = await fetch(`${origin}${route}`);
         assert.equal(help.status, 200);
         assert.match(help.headers.get('content-type'), /text\/html/);
@@ -163,7 +163,7 @@ test('Desk CLI plugin configures the TeqFW Web pipeline for web:start', async t 
         assert.match(helpMarkup,/class="desk-brand" href="\/"/);
         assert.match(helpMarkup, /<main class="desk-public">/);
         if (route === '/help/connect') {
-            assert.match(helpMarkup, /Set up Telegram in five steps/);
+            assert.match(helpMarkup, /Set up Telegram/);
             assert.match(helpMarkup, /my\.telegram\.org/);
             assert.match(helpMarkup, /API development tools/);
             assert.match(helpMarkup, /effective browser storage context/);
