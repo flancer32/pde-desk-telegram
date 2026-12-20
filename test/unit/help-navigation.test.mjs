@@ -28,13 +28,15 @@ test('Telegram and AI help preserve setup, access and trust guidance', () => {
     assert.match(connect, /href="\/help\/security"/);
     assert.match(connect, /Connect an existing Telegram account to this browser/);
     assert.match(connect, /do not need a PDE account or invitation/);
-    const setup = connect.match(/<ol class="telegram-setup-sequence">([\s\S]*?)<\/ol>/)?.[1] ?? '';
+    const setup = connect.match(/<ol class="telegram-setup-sequence" role="list">([\s\S]*?)<\/ol>/)?.[1] ?? '';
     assert.equal((setup.match(/<li\b/g) ?? []).length, 3);
     for (const heading of ['Get your Telegram API credentials', 'Configure Telegram Desk', 'Connect your Telegram account and verify the connection']) assert.ok(setup.includes(heading), heading);
     assert.match(setup, /https:\/\/core\.telegram\.org\/api\/obtaining_api_id/);
     assert.doesNotMatch(setup, /my\.telegram\.org|API development tools|application form/);
     for (const id of ['telegram-credentials', 'configure-telegram-desk', 'connect-telegram-account']) assert.ok(connect.includes(`id="${id}"`), id);
-    assert.match(setup, /telegram-step-icon/);
+    assert.equal((setup.match(/class=\"telegram-step-number\"/g) ?? []).length, 3);
+    assert.equal((setup.match(/<svg aria-hidden=\"true\" focusable=\"false\"/g) ?? []).length, 3);
+    assert.doesNotMatch(setup, /telegram-step-icon/);
     assert.match(connect, /Telegram is connected/);
     for (const detail of ['Telegram application API ID', 'Telegram application API hash', 'Connect Telegram', 'Add Device', 'Link Desktop Device', 'two-step verification']) assert.ok(connect.includes(detail), detail);
     const access = renderHelpPage('/help/ai-access').html;
