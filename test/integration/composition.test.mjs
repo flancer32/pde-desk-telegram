@@ -144,7 +144,7 @@ test('Desk CLI plugin configures the TeqFW Web pipeline for web:start', async t 
         assert.match(html,/company\.lursoft\.lv\/lv\/f-lancer\/40103303120/);
         assert.doesNotMatch(html,/desk-entry\.mjs|resource-entry\.mjs|pde-pages-template/);
         assert.match(html,/href="\/legal"/);assert.match(html,/href="\/contacts"/);
-        if (route === '/contacts') assert.match(html,/alex@wiredgeese\.com/);
+        if (route === '/contacts') { assert.match(html,/alex@wiredgeese\.com/); assert.match(html,/href="\/help\/feedback">public feedback/); assert.match(html,/t\.me\/wiredgeese/); }
     }
     const icon=await fetch(`${origin}/pde/desk/img/teqcms.ico`);
     assert.equal(icon.status,200);assert.match(icon.headers.get('content-type'),/image\/(?:x-icon|vnd\.microsoft\.icon)/);
@@ -162,19 +162,13 @@ test('Desk CLI plugin configures the TeqFW Web pipeline for web:start', async t 
         const helpMarkup = await help.text();
         assert.match(helpMarkup,/class="desk-brand" href="\/"/);
         assert.match(helpMarkup, /<main class="desk-public">/);
-        if (route === '/help/connect') {
-            assert.match(helpMarkup, /Set up Telegram/);
-            assert.match(helpMarkup, /my\.telegram\.org/);
-            assert.match(helpMarkup, /API development tools/);
-            assert.match(helpMarkup, /effective browser storage context/);
-            assert.match(helpMarkup, /Gate A/);
-            assert.match(helpMarkup, /Gate B/);
-            assert.match(helpMarkup, /one Gate Account is active at a time/);
-            assert.match(helpMarkup, /Office origins allowed by Desk/);
-            assert.match(helpMarkup, /Saved relationships do not guarantee simultaneous live execution/);
-            assert.match(helpMarkup, /<div class="topology-scroll" tabindex="0" role="region"[^>]*><svg class="topology-svg"[^>]+role="img"/);
-            assert.match(helpMarkup, /Account 2 connected to Office 2/);
-            assert.match(helpMarkup, /<path d="[^"]*M125 136L250 280M245 172L300 280M535 136L470 280/);
+        assert.match(helpMarkup, /<nav aria-label="Desk pages">[\s\S]*href="\/help\/feedback">Feedback<\/a>/);
+        if (route === '/help/troubleshooting') assert.match(helpMarkup, /<main[\s\S]*href="\/help\/feedback">Share feedback<\/a>/);
+        if (route === '/help/feedback') {
+            assert.match(helpMarkup, /GitHub issues and attachments are public/);
+            assert.match(helpMarkup, /href="\/contacts">contact the developer privately/);
+            for (const form of ['bug.yml', 'enhancement.yml', 'question.yml']) assert.ok(helpMarkup.includes(`template=${form}`));
+            assert.equal(await (await fetch(`${origin}${route}`)).text(), helpMarkup);
         }
         assert.match(helpMarkup, /href="\/help\//);
         assert.doesNotMatch(helpMarkup, /desk-entry\.mjs|resource-entry\.mjs/);
