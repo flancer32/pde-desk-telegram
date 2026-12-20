@@ -1,7 +1,7 @@
 # Telegram Desk User Help
 
 - Path: `ctx/docs/product/user-help.md`
-- Changed: `20261219`
+- Changed: `20261220`
 
 This English content contract governs local help pages. They remain readable before Telegram login and Office attachment, without PDE Runtime. Common PDE concepts and resource-independent procedures belong to pde.network; local Help owns Telegram setup, operation scope, access and limitations.
 
@@ -31,7 +31,7 @@ Present three numbered blocks with meaningful icons and expected visible results
 
 1. **Get your Telegram API credentials:** briefly explain that Desk needs an API ID and API hash as application credentials, distinct from a Telegram session. Link [Telegram's official instructions](https://core.telegram.org/api/obtaining_api_id); keep credentials private. Do not reproduce the external registration walkthrough.
 2. **Configure Telegram Desk:** open [Telegram settings](/account) and enter the credentials using the actual field and button names.
-3. **Connect your Telegram account and verify the connection:** explain supported QR sign-in and where to scan in official Telegram: the illustrated mobile client uses `Add Device`; other clients may say `Link Desktop Device`. Check the connected identity and its browser storage context. Offer phone and two-step verification separately or on demand; two-step verification may also follow QR sign-in. A code request does not confirm delivery. Keep login codes, passwords and session material private. Explain that `Yes it's me` confirms a recognized login initiated by the person only.
+3. **Connect your Telegram account and verify the connection:** explain supported QR sign-in and where to scan in official Telegram: the illustrated mobile client uses `Add Device`; other clients may say `Link Desktop Device`. Check the connected identity and its browser storage context. Offer phone and two-step verification separately or on demand; two-step verification may also follow QR sign-in. A code request does not confirm delivery. Keep login codes, passwords and session material private. Explain that `Yes it's me` should be selected only for a login initiated by the person when they recognize the session details.
 
 Finish with a distinct `Telegram is connected` success block and optional next task [Connect your AI](/help/connect-ai). Link `/help/security` and `/help/troubleshooting` for trust and recovery. Provide stable section anchors for contextual links, including the credentials block; the contextual help planned in #71 links to these sections, not a separate credentials document.
 
@@ -41,7 +41,7 @@ Use the supplied real screenshots in this order and preserve their aspect ratios
 - Desk configuration: `telegram-desk-configure-credentials.webp`.
 - QR sign-in: `telegram-desk-scan-qr.webp` and `telegram-mobile-add-device.webp`.
 - Phone and two-step verification disclosure: `telegram-desk-phone-login.webp` and `telegram-desk-two-step-verification.webp`.
-- Login confirmation: `telegram-confirm-new-login.webp` is temporary and partially obscured; omit it if unreadable.
+- Login confirmation: use the supplied `telegram-confirm-new-login-v2.webp`, published as `telegram-confirm-new-login.webp`.
 - Completion: `telegram-desk-verified-account.webp` and optionally `telegram-new-login-notification.webp`.
 
 Inspect every asset for residual secrets and personal identifiers before publication; redact remaining data. Include only sanitized, human-approved images; never expose credentials, live QR tokens, codes, passwords, phone numbers, account identifiers or session material. Never fabricate screenshots or use placeholders for omitted images.
