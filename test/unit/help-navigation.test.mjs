@@ -113,7 +113,10 @@ test('Telegram credential screenshots keep approved sources, captions, alt text 
         const bytes = await readFile(resolve(fileURLToPath(new URL('../..', import.meta.url)), 'web/assets', file));
         assert.equal(bytes.subarray(8, 12).toString('ascii'), 'WEBP');
     }
-    assert.match(connect, /Yes it's me/);
-    assert.doesNotMatch(connect, /telegram-confirm-new-login\.webp/);
+    assert.match(connect, /Yes, it's me/);
+    assert.match(connect, /Confirm your new login in Telegram/);
+    assert.match(connect, /Confirm <strong>Yes, it's me<\/strong> only if you initiated the login and recognize its details/);
+    const confirm = await readFile(resolve(fileURLToPath(new URL('../..', import.meta.url)), 'web/assets/telegram-confirm-new-login.webp'));
+    assert.equal(confirm.subarray(8, 12).toString('ascii'), 'WEBP');
     assert.match(connect, /<details><summary>Use phone sign-in or two-step verification/);
 });
