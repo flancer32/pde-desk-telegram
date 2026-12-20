@@ -7,7 +7,7 @@ This English content contract governs local help pages. They remain readable bef
 
 ## Help index and task routes
 
-At `/help`, show H1 `Help` and at most one short orientation sentence. Present five equal cards in this order, two or three columns when space permits and one column on phones. Each entire card is one accessible link with an outlined meaningful icon, heading and exactly one concise description. Use the existing palette and shared components; retain visible focus and readable mobile layout. Do not add badges, decorative numbers, repeated links or generic paragraphs.
+At `/help`, show H1 `Help` and at most one short orientation sentence. Present six equal cards in this order, two or three columns when space permits and one column on phones. Each entire card is one accessible link with an outlined meaningful icon, heading and exactly one concise description. Use the existing palette and shared components; retain visible focus and readable mobile layout. Do not add badges, decorative numbers, repeated links or generic paragraphs.
 
 | Icon | Heading | Description | Destination |
 | --- | --- | --- | --- |
@@ -16,6 +16,7 @@ At `/help`, show H1 `Help` and at most one short orientation sentence. Present f
 | sliders-horizontal | Manage AI access | Choose what your AI can see and do. | `/help/ai-access` |
 | shield-check | Trust and security | Understand, verify and control your connection. | `/help/security` |
 | wrench | Troubleshooting | Find a solution when something goes wrong. | `/help/troubleshooting` |
+| message-square | Feedback | Share a problem, suggestion or question. | `/help/feedback` |
 
 ## Getting started — `/help/getting-started`
 
@@ -112,3 +113,15 @@ The published model must use evidence-backed claims. The target architecture is 
 ## Focused acceptance
 
 Check the public homepage and model route without login or PDE Runtime, including code delivery versus execution, independent contexts, accessible diagram labels, mobile layout and retained risk and revocation links. Check Account in setup and connected states for truthful local-context wording, the existing dynamic hint and unchanged controls. Use focused source and route checks and build evidence; human screenshot review follows development deployment. Source inspection describes intended behavior, not proof of a deployed instance or live Telegram session.
+
+## Feedback — `/help/feedback`
+
+Provide a public, mobile-first page in the existing Help style. Ordinary product feedback goes directly to the developer through public GitHub Issues; submission requires a free GitHub account and responses and status can be followed there. Do not promise response times. Provide three clearly named actions, opening new tabs, to the Telegram Desk repository issue forms: Report a problem, Suggest an improvement, and Ask a question. Offer a secondary link to browse existing issues.
+
+Before external links, visibly warn that issues and attachments are public. Do not share phone numbers, private chats, personal or installation identifiers, Telegram API credentials, login codes, passwords, QR or session material, unredacted logs or screenshots. Direct security vulnerabilities, sensitive details and people without GitHub to `/contacts`, retaining email and Telegram as private alternatives. Never require logs or screenshots.
+
+Include Feedback in the Telegram footer, Help topic navigation, Troubleshooting and Contacts. Contacts distinguishes ordinary public feedback from private contact. Preserve existing links and Account usability; an Account recovery link is appropriate only on an existing useful recovery surface without duplication.
+
+Provide three lightweight GitHub Issue Forms with matching destinations and public privacy warnings. Bug reports request a concise description, expected and actual behavior and steps, with optional user-supplied environment, build or browser and privacy-safe evidence. Improvements request the problem and desired outcome; questions request the intended task and question. Use appropriate existing or minimal new labels. No automatic diagnostic collection or transmission, GitHub authentication inside Desk, new service or dependency. Do not put query, fragment or session data into external links.
+
+Direct navigation and refresh must render Feedback without JavaScript, Telegram authorization, Office attachment or PDE Runtime. Verify the three form destinations, existing issues link, navigation, visible warnings and private alternative, focused route and composition checks, build and practical narrow-screen smoke check. Do not create real test issues.
