@@ -3,11 +3,6 @@ name: LIVE - Build and deploy Telegram Desk
 on:
   workflow_dispatch:
     inputs:
-      preflight_only:
-        description: Run the read-only LIVE preflight without staging or deployment.
-        required: false
-        type: boolean
-        default: false
       desk:
         description: Select the Telegram Desk instance to deploy.
         required: true
@@ -30,7 +25,7 @@ env:
 
 jobs:
   build:
-    if: github.repository == 'flancer32/pde-desk-telegram' && !inputs.preflight_only
+    if: github.repository == 'flancer32/pde-desk-telegram'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -80,11 +75,10 @@ jobs:
 
   publish:
     needs: build
-    if: always() && github.repository == 'flancer32/pde-desk-telegram' && (needs.build.result == 'success' || (inputs.preflight_only && needs.build.result == 'skipped'))
+    if: github.repository == 'flancer32/pde-desk-telegram' && needs.build.result == 'success'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        if: ${{ !inputs.preflight_only }}
         with:
           name: ${{ env.DESK_ID }}-${{ env.RELEASE_ID }}
           path: incoming
@@ -93,7 +87,6 @@ jobs:
           HOST: ${{ vars.HOST }}
           SSH_HOST_FINGERPRINT: ${{ vars.SSH_HOST_FINGERPRINT }}
           SSH_KEY: ${{ secrets.SSH_KEY }}
-          PREFLIGHT_ONLY: ${{ inputs.preflight_only }}
           DESK_ID: ${{ inputs.desk || 'telegram' }}
         shell: bash
         run: |
@@ -119,46 +112,14 @@ jobs:
           opts=(-i "$sshdir/key" -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$sshdir/known_hosts" -o GlobalKnownHostsFile=/dev/null -o ConnectTimeout=10)
           target="pde-desk@$HOST"
           remote="/home/pde-desk/tmp/deploy/$DESK_ID-$RELEASE_ID"
-          ssh "${opts[@]}" "$target" "bash -s -- '$RELEASE_ID' '$PREFLIGHT_ONLY' '$DESK_ID' '$PORT'" <<'PREFLIGHT'
-          set -euo pipefail
-          [[ $(id -un) == pde-desk && $1 =~ ^[a-f0-9]{40}-[1-9][0-9]*-[1-9][0-9]*$ && $2 =~ ^(true|false)$ && $3 =~ ^telegram2?$ && $4 =~ ^(4062|4063)$ ]]
-          desk=$3 port=$4 service=pde-desk-$3.service app=/home/pde-desk/app/$3
-          preflight_fail() { echo "Preflight failed: $1" >&2; exit 1; }
-          for path in /home /home/pde-desk /home/pde-desk/tmp /home/pde-desk/tmp/deploy /home/pde-desk/app "$app" "$app/releases"; do [[ -d $path && ! -L $path ]] || preflight_fail "Required directory is missing or a symlink: $path"; done
-          [[ $(stat -c %U:%G:%a /home/pde-desk/tmp/deploy) == pde-desk:pde-desk:700 ]] || preflight_fail 'Deployment staging directory must be owned by pde-desk:pde-desk with mode 700.'
-          [[ -L "$app/current" ]] || preflight_fail 'The Telegram current release symlink is missing.'
-          previous_release=$(readlink "$app/current")
-          [[ $previous_release =~ ^releases/[a-f0-9]{40}-[1-9][0-9]*-[1-9][0-9]*$ ]] || preflight_fail 'The current symlink does not target a release ID created by this workflow.'
-          [[ -d "$app/$previous_release" ]] || preflight_fail 'The current release directory is missing; rollback cannot be confirmed.'
-          config=/home/pde-desk/private/$desk/app.env
-          environment_files=$(systemctl show --property=EnvironmentFiles --value "$service" 2>/dev/null) || preflight_fail 'Could not inspect the configured systemd EnvironmentFile path.'
-          [[ $environment_files == "$config (ignore_errors=no)" ]] || preflight_fail 'The Telegram service is not using the verified private application EnvironmentFile.'
-          [[ -f $config && ! -L $config ]] || preflight_fail 'The verified private application EnvironmentFile is missing or not a regular file.'
-          if [[ "$2" == true ]]; then
-            config_keys=$(awk -F= '/^[A-Za-z_][A-Za-z0-9_]*=/ {print $1}' "$config" | sort -u | paste -sd ',' -)
-            echo "Private EnvironmentFile keys: ${config_keys:-none}"
-          fi
-          config_value() { local value; value=$(awk -v key="$1" 'index($0, key "=") == 1 {print substr($0, length(key) + 2); found=1; exit} END {if (!found) exit 1}' "$config") || preflight_fail "The active systemd EnvironmentFile is missing required setting $1."; if [[ $value == \'*\' || $value == \"*\" ]]; then value=${value:1:${#value}-2}; fi; printf '%s' "$value"; }
-          web_host=$(config_value DELIVERY_HOST)
-          port=$(config_value DELIVERY_PORT)
-          trusted_origins=$(config_value TRUSTED_OFFICE_ORIGINS)
-          [[ $web_host == 127.0.0.2 ]] || preflight_fail 'The active EnvironmentFile host is not the prepared loopback listener.'
-          [[ $port == $4 ]] || preflight_fail 'The active EnvironmentFile port does not match the selected Desk listener.'
-          [[ $trusted_origins == '["https://garage.gate.pde.network","https://star.gate.pde.network"]' ]] || preflight_fail 'The active trusted Office origins do not match the approved exact HTTPS allowlist.'
-          systemctl is-active --quiet "$service" || preflight_fail 'The isolated Telegram Desk systemd service is not active.'
-          current_release=${previous_release#releases/}
-          response=$(curl -fsS --noproxy '*' --max-time 2 "http://127.0.0.2:$port/.well-known/pde-release") || preflight_fail 'The local Telegram release endpoint is unavailable.'
-          [[ $response == "{\"application\":\"pde-desk-telegram\",\"release\":\"$current_release\"}" ]] || preflight_fail 'The local release endpoint does not match the current symlink target.'
-          echo "Preflight passed for current $desk release $current_release using its private EnvironmentFile"
-          PREFLIGHT
-          if [[ "$PREFLIGHT_ONLY" == true ]]; then
-            echo 'Read-only preflight mode requested; no staging or deployment was performed.'
-            exit 0
-          fi
           ssh "${opts[@]}" "$target" "bash -s -- '$RELEASE_ID' '$DESK_ID'" <<'STAGE'
           set -euo pipefail
           umask 077
           [[ $(id -un) == pde-desk && $1 =~ ^[a-f0-9]{40}-[1-9][0-9]*-[1-9][0-9]*$ && $2 =~ ^telegram2?$ ]]
+          for path in /home /home/pde-desk /home/pde-desk/tmp /home/pde-desk/tmp/deploy; do
+            [[ -d $path && ! -L $path ]] || { echo "Invalid staging directory: $path" >&2; exit 1; }
+          done
+          [[ $(stat -c %U:%G:%a /home/pde-desk/tmp/deploy) == pde-desk:pde-desk:700 ]] || { echo 'Invalid staging directory ownership or permissions.' >&2; exit 1; }
           mkdir -m 700 "/home/pde-desk/tmp/deploy/$2-$1"
           STAGE
           scp "${opts[@]}" incoming/telegram.tar.gz "$target:$remote/telegram.tar.gz"
@@ -173,10 +134,12 @@ jobs:
           [[ -d /home/pde-desk/app && ! -L /home/pde-desk/app ]]
           [[ -d $app && ! -L $app ]]
           [[ -d $app/releases && ! -L $app/releases ]]
+          config=/home/pde-desk/private/$desk/app.env
+          environment_files=$(systemctl show --property=EnvironmentFiles --value "$service" 2>/dev/null) || { echo 'Cannot inspect the service EnvironmentFile.' >&2; exit 1; }
+          [[ $environment_files == "$config (ignore_errors=no)" && -f $config && ! -L $config ]] || { echo 'Invalid service EnvironmentFile.' >&2; exit 1; }
           release="$app/releases/$release_id"
           mkdir "$release"
           tar -xzf "$archive" -C "$release" --no-same-owner --no-same-permissions
-          config=/home/pde-desk/private/$desk/app.env
           config_value() { local value; value=$(awk -v key="$1" 'index($0, key "=") == 1 {print substr($0, length(key) + 2); found=1; exit} END {if (!found) exit 1}' "$config") || { echo "The active systemd EnvironmentFile is missing required setting $1." >&2; exit 1; }; if [[ $value == \'*\' || $value == \"*\" ]]; then value=${value:1:${#value}-2}; fi; printf '%s' "$value"; }
           web_host=$(config_value DELIVERY_HOST)
           port=$(config_value DELIVERY_PORT)
